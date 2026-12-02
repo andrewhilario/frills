@@ -1,0 +1,54 @@
+<!--
+{
+  "title": "Privacy: what Frills keeps and what it does not | Frills",
+  "description": "What Frills keeps and what it does not: what stays in your browser, what is in your link, what its small database keeps, and who sees what.",
+  "path": "/privacy/",
+  "updated": "2026-11-05",
+  "published": "2026-10-08",
+  "css": "page",
+  "js": "page",
+  "bodyClass": "page-privacy",
+  "chrome": "nav",
+  "footer": true,
+  "jsonld": ["breadcrumb:Privacy"]
+}
+-->
+<main id="main">
+  <article class="article shell">
+    <ol class="crumbs" aria-label="Breadcrumb">
+      <li><a href="/">Frills</a></li>
+      <li aria-current="page">Privacy</li>
+    </ol>
+    <header class="article__head">
+      <h1 class="display">Privacy</h1>
+      <p class="lede">{{plusPrivacyLede}}</p>
+    </header>
+
+    <div class="article__body">
+      <h2 class="subtitle">What stays on your device</h2>
+      <p>The editor saves your settings and your last channel name in your browser’s local storage, so it remembers you next time. They never leave your device. Clear your browser data and they are gone.</p>
+      <p>Frills also remembers, in the same way, that you closed the update notice or the small “New here?” suggestion to try the Quick start, and how many times that suggestion has appeared, so it does not keep asking. The Quick start itself saves nothing: your answers stay on its page.</p>
+
+      <h2 class="subtitle">What is in your link</h2>
+      <p>Your overlay link carries your look settings and your channel name. That is how the overlay page knows what to draw. Anyone you share the link with can see them.</p>
+
+      <h2 class="subtitle">How chat is read</h2>
+      <p>On Twitch, your browser or your streaming app connects straight to Twitch’s chat servers to read public chat. Twitch sees a connection from your address, the same as it does for any viewer.</p>
+      {{{privacyTikTok}}}
+
+      <h2 class="subtitle">Fonts and pictures</h2>
+      <p>Fonts are served from Frills itself. Emote pictures come from Twitch’s image server. {{privacyPictures}}</p>
+
+      {{{privacyAlerts}}}{{{privacyStored}}}{{{plusPrivacyPlusSection}}}
+
+      <h2 class="subtitle">Hosting, cookies and counting</h2>
+      <p>Frills is hosted on Cloudflare, which, like any host, sees ordinary web request data such as your address and the pages you open. {{plusPrivacyCookies}}</p>
+      <p>Frills does count, anonymously, so that we can see what is used and what is not. It counts how many visits there are, which page each started on and, in broad groups, where it came from (TikTok, Reddit, Discord, YouTube, a search engine, a link in a profile or an ad, or direct); how many times an overlay link is copied, from which editor; how many times the optional PC Helper is downloaded (and from which broad group); and how many times each overlay page opens, on a real account or on practice events. A count is only a name and one or two short labels from a fixed list. It never holds your address, a cookie or anything you typed.</p>
+      <p>For an overlay opened on a real account we also keep a scrambled code of the account name, made with a secret that is not in the page and that cannot be turned back into a name. It lets us count how many different overlays open in a week and how many of them come back, and nothing else. Cloudflare keeps the counts for three months. If your browser sends Do Not Track or Global Privacy Control, the pages count nothing, and neither does an overlay opened with it.</p>
+
+      <h2 class="subtitle">Who we are not</h2>
+      <p>{{plusNotAffiliated}}</p>{{{feedbackParagraph}}}
+      <p class="label">Last updated {{builtOn}}</p>
+    </div>
+  </article>
+</main>

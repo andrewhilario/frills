@@ -1,0 +1,118 @@
+/* The alerts editor's own parts: the test buttons under the preview, and the "what Frills sees" counters. */
+.page-alerts .preview { min-height: 19rem; }
+@media (max-width: 63.99rem) { .page-alerts .preview { height: 50dvh; } } /* on a wide screen the editor lets the preview fill its column */
+.preview__tests { flex: none; display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-xs); padding: var(--space-xs) var(--space-md) var(--space-sm); }
+.preview__sound { margin-left: auto; font-size: var(--text-xs); color: var(--color-stage-ink); opacity: 0.85; }
+@media (min-width: 64rem) { .preview__tests { padding-inline: var(--space-lg); } }
+
+.seen { display: grid; gap: var(--space-xs); padding: var(--space-md); border-radius: var(--radius-card); background: var(--color-paper-2); }
+.seen__title { margin: 0; font-size: var(--text-base); font-weight: 700; }
+.seen__list { display: flex; flex-wrap: wrap; gap: var(--space-sm); margin: 0; }
+.seen__list div { min-width: 6rem; padding: var(--space-xs) var(--space-md); border-radius: var(--radius-card); background: var(--color-paper); border: 2px solid var(--color-ink); }
+.seen__list dt { font-size: var(--text-xs); text-transform: uppercase; letter-spacing: 0.08em; color: var(--color-ink-2); }
+.seen__list dd { margin: 0; font-size: var(--text-lg); font-weight: 800; font-variant-numeric: tabular-nums; }
+.seen__list dd[data-bump] { animation: seen-bump 400ms ease-out; }
+@keyframes seen-bump { 0% { transform: scale(1); } 40% { transform: scale(1.25); } 100% { transform: scale(1); } }
+
+.followbox { display: grid; gap: var(--space-xs); padding: var(--space-md); border-radius: var(--radius-card); background: var(--color-paper-2); }
+.followbox__auth { display: grid; gap: var(--space-xs); padding: var(--space-sm); border-radius: var(--radius-card); background: var(--color-paper); border: 2px solid var(--color-ink); }
+.followbox__status { margin: 0; font-size: var(--text-sm); font-weight: 600; }
+.followbox__status[data-state="error"] { color: var(--color-error); }
+.followbox__actions { display: flex; flex-wrap: wrap; gap: var(--space-xs); }
+.followbox__aside { margin-top: var(--space-2xs); opacity: 0.85; }
+
+/* The alerts' area is the real page (1080 x 1920 and so on), centerd and scaled down to fit by alerts-editor.js, with its edge drawn. */
+.page-alerts #alerts, .page-alerts #widget { position: absolute; inset: auto; left: 50%; top: 50%; transform-origin: center; outline: 6px dashed rgba(255, 255, 255, 0.22); background: rgba(255, 255, 255, 0.03); }
+
+/* The upload picker: your own image, GIF or sound. */
+.media { gap: var(--space-xs); }
+.media__preview { grid-column: 1 / -1; }
+.media__preview img { max-height: 5rem; max-width: 100%; border-radius: var(--radius-card); border: 2px solid var(--color-rule-2); background: var(--color-paper-2); }
+.media__preview audio { width: 100%; max-width: 20rem; }
+.media__tools { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-xs); }
+.media__tools input[type="file"] { position: absolute; width: 1px; height: 1px; opacity: 0; overflow: hidden; pointer-events: none; }
+.media__choose { cursor: pointer; }
+.media__choose.is-off { opacity: 0.45; cursor: not-allowed; }
+.media__consent { display: flex; align-items: center; gap: var(--space-xs); font-size: var(--text-sm); min-height: 44px; }
+.media__consent input { width: 20px; height: 20px; accent-color: var(--color-ink); }
+.media__status { grid-column: 1 / -1; margin: 0; min-height: 1lh; font-size: var(--text-sm); color: var(--color-ink-2); overflow-wrap: anywhere; }
+.media__status[data-state="error"] { color: var(--color-error); }
+.media [hidden] { display: none; }
+
+/* what belongs to the other place you stream (TikTok or Twitch) is hidden, even where a rule above gives it a display of its own */
+[data-platform][hidden] { display: none !important; }
+
+/* The Song requests editor's Spotify step. */
+.spx[hidden], .spx [hidden] { display: none; }
+.spx__optional { font-weight: 500; color: var(--color-ink-2); font-size: 0.7em; }
+.spx__status { margin: 0; overflow-wrap: anywhere; }
+.spx__status[data-state="error"], .spx__note[data-state="error"] { color: var(--color-error); font-weight: 600; }
+.spx__row { display: flex; flex-wrap: wrap; gap: var(--space-sm); align-items: center; }
+.spx__now { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: var(--space-md); align-items: center; padding: var(--space-sm); border-radius: var(--radius-card); background: var(--color-paper-2); }
+.spx__cover { width: 4rem; height: 4rem; border-radius: var(--radius-sm); object-fit: cover; background: var(--color-paper-3); }
+.spx__title { margin: 0; font-weight: 800; overflow-wrap: anywhere; }
+.spx__artist, .spx__note { margin: 0; font-size: var(--text-sm); color: var(--color-ink-2); overflow-wrap: anywhere; }
+.spx__note:empty { display: none; }
+.spx__note[data-state="ok"] { color: var(--color-success); font-weight: 600; }
+.spx__relink { margin-top: var(--space-xs); }
+.spx__try { display: grid; gap: var(--space-sm); margin-top: var(--space-sm); padding-top: var(--space-sm); border-top: 2px solid var(--color-rule); }
+.spx__try .btn { justify-self: start; }
+.spx__sub { margin: 0; font-size: var(--text-md); }
+.spx__log { display: grid; gap: var(--space-2xs); margin: 0; padding: 0; list-style: none; max-height: 16rem; overflow: auto; }
+.spx__log:empty { display: none; }
+.spx__log li { padding: var(--space-xs) var(--space-sm); border-radius: var(--radius-sm); background: var(--color-paper-2); font-size: var(--text-sm); overflow-wrap: anywhere; }
+.spx__log li[data-state="ok"] { background: var(--color-mint-tint); }
+.spx__log li[data-state="error"] { background: var(--color-accent-3-tint); color: var(--color-error); }
+/* The steps for making an own Spotify app: nine numbered cards, each with what to do, what you should see, and (for the ones done by hand) a tick. */
+.spx__need { display: grid; gap: var(--space-2xs); padding: var(--space-sm) var(--space-md); border-radius: var(--radius-sm); background: var(--color-accent-tint); font-size: var(--text-sm); }
+.spx__need p { margin: 0; }
+.spx__need ul { margin: 0; padding-left: 1.2em; display: grid; gap: var(--space-xs); }
+.spx__own { font-size: var(--text-sm); }
+.spx__own summary { cursor: pointer; font-weight: 700; min-height: 44px; display: flex; align-items: center; flex-wrap: wrap; gap: var(--space-xs); }
+.spx__progress { font-weight: 500; color: var(--color-ink-2); }
+.spx__steps { margin: 0 0 var(--space-sm); padding: 0; list-style: none; display: grid; gap: var(--space-sm); }
+.spx__steps li { position: relative; display: grid; gap: var(--space-xs); padding: var(--space-sm) var(--space-md) var(--space-sm) 3.4rem; border: 2px solid var(--color-rule-2); border-radius: var(--radius-sm); background: var(--color-paper); }
+.spx__steps li::before { content: attr(data-step); position: absolute; left: var(--space-sm); top: var(--space-sm); display: grid; place-items: center; width: 2rem; height: 2rem; border: 2px solid var(--color-ink); border-radius: 50%; font-weight: 800; background: var(--color-accent); }
+.spx__steps li[data-finished="true"] { border-color: var(--color-success); background: var(--color-mint-tint); }
+.spx__steps li[data-finished="true"]::before { content: "\2713"; background: var(--color-success); border-color: var(--color-success); color: #fff; }
+.spx__steps li[data-flag="check"] { border-color: var(--color-error); background: var(--color-accent-3-tint); }
+.spx__steps li[data-flag="check"]::after { content: "Check this step"; justify-self: start; padding: 0 var(--space-xs); border-radius: 99px; background: var(--color-error); color: #fff; font-size: var(--text-xs); font-weight: 700; }
+.spx__steps li.spx__key:not([data-finished="true"]) { border-color: var(--color-ink); }
+.spx__steps p { margin: 0; overflow-wrap: anywhere; }
+.spx__steps code { overflow-wrap: anywhere; }
+.spx__seen { color: var(--color-ink-2); }
+.spx__done { display: flex; align-items: center; gap: var(--space-xs); min-height: 44px; font-weight: 600; cursor: pointer; }
+.spx__done input { width: 1.25rem; height: 1.25rem; }
+.spx__steps--connect { margin-top: var(--space-xs); }
+.spx__addr { display: flex; flex-wrap: wrap; gap: var(--space-xs); align-items: center; margin: var(--space-2xs) 0; }
+.spx__ownform { display: grid; gap: var(--space-xs); justify-items: start; margin-bottom: var(--space-xs); }
+.spx__ownform input { width: min(100%, 24rem); }
+.spx__label { font-weight: 600; }
+.spx__help { font-size: var(--text-sm); }
+.spx__help summary { cursor: pointer; font-weight: 700; min-height: 44px; display: flex; align-items: center; }
+.spx__faq { display: grid; gap: var(--space-2xs); margin: var(--space-xs) 0; }
+.spx__faq dt { margin-top: var(--space-xs); font-weight: 700; }
+.spx__faq dd { margin: 0; padding-left: var(--space-sm); border-left: 3px solid var(--color-accent); }
+.spx #spx-on:not([hidden]) { display: grid; gap: var(--space-sm); }
+.spx__banner { display: grid; gap: var(--space-xs); padding: var(--space-sm) var(--space-md); border-radius: var(--radius-sm); border: 2px solid var(--color-ink); background: var(--color-paper-2); font-size: var(--text-sm); }
+.spx__banner p { margin: 0; }
+.spx__filter { min-height: 2rem; font-size: var(--text-sm); }
+.spx__bar { height: 0.55rem; border-radius: 99px; background: var(--color-paper-3); overflow: hidden; border: 1px solid var(--color-rule-2); }
+.spx__bar i { display: block; width: 0%; height: 100%; background: var(--color-success); transition: width 220ms ease-out; }
+.spx[data-hide-done="true"] .spx__steps li[data-finished="true"] { display: none; }
+.spx__topbar { position: sticky; top: var(--appbar-height); z-index: 10; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-sm); padding: var(--space-sm) var(--space-md); border-radius: var(--radius-sm); border: 2px solid var(--color-ink); background: var(--color-accent); }
+.spx__topbar-title { font-weight: 800; font-size: var(--text-base); }
+.workspace[data-spotify-view="full"] .preview,
+.workspace[data-spotify-view="full"] .panel > .step-card:not(#spotify-step):not([aria-labelledby="s5"]),
+.workspace[data-spotify-view="full"] .panel > .panel__intro,
+.workspace[data-spotify-view="full"] .panel > .watch,
+.workspace[data-spotify-view="full"] .panel > .about,
+.workspace[data-spotify-view="full"] .panel > .preview-tools { display: none; }
+.workspace[data-spotify-view="full"] .panel { flex: 1 1 100%; max-width: 72rem; width: 100%; margin-inline: auto; padding-inline: var(--page-gutter); }
+@media (min-width: 56rem) {
+  .workspace[data-spotify-view="full"] .spx__steps { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-md); align-items: start; }
+  .workspace[data-spotify-view="full"] .spx__steps li[data-step="4"],
+  .workspace[data-spotify-view="full"] .spx__steps li[data-step="6"],
+  .workspace[data-spotify-view="full"] .spx__steps li[data-step="7"] { grid-column: 1 / -1; }
+  .workspace[data-spotify-view="full"] .spx__steps li { padding: var(--space-md) var(--space-lg) var(--space-md) 3.8rem; font-size: var(--text-base); }
+}

@@ -1,0 +1,479 @@
+<!--
+{
+  "title": "Frills changelog: new looks, overlays and fixes",
+  "description": "What changed in Frills, newest first, in plain words: new overlays, Twitch alerts and follows, chat looks, fixes and what is still in beta.",
+  "path": "/changelog/",
+  "updated": "2026-12-01",
+  "published": "2026-10-14",
+  "css": "page",
+  "js": "page",
+  "bodyClass": "page-guide",
+  "chrome": "nav",
+  "footer": true,
+  "jsonld": ["breadcrumb:Changelog"]
+}
+-->
+<main id="main">
+  <article class="article shell">
+    <ol class="crumbs" aria-label="Breadcrumb">
+      <li><a href="/">Frills</a></li>
+      <li aria-current="page">Changelog</li>
+    </ol>
+    <header class="article__head">
+      <h1 class="display">Changelog</h1>
+      <p class="lede">What changed, newest first, in plain words. Frills is free and in beta: it works in our tests, but a real LIVE can still surprise us. If something breaks, <a href="/feedback/">tell us</a>.</p>
+    </header>
+
+    <div class="article__body">
+      <h2 class="subtitle">1 December 2026</h2>
+
+      <h3>Optional Free Frills PC Helper (unlimited TikTok LIVE rooms)</h3>
+      <ul>
+        <li><strong>Run TikTok LIVE straight from your own PC — free and optional.</strong> Download the standalone Windows <code>Frills-Helper.exe</code> (or run it from open-source Node.js) on the <a href="/guides/tiktok/#pc-helper">TikTok guide</a> whenever the shared free relay hits its 100-room daily limit or when you want live preview right inside the web editors.</li>
+        <li><strong>Zero OBS link changes.</strong> Every Frills editor and existing <code>frills.valwidgets.live/overlay/…</code> link detects the local PC Helper automatically on <code>127.0.0.1:8765</code> while it runs, and falls back to the shared free relay the moment you close it. Step 2 shows a green <strong>PC Helper active on this PC (unlimited)</strong> status card whenever it is connected.</li>
+        <li><strong>Built light and transparent.</strong> Runs as one small background process (about 40–80 MB RAM, under 1% CPU, <strong>0% GPU</strong>, no bundled browser), reads public chat only with no TikTok login or cookies, refuses every website except <code>frills.valwidgets.live</code>, and publishes its open-source code and <code>SHA-256</code> checksum up front (a Microsoft Store signed version is also in certification).</li>
+        <li><strong>Local status dashboard &amp; optional own API key.</strong> Opening the helper launches a private dashboard at <code>http://127.0.0.1:8765/helper/</code> showing live memory usage, active rooms, and an optional form to save your own free Euler or TikTools key locally on your PC.</li>
+      </ul>
+
+      <h3>Shared free TikTok relay protection &amp; live daily room status</h3>
+      <ul>
+        <li><strong>Live 24-hour room capacity in editors and <a href="/status/">Server status</a>.</strong> TikTok editors now show live remaining daily LIVE rooms on the free shared relay, link straight to the optional PC Helper or 1-click <strong>Switch to Twitch</strong> when busy, and pause unseen web-editor live previews on the free relay so daily slots stay reserved for real OBS and TikTok LIVE Studio broadcasts.</li>
+      </ul>
+
+      <h2 class="subtitle">27 November 2026</h2>
+
+      <h3>Full TikTok LIVE + Twitch + Both parity across 11 overlays</h3>
+      <ul>
+        <li><strong>One link for TikTok LIVE, Twitch, or Both across 11 overlays.</strong> <a href="/editor/">Chat</a>, <a href="/alerts/">Alerts</a> (including Twitch follow alerts in both Twitch and Both modes), <a href="/gifts/">Recent gifts &amp; support</a>, <a href="/jar/">Gift &amp; bits jar</a>, <a href="/goal/">Goal bars</a>, <a href="/timer/">Subathon timer</a>, <a href="/tts/">Talking pet TTS</a>, <a href="/wheel/">Spin the wheel</a>, <a href="/songs/">Song requests (!sr + Spotify)</a>, <a href="/gifters/">Top gifters</a>, and <a href="/labels/">Rotating highlights</a> all support TikTok LIVE, Twitch, and combined <strong>Both</strong> multistreaming from a single Browser source link—plus <a href="/start/">Quick start</a> now builds unified links for all 11 overlays.</li>
+        <li><strong>Cross-site platform memory, filter chips &amp; 16:9 Twitch outline starters.</strong> Filter overlays on the <a href="/">home page</a> and <a href="/overlays/">overlays hub</a> by <strong>All overlays</strong>, <strong>TikTok + Twitch</strong>, <strong>Twitch</strong>, or <strong>TikTok LIVE</strong>. Frills remembers your platform across editors, switches Twitch previews to <code>1920 &times; 1080</code> widescreen automatically, and adds 4 one-click <strong>16:9 Twitch / OBS quick starters</strong> in <a href="/outline/">Stream outline</a>.</li>
+      </ul>
+
+      <h3>10 free automatic + unlimited manual VTube Studio sticky notes</h3>
+      <ul>
+        <li><strong>Double the free automatic sticky notes, plus unlimited manual notes on <a href="/actions/">Actions</a>.</strong> Free live links now keep up to <strong>10 automatic pastel sticky notes</strong> pinned on your VTube Studio avatar at once (up from 5; the oldest peels off on #11). Extra <strong>manual sticky notes</strong> added from Step 2 on the Actions page no longer count toward the 10-note automatic cap and never replace automatic notes.</li>
+        <li><strong>Freeform box drag &amp; resize in Stream outline (Frills Plus).</strong> Removed the standalone gift-menu outline mode in favor of direct drag-and-resize handles on cutouts, cards, banners, and nameplates in <a href="/outline/">Stream outline</a> (available with <a href="/plus/">Frills Plus</a>).</li>
+      </ul>
+
+      <h3>Easier setup: Simple &amp; Advanced mode + Overlay Size Guide popup</h3>
+      <ul>
+        <li><strong>Simple setup &amp; Advanced switch on every editor.</strong> Every overlay editor now opens in <strong>Simple setup</strong> by default—showing Starting Looks, the handful of essential controls, Connect, and Copy link—so new streamers can get live in under a minute. Switch to <strong>Advanced</strong> anytime for every color, font, spacing slider, animation, and fine-tuning control.</li>
+        <li><strong>Visible Browser source size bar &amp; automatic setup popup.</strong> Right above <strong>Copy link</strong>, every editor now displays your exact recommended <strong>Width &times; Height</strong> with a <strong>Size guide</strong> button—and pops up a step-by-step guide automatically when you copy your link (with a “Don’t pop up after copying” tick box). It covers both <strong>TikTok LIVE Studio</strong> and <strong>OBS / Streamlabs</strong>, includes quick width &amp; canvas presets, and explains that setting <strong>Width</strong> directly inside your source’s <strong>Properties</strong> automatically populates and fits the overlay without stretching.</li>
+        <li><strong>8 new crystal Gift Jar designs (14 total) + Small, Medium &amp; Large sizes.</strong> Choose from 8 brand-new crystal-glass vessels in the <a href="/jar/">Gift jar editor</a>—<strong>Bunny jar</strong>, <strong>Crystal heart</strong>, <strong>Star wishing jar</strong>, <strong>Teddy bear jar</strong>, <strong>Honey pot</strong>, <strong>Gachapon globe</strong>, <strong>Ghost jar</strong>, and <strong>Aquarium bowl</strong>—alongside the original 6 designs, plus pick <strong>Small</strong>, <strong>Medium</strong>, or <strong>Large</strong> right inside Step 2 (visible in both Simple setup and Advanced).</li>
+        <li><strong>12 new hand-drawn sticker &amp; pet packs + 4 watercolor seasonal backdrops.</strong> Added 6 gamer &amp; mascot packs (<strong>Shiba gamer</strong>, <strong>Chill capybara</strong>, <strong>Retro dino</strong>, <strong>Space bot</strong>, <strong>Skate cat</strong>, and <strong>RPG dragon</strong>) and 6 year-round cozy anime seasonal packs (<strong>Sakura spring</strong>, <strong>Valentine café</strong>, <strong>Summer matsuri</strong>, <strong>Cozy autumn</strong>, <strong>Cozy winter</strong>, and <strong>Cozy witch</strong>) across <a href="/editor/">Chat</a>, <a href="/outline/">Stream outline</a>, and <a href="/tts/">Talking pet</a>, plus 4 free built-in watercolor seasonal sky backdrops inside the Stream outline designer.</li>
+      </ul>
+
+      <h3>New overlay: Stream outline &amp; border designer</h3>
+      <ul>
+        <li><strong>Design vertical 9:16 TikTok LIVE layouts &amp; 16:9 OBS borders.</strong> Open the new <a href="/outline/">Stream outline &amp; border designer</a> to build transparent-cutout frames for 9:16 TikTok LIVE (with 1-click starter layouts, symmetric safe-zone guides, spacing/split sliders, top stream title banner, and gift callout strip), 16:9 OBS / Twitch scenes, and Webcam / VTuber boxes with switchable widget cutouts or docked Gift Rewards / Commands side slots. Purely visual with 0 chat relay slots—copy one Browser source link or download a transparent <code>1080p</code> PNG free.</li>
+        <li><strong>Switchable Side Slot.</strong> Choose what sits inside the side panel: a <strong>Transparent Widget Box</strong> (default—layer Frills Chat, Gift Jar, or Spin the Wheel behind it), a customizable <strong>TikTok Gift Rewards</strong> board, a <strong>Commands &amp; Rules</strong> card, or hide it for a full-width camera.</li>
+        <li><strong>Frills Plus extras for outlines.</strong> <a href="/plus/">Frills Plus</a> adds 4 collector frame styles (Cyber Tactical HUD, Celestial Filigree, Scrapbook Washi, Plush Ribbon), custom backdrop wallpapers behind transparent cutouts, orbiting &amp; twinkling animations, 10-row Gift Rewards cards, rotating socials, custom corner mascot uploads, <code>4K</code> transparent PNG export, and full-screen Master Scene framing.</li>
+      </ul>
+
+      <h2 class="subtitle">26 November 2026</h2>
+
+      <h3>Frills Actions: a step-by-step guide</h3>
+      <ul>
+        <li><strong>A clear guide on the <a href="/actions/">Actions page</a>.</strong> It now explains what Actions does, what you need, six steps to set it up in OBS Studio or Streamlabs Desktop, three good first actions, and fixes for the usual problems: OBS or VTube Studio not connecting, no sound, or nothing happening live.</li>
+        <li><strong>Sticky notes no longer look like a Frills Plus feature in the setup lines.</strong> Up to 5 sticky notes with viewer names on your VTube Studio avatar at once are free, with no account.</li>
+      </ul>
+
+      <h2 class="subtitle">23 November 2026</h2>
+
+      <h3>Spin the wheel &amp; sticky notes with viewer names on your avatar</h3>
+      <ul>
+        <li><strong>New Spin the wheel overlay.</strong> Gifts (TikTok) or cheers (Twitch) spin a wheel of 2 to 12 prizes or dares that you choose, either for each qualifying gift or by filling a shared spin meter. Back-to-back spins wait in a queue of up to 5, so no gift is skipped. Open the <a href="/wheel/">Spin the wheel editor</a>. Free, no account.</li>
+        <li><strong>Sticky notes with viewer names on your VTube Studio avatar.</strong> In the <a href="/actions/">Actions editor</a>, a gift can pin a sticky note with the viewer’s name onto your avatar, and up to 5 at once are free. It needs VTube Studio plus OBS Studio or Streamlabs Desktop (not TikTok LIVE Studio). Actions also saves clips and instant replays, switches scenes, and plays sounds and banners from chat commands and gifts.</li>
+      </ul>
+
+      <h3>Gift Jar: multi-gift showers &amp; real 2D stacking</h3>
+      <ul>
+        <li><strong>Multi-gift showers based on quantity &amp; fill level:</strong> Sending combos like <code>5&times; Rose</code> or <code>10&times; Finger Heart</code> in the <a href="/jar/">Gift jar editor</a> now pours individual gift icons through the top opening one after another instead of dropping a single token. Big diamond gifts and <strong>Fill jar</strong> shower in enough tokens for the physical pile height to match how full the jar is.</li>
+        <li><strong>2D rigid-body stacking &amp; clean rim overflow:</strong> Tokens now roll laterally across the bottom floor and pocket naturally up to the brim inside all 6 crystal containers, while overflowing gifts and liquid droplets stay inside the frame without clipping against the mouth or canvas edges.</li>
+      </ul>
+
+      <h3>Alerts: golden VIP jackpot spotlight &amp; big-tier uploads</h3>
+      <ul>
+        <li><strong>Golden VIP spotlight badge &amp; glow ring:</strong> In the <a href="/alerts/">Alerts editor</a>, high-tier TikTok gifts (<code>1,000+</code> diamonds), big Twitch cheers (<code>1,000+</code> bits), and <code>20+</code> gifted sub bombs now trigger a golden <strong>&#9733; VIP</strong> card badge and spotlight ring (toggleable under Step 1).</li>
+        <li><strong>Separate big-tier custom media uploads:</strong> Step 3 now includes dedicated image, GIF, and sound uploaders specifically for big TikTok gifts, big Twitch cheers, and <code>20+</code> gifted sub bombs alongside standard alerts.</li>
+      </ul>
+
+      <h3>Live server status page &amp; 3-key relay failover</h3>
+      <ul>
+        <li><strong>Public Live server status page:</strong> Check real-time server health, active relay capacity, and service uptime any time on the new <a href="/status/">Live server status page</a>.</li>
+        <li><strong>3-key signing failover &amp; live quota sync:</strong> The relay backend now rotates across backup signing accounts automatically when request caps fill up and syncs live remaining daily and hourly quota.</li>
+      </ul>
+
+      <h3>1-Link Master Stream Scene, Phone Stream Deck &amp; MVP Recap Cards</h3>
+      <ul>
+        <li><strong>Combine overlays onto 1 Master Stream Scene:</strong> Saved Frills Plus cloud overlays can now be combined into a single <code>16:9</code> (OBS / Twitch) or <code>9:16</code> (TikTok LIVE Studio) <strong>1-Link Master Stream Scene</strong> (<code>/o/</code>) across 9 screen zones with 1-click global theme switching and zero link re-pasting.</li>
+        <li><strong>Remote Phone Stream Deck alert triggers &amp; MVP Recap Card:</strong> Fire test Gift or Sub alerts directly from your phone onto your live stream source, and generate a <strong>1-Click Post-Stream MVP Recap Card</strong> (<code>9:16</code> Story or <code>16:9</code> PNG) celebrating your top gifter, top liker, and gift jar progress.</li>
+      </ul>
+
+      <h2 class="subtitle">18 November 2026</h2>
+
+      <h3>Gift Jar: 6 crystal designs, calm pile &amp; overflow</h3>
+      <ul>
+        <li><strong>Six crystal vessels &amp; overflowing gifts:</strong> Open the <a href="/jar/">Gift jar editor</a> and choose from 6 custom containers (Boba cup, Cat jar, Potion flask, Frog pond, Arcade tank, and Piggy jar). Gifts settle cleanly inside without shaking, trigger confetti and celebration messages at 100%, and arc over the rims with dripping overflow effects.</li>
+        <li><strong>Flexible gift goal counter:</strong> Switch cleanly between counting total diamonds or individual gift count, toggle the goal text below the jar (<code>0 / 1,000 gifts</code>) on or off, and choose whether to cap displayed progress at <code>1,000 / 1,000</code> or count past the brim.</li>
+      </ul>
+
+      <h3>Top Gifters, Rotating Highlights &amp; Stacked minimal design</h3>
+      <ul>
+        <li><strong>Two new multi-platform overlays:</strong> Rank biggest supporters on TikTok LIVE (diamonds) and Twitch (sub gifters, bit senders, or combined) in the <a href="/gifters/">Top gifters editor</a>, and cycle recent activity with 12 presets in <a href="/labels/">Rotating highlights</a>.</li>
+        <li><strong>11 leaderboard designs (new Stacked minimal):</strong> Based on creator feedback from 15 November, both <a href="/likers/">Top likers</a> and <a href="/gifters/">Top gifters</a> now include <strong>Stacked minimal</strong>—transparent floating rows with a crisp heart or diamond icon and the count tucked neatly under each person’s name.</li>
+      </ul>
+
+      <h3>Quick start for all 12 overlays, Twitch follows &amp; Spotify 9-step guide</h3>
+      <ul>
+        <li><strong>One wizard for every overlay:</strong> The <a href="/start/">Quick start page</a> now builds ready-to-copy links for all 12 overlays (including Gift jar, Top gifters, Rotating highlights, Song requests, Subathon timer, Talking pet TTS, and Counter), with split TikTok and Twitch cards when multistreaming.</li>
+        <li><strong>Log in for Twitch follows inside the editors:</strong> <a href="/alerts/">Alerts</a>, <a href="/gifters/">Top gifters</a>, and <a href="/labels/">Rotating highlights</a> now include inline Twitch follows sign-in and test buttons right inside Step 3.</li>
+        <li><strong>Roomier Spotify setup &amp; bug fixes:</strong> Expand Spotify Step 4 on <a href="/songs/">Song requests</a> into a full-page 9-step checklist with saved progress; the <a href="/counter/">live viewer counter</a> now reads current live watchers accurately instead of cumulative visits; and <a href="/tts/">Talking pet TTS</a> waits for custom fonts before animating speech bubbles.</li>
+      </ul>
+
+      <h2 class="subtitle">11 November 2026</h2>
+
+      <h3>Ideas for a paid plan</h3>
+      <ul>
+        <li><strong>Tell us which extras you would use.</strong> The <a href="/overlays/#plus-ideas">overlays page</a> now lists four ideas for a possible paid plan, each with an “I would use this” button. Nothing is for sale and nothing is promised: each tap is counted anonymously (no account, nothing that identifies you) so we build what people actually want.</li>
+      </ul>
+
+      <h3>A new overlay: Talking Pet TTS</h3>
+      <ul>
+        <li><strong>An animated Frills pet that reads TikTok LIVE gifts and chat aloud.</strong> Open the <a href="/tts/">Talking Pet TTS editor</a>, pick Frog, Cat, Bunny, or Hamster, choose when it speaks (gifts, a <code>!say</code> chat command, both, or every chat message), and test with any custom line. Free built-in browser speech runs out of the box on local testing and OBS.</li>
+      </ul>
+
+      <h2 class="subtitle">10 November 2026</h2>
+
+      <h3>Quiet, minimal looks for every overlay</h3>
+      <ul>
+        <li><strong>Three new looks: Minimal, Glass and Paper.</strong> Minimal is just the words with a soft shadow, Glass is a see-through frosted card, and Paper is a plain light card with a thin edge. Alerts, last gifts, goals, top likers, song requests, the counter and the timer all offer them.</li>
+        <li><strong>A Thin line goal and a Minimal chat look.</strong> The goal can now be one thin line instead of a bar, and the chat overlay has a Minimal look next to Blueberry, Frost and the others.</li>
+        <li><strong>The timer’s gift list is easier to use.</strong> Each gift is its own row (name, time, seconds or minutes) with a button to remove it, and it fits on a phone.</li>
+      </ul>
+
+      <h3>A new overlay: the subathon timer</h3>
+      <ul>
+        <li><strong>A countdown that grows when viewers send gifts.</strong> Open the <a href="/timer/">timer editor</a>, set where it starts, and choose how much time gifts add. Add a row for each gift that has its own time (pick it from the list or type its name, then seconds or minutes), and every other gift adds time by its diamonds, at a rate you set. Follows and shares can add time too, and you can set the longest the clock can get. You start it with a button in the editor, which also pauses it, adds or takes away minutes, and resets it, and the timer in your streaming app obeys within a few seconds. The clock carries on if the streaming app is closed and opened again. Four layouts: Box, Minimal (just the clock, no card), One line, and Tiles (hours, minutes and seconds on separate cards). It is for TikTok LIVE.</li>
+      </ul>
+
+      <h3>See-through cards on every overlay</h3>
+      <ul>
+        <li><strong>A new “Card opacity” setting.</strong> The alerts, last gifts, goals, top likers, song requests, and the new counter and timer all have it in their look settings: lower it to let your game show through, and at 0 only the words are left. (The chat overlay already had “Box opacity”.)</li>
+      </ul>
+
+      <h3>A new overlay: the viewer and like counter</h3>
+      <ul>
+        <li><strong>See how many are watching and how many likes your LIVE has, on screen.</strong> Open the <a href="/counter/">counter editor</a>, pick a look, choose side by side, one under the other or one small pill, and copy the link into your streaming app. It is for TikTok LIVE. The likes work with the relay as it is today; the viewer count needs the relay update that is rolling out, and stays hidden until TikTok has said how many are watching, so it never shows a wrong 0.</li>
+      </ul>
+
+      <h3>Removed</h3>
+      <ul>
+        <li><strong>The Commands overlay (stream commands and gear pop-ups) is gone.</strong> It was added on 7 November, but it did not work well enough to keep. The page and its overlay link are removed. Nothing else changes: chat, alerts, gifts, goals, top likers and song requests are as they were.</li>
+      </ul>
+
+      <h2 class="subtitle">7 November 2026</h2>
+
+      <h3>Goals</h3>
+      <ul>
+        <li><strong>Goals now cheer people on.</strong> Every goal design gets four things you can switch on or off in the <a href="/goal/">goal editor</a>: the numbers say how many are <strong>left</strong> (“73 to go”); a line you type under the bar says <strong>what you get at the goal</strong> (“At the goal: Karaoke night!”); a little bubble with <strong>the person’s name</strong> (“+1 Mochi Bun”) rises from the end of the bar for every follow, gift or like; and the goal <strong>cheers at a quarter, halfway and three quarters</strong>. They are all on by default except the reward line, which stays empty until you type one, so the numbers line on a goal you already use is now a little longer (switch <strong>Show how many are left</strong> off to get it back).</li>
+        <li><strong>The goal designs are now whole designs, not just a different bar.</strong> Each one puts the name, the numbers and the bar together in one piece and lines them up: the words sit on the Candy stripes bar, Blocks, Hearts, Stars and Neon glow are one card with the words above the bar (the hearts and stars are ten whole shapes), and the Ring is a small card with the percent in the middle of the circle and the name and count beside it. The celebration words now appear inside the card. Hearts, stars and the ring follow left, center or right.</li>
+      </ul>
+
+      <h3>The Spotify player</h3>
+      <ul>
+        <li><strong>The song requests page now tells you whether your overlay can reach Spotify.</strong> Under the switches it says when your song requests overlay is open in your streaming app with Spotify in its link, and in green or red what to do if Frills cannot see it. The usual reason viewers’ <code>!sr</code> did nothing even with the queue switch on was an overlay link copied <strong>before</strong> Spotify was connected: that old link has no Spotify connection in it, so the page now says to copy the link again and replace it in your streaming app. If your overlay has been open a long time, refresh the browser source once so it can say hello.</li>
+      </ul>
+
+      <h2 class="subtitle">5 November 2026</h2>
+
+      <h3>Alerts</h3>
+      <ul>
+        <li><strong>Sharper pictures on the alert cards.</strong> The Trading card, Profile card and Polaroid styles draw the person’s picture large, and the picture TikTok gave us for chat is small (about 100 pixels), so it looked blurry. The relay now also passes on TikTok’s big picture (720 pixels), and the alerts use it, falling back to the small one if it cannot be loaded. This starts with relay 0.5.9, so it shows once the relay has been updated. Chat bubbles keep the small picture, which is all they need.</li>
+      </ul>
+
+      <h2 class="subtitle">4 November 2026</h2>
+
+      <h3>The Spotify player</h3>
+      <ul>
+        <li><strong>A step-by-step way to connect Spotify.</strong> On the <a href="/songs/">song requests page</a> there are now nine numbered steps with what to press, what you should see, and a tick for each, plus a “It did not work? Find what you saw” list. Two things that were missing are now said plainly: your Spotify account needs <strong>Premium</strong> (Spotify only lets Premium accounts use an app like this), and you must <strong>add yourself under Settings, User management</strong> in your own Spotify app, which was the usual reason a login was still refused after following the old three steps.</li>
+        <li><strong>The “Spotify said no” message now fits what happened.</strong> If you use your own Spotify app it names the two things to check and marks the step to redo; if you use Frills’ app it says that app has a short list and sends you to the steps. The page Spotify sends you back to now says what to check and leads back to the song requests page. The <a href="/guides/songs/">song requests guide</a> has the same steps.</li>
+      </ul>
+
+      <h2 class="subtitle">3 November 2026</h2>
+
+      <h3>Goals</h3>
+      <ul>
+        <li><strong>Seven designs for the goal bar.</strong> In the <a href="/goal/">goal editor</a>, under <strong>Bar design</strong>, pick Classic (as before), Candy stripes, Blocks, Hearts, Stars, Neon glow or a Ring that fills around a circle. Your colors, font and pictures still apply to every design, and the link carries the one you picked.</li>
+        <li><strong>A sound for the celebration.</strong> A new <strong>Celebration sound</strong> choice in the goal editor plays a sound when the goal is reached. It starts on <strong>No sound</strong>, so goals you already use stay quiet. (The top likers milestone already had its own sound choice.)</li>
+      </ul>
+
+      <h2 class="subtitle">2 November 2026</h2>
+
+      <h3>The Matcha page</h3>
+      <ul>
+        <li><strong>The Matcha page is now an editor.</strong> The preview of your chat stays beside the steps while you change things; before, there were six previews far down the page, below all the buttons. Pick one of the six styles from a row, then the palette, the mod icon, the pictures and More options, connect your chat and copy your link. The frog pond alerts have their own tab above the preview, and the background and the width of the preview are up there too, like in the chat editor.</li>
+      </ul>
+
+      <h2 class="subtitle">1 November 2026</h2>
+
+      <h3>Easier to find, clearer to read</h3>
+      <ul>
+        <li><strong>Clearer titles and headings,</strong> a question-and-answer layout in the questions lists, an “Updated” date on each guide, and longer pages for <a href="/gifts/">last gifts</a>, <a href="/goal/">goals</a> and <a href="/likers/">top likers</a> with how to add them to your streaming app and the questions people ask. Nothing you made changes.</li>
+        <li><strong>New pages:</strong> a guide to <a href="/guides/live-studio/">adding an overlay to TikTok LIVE Studio</a> (what we know, and what other streamers report), a guide to <a href="/guides/songs/">song requests with Spotify</a>, a page on <a href="/guides/sizes/">what size the overlay should be</a> for a vertical LIVE, and a page for each little-friends look: <a href="/looks/neko-cafe/">cats</a>, <a href="/looks/frog-pond/">frogs</a>, <a href="/looks/hamster-burrow/">hamsters</a> and <a href="/looks/bunny-cloud/">bunnies</a>.</li>
+      </ul>
+
+      <h3>The Spotify player, for everyone</h3>
+      <ul>
+        <li><strong>Use your own Spotify app: no list to be on.</strong> Spotify lets Frills’ own app in for only a few people, so the Spotify player said no to almost everyone. Step 4 of the <a href="/songs/">Song requests</a> editor now has <strong>Use your own Spotify app</strong>: you make a free Spotify app of your own in three steps, paste its Client ID, and log in. You are the only person your app has to let in, so there is no list. Frills never asks for your Client secret. It needs Spotify Premium.</li>
+        <li><strong>A clearer message when Spotify says no,</strong> and the editor now opens the way that has no list.</li>
+      </ul>
+
+      <h2 class="subtitle">31 October 2026</h2>
+
+      <h3>Halloween looks, and Christmas from 1 December</h3>
+      <ul>
+        <li><strong>Four Halloween looks:</strong> Pumpkin patch, Friendly ghost, Witch’s brew and Blood moon. They come first in “Pick a look” for the <a href="/editor/">chat</a>, the <a href="/alerts/">alerts</a>, <a href="/gifts/">Last gifts</a>, the <a href="/goal/">goal</a>, <a href="/likers/">Top likers</a> and <a href="/songs/">Song requests</a>, until 2 November. They are not only colors: each look brings its own pictures, a ghost or a bat peeking over the edge, a pumpkin scene on a corner and little sparkles. Pick one and the pictures come with it. A “Seasonal pictures” choice (“Decorations on the bubbles” in the chat) turns them off again.</li>
+        <li><strong>Christmas looks switch on by themselves on 1 December,</strong> and stay until 6 January: Candy cane, Pine and gold, Snowfall and Cozy knit, with a snowman and a reindeer peeking over the edge, a tree with presents and little Christmas things. Frills works it out from the date on your own computer, so there is nothing for you to do.</li>
+        <li><strong>Nothing you already made changes.</strong> A look is only offered while its season lasts, but an overlay you made with it keeps looking the same, because its link carries every color and picture it needs. All the usual looks are still there.</li>
+      </ul>
+
+      <h3>Song requests and the Spotify player</h3>
+      <ul>
+        <li><strong>Six new designs for the song playing,</strong> drawn from real pictures instead of a box in another color: <strong>Cassette</strong> (a tape whose reels turn), <strong>Turntable</strong> (a record player whose tonearm swings onto the record), <strong>Handheld</strong> (a little game console screen), <strong>Cat ears</strong> (a cute pill with notes floating up), <strong>Polaroid</strong> (a photo on tilted paper with the words under it) and <strong>Neon</strong> (a glowing sign). Pick one under “How the song playing looks” in the <a href="/songs/">Song requests</a> editor. The pictures keep their own colors, so these designs are not tinted by your accent color. They work with your font, your text size and the queue below, and the movement stops for people whose computer asks for less motion.</li>
+      </ul>
+
+      <h3>Fonts</h3>
+      <ul>
+        <li><strong>Twelve new fonts</strong> in the Font choice of every editor (chat, alerts, last gifts, goal, top likers and song requests): <strong>Poppins</strong>, <strong>Montserrat</strong>, <strong>Nunito</strong> and <strong>Quicksand</strong> (clean and rounded), <strong>Lilita One</strong>, <strong>Bangers</strong> and <strong>Permanent Marker</strong> (loud and playful), <strong>Pacifico</strong>, <strong>Dancing Script</strong> and <strong>Caveat</strong> (script and handwriting) and <strong>Orbitron</strong> and <strong>Silkscreen</strong> (techy and retro). A font’s file only downloads when a look uses it, so the overlay stays light. The handwriting ones look especially good on the new Cassette and Polaroid song designs.</li>
+      </ul>
+
+      <h3>Connecting</h3>
+      <ul>
+        <li><strong>Overlays reconnect by themselves.</strong> Before, an alerts, gifts, goal, likers or song requests overlay that opened while the free relay was restarting (or your internet was not up yet) said it could not reach the relay and stayed blank until you reloaded it. Now it keeps looking by itself, a little later each time, and connects as soon as the relay is back. An overlay already open in your streaming app only gets this when it is reloaded.</li>
+        <li><strong>A browser check for streaming apps.</strong> If chat shows on the website but not in your streaming app, open <a href="/check/">the browser check page</a> as a Browser source in that app. It shows a tick or a cross for what the app’s browser needs: an old copy of the overlay, animations, fonts, reaching the relay, drawing chat, and whether your account is LIVE. It is explained as step 8 of <a href="/guides/not-showing/">what to check when chat is not showing</a>.</li>
+        <li><strong>Faster to connect, and your LIVE is found sooner.</strong> Those overlays now start connecting at once instead of waiting for their font, and the free relay checks every 20 seconds for 15 minutes whether you have gone LIVE (then every 30 seconds up to an hour, and less often after that). So a LIVE you start a few minutes after adding the overlay shows up quickly. We have not been able to confirm why TikTok LIVE Studio sometimes does not connect; if yours still does, <a href="/feedback/">tell us</a>.</li>
+      </ul>
+
+      <h2 class="subtitle">28 October 2026</h2>
+
+      <h3>Spotify player</h3>
+      <ul>
+        <li><strong>The Spotify player now works with the Frills page closed.</strong> Before, the Song requests page had to stay open in a browser tab, because it held your Spotify login and asked Spotify what was playing. Now, when you press Log in with Spotify, Frills keeps your login on its server, <strong>encrypted</strong>, and does the asking itself. The song playing shows on your stream, and viewers’ <strong>!sr</strong> songs go into your Spotify queue (if you switch that on), as long as your song requests overlay is open in your streaming app: the overlay is what passes your viewers’ <strong>!sr</strong> and <strong>!next</strong> on.</li>
+        <li><strong>What changed about your Spotify login.</strong> It used to stay in your browser only; now Frills keeps it. Your Spotify password is still never seen. The login is used only to read what is playing and, if you switched that on, to look up and add songs and skip. <strong>Disconnect</strong> deletes it at once, and one that has not been used for 14 days is deleted by itself. You can also remove Frills at spotify.com/account/apps. <a href="/privacy/">What Frills keeps</a> says the same.</li>
+        <li><strong>Log in again once.</strong> If you had connected Spotify here before, the step shows a button, “Let Frills keep my login”, to hand it over. Nothing is kept until you press it or press Log in. The step also lists what happened (songs added, and anything Spotify refused, such as “no device to play on”), so you can see it even when you closed the page.</li>
+      </ul>
+
+      <h2 class="subtitle">26 October 2026</h2>
+
+      <h3>Song requests and Spotify player</h3>
+      <ul>
+        <li><strong>Song requests and the Spotify player are now in beta, and on the <a href="/overlays/">Overlays</a> page.</strong> They were hidden while we tested. Viewers type <strong>!sr</strong> and a song name in your TikTok LIVE chat, the overlay shows the queue with covers, and you or a moderator type <strong>!next</strong>. Spotify is an optional step in the same editor: it shows the song playing on your Spotify and can put the songs viewers ask for into your Spotify queue (it needs Spotify Premium, with Spotify open and playing). While Frills is in testing Spotify lets only a short list of people log in, so there are only a few places. If it says you are not registered, <a href="/feedback/">tell us</a>. Song requests without Spotify work for everyone.</li>
+      </ul>
+
+      <h3>TikTok</h3>
+      <ul>
+        <li><strong>Calmer when TikTok’s free connection is busy.</strong> Late at night in the Philippines (about midnight to 4 am) the free connection service our relay uses was often saying “busy”. When that happens the relay now waits together, a little longer each time in a row, and lets one account try first, instead of every account asking again at the same moment. That does not make the service’s own limit bigger, so it can still say “busy”, and the page keeps trying by itself. If you see it, wait a minute: you do not need to reload.</li>
+      </ul>
+
+      <h2 class="subtitle">23 October 2026</h2>
+
+      <h3>Chat</h3>
+      <ul>
+        <li><strong>Chat position.</strong> A new choice in the chat editor (and in the Matcha one, under More options): put the messages at the <strong>bottom</strong> of your overlay, growing upward, as they always were, or at the <strong>top</strong>, growing downward. Your old links keep working and stay at the bottom. Make the browser source as tall as the space you want to give the chat.</li>
+        <li><strong>Keep messages on screen.</strong> A new switch in the chat editor (and in the Matcha one, under More options) that stops messages from fading by themselves. The oldest one leaves only when newer ones need the room, so <strong>Messages on screen</strong> says how many stay. While it is on, the <strong>Time on screen</strong> row is hidden, because it no longer applies. It was possible before by setting Time on screen to 0 (“stays”), but nobody found that.</li>
+      </ul>
+
+      <h3>Guides and pages</h3>
+      <ul>
+        <li><strong>Three new pages.</strong> <a href="/guides/both/">TikTok and Twitch chat in one overlay</a>, <a href="/looks/">cute looks and pets</a> (with practice chats to try) and <a href="/guides/not-showing/">what to check when your chat is not showing</a>. Every editor now also says, under the tool, what the overlay is and how to use it. Your links do not change: nothing about them is different.</li>
+      </ul>
+
+      <h3>TikTok</h3>
+      <ul>
+        <li><strong>Chat shows up sooner after you go LIVE.</strong> If you open your overlay before you go LIVE, the relay now looks for your LIVE every 20 seconds at first (it was every 3 minutes), then every minute, and your chat starts as soon as it finds it. The overlay also starts connecting straight away instead of waiting for its font, and no longer asks the relay “who are you?” first. We are also looking at a faster server for the relay. The relay change applies when the relay is updated.</li>
+        <li><strong>The free relay keeps looking for your next LIVE.</strong> When your LIVE ended and the next one was more than half an hour away, the relay gave up, and an overlay left open in OBS (which has no button to press) stayed blank until you reloaded it. It now keeps looking for as long as the overlay is open, less and less often (every 3 minutes at first, then every 10, then every 30). Opening the overlay again looks right away. This is a change on the relay itself, so it applies as soon as the relay is updated.</li>
+      </ul>
+
+      <h2 class="subtitle">22 October 2026</h2>
+
+      <h3>Alerts</h3>
+      <ul>
+        <li><strong>Pictures and GIFs for alerts can be up to 1 MB.</strong> It was 300 KB. The same goes for the cover picture or GIF in Song requests. Sounds stay at 300 KB, which is about ten seconds. The editors, the guide, the FAQ and the privacy page say so, and a file that is too big is turned away in the page, saying which limit it went over.</li>
+        <li><strong>Twelve card styles for alerts.</strong> In the alerts editor, the first option under Look is now <strong>Card style</strong>. <strong>Simple</strong> is the one you know. The new ones are real cards: a <strong>Trading card</strong> (a name bar saying what happened, a window for the picture, your words under it, in a double frame), a <strong>Profile card</strong> (a colored banner with the picture sitting over its edge), a <strong>Ticket</strong> (a stub for the picture, a dashed tear line, notches cut out of the edge), a <strong>Polaroid</strong> (a photo in a frame with tape on top), a <strong>Card stack</strong> (more cards behind it) and a <strong>Sticky note</strong> (tape and a folded corner). There are also <strong>Capsule</strong>, <strong>Banner</strong>, <strong>Bubble</strong>, <strong>Neon</strong> and <strong>Text only</strong>. Your colors, roundness, edge thickness, effects and text alignment still apply (a trading card is always centered), a starting look does not change the style you picked, and the link carries it only when it is not Simple.</li>
+      </ul>
+
+      <h3>Top likers</h3>
+      <ul>
+        <li><strong>A celebration when someone reaches a like milestone.</strong> When the top liker passes 1,000 likes, their picture, name and number of likes zoom in over the list with a gold crown, a burst of confetti, a fanfare and the words “Congratulations!”, then it goes. The milestone repeats (2,000, 3,000 and so on). In the Top likers editor you can switch it off, choose the milestone (never fewer than 1,000), celebrate anyone on the list instead of only the top liker, change the words, the seconds on screen and the sound, and press <strong>Celebrate the top liker</strong> to see it. It is on to begin with. If several people reach a milestone together they take turns. The practice page (<code>&amp;demo=1</code>) starts with a liker just short of a milestone, so you can see it.</li>
+      </ul>
+
+      <h3>Chat</h3>
+      <ul>
+        <li><strong>A new decoration pack: Frog pond V2.</strong> A frog peeking over the top of the bubble (once with three little hearts above its head), a frog on a lily pad beside a pink lotus on the corner, and eight little pond things around: a lotus, a lily pad, a tiny frog face, a water drop, a star, a heart, a cattail and a lotus bud. The first Frog pond is still there, unchanged.</li>
+      </ul>
+
+      <hr class="rule">
+
+      <h2 class="subtitle">21 October 2026</h2>
+
+      <h3>Chat</h3>
+      <ul>
+        <li><strong>Two new decoration packs: Hamster burrow and Bunny cloud.</strong> Pick them under “Decorations on the bubbles”. Hamster burrow has a chubby golden hamster peeking over the top of the bubble (once with sunflower seeds floating above its head), a hamster beside its wheel and a pile of seeds on the corner, and little seeds, sunflowers, acorns and paw prints around. Bunny cloud has a floppy-eared bunny peeking over the top (once sleepy, with a moon and stars), a bunny on a cloud with a rainbow on the corner, and little stars, clouds, carrots and clovers around.</li>
+        <li><strong>Center and Right chat now fill the full width, like Left.</strong> Picking Center or Right used to shrink every bubble down to its words and push it to the middle or the right edge, so the chat looked narrower than with Left. Now all three keep the same full-width bubbles: Center puts the words in the middle, Right puts them against the right edge and moves the round picture to the right, and nothing else changes.</li>
+        <li><strong>Decorations stay inside the page.</strong> With the full-width bubbles, a little scene hanging off a bubble’s corner (or the friend on top, centered) could be cut off by the edge of the page in Right alignment. They now sit against the edge instead of hanging past it.</li>
+        <li><strong>The preview’s width slider is at the top.</strong> In the chat editor the slider that sets how wide the preview is no longer sits under the link box: it is in the bar at the top of the preview, next to the backdrop choice, so you can drag it while you watch the chat.</li>
+      </ul>
+
+      <h3>Song requests (not open to everyone yet)</h3>
+      <ul>
+        <li><strong>Spotify is a step inside the Song requests editor.</strong> Step 4, “Connect Spotify (optional)”, has a Log in with Spotify button, shows who is connected and the song playing, and has two switches: show what is playing on your stream, and add the songs viewers ask for to your Spotify queue. After Spotify’s page, the login brings you back to the editor. You do not need the separate test page any more.</li>
+        <li><strong>Try it as a viewer.</strong> Type a viewer’s name and what they would type, for example <code>!sr levitating dua lipa</code> or <code>!next</code>, press Send, and a short list says in plain words what happened: on the song list on your stream and, if you are connected, in your Spotify queue (only practiced unless the queue switch is on).</li>
+        <li><strong>A fix on the Spotify test page.</strong> The song’s time (“0:10 / 3:45”) stopped showing there because of a clash between two names; it shows again.</li>
+      </ul>
+
+      <hr class="rule">
+
+      <h2 class="subtitle">19 October 2026</h2>
+
+      <h3>Chat</h3>
+      <ul>
+        <li><strong>TikTok and Twitch chat in one overlay.</strong> In the chat editor and the Matcha page there is a new <strong>Both</strong> choice next to TikTok and Twitch. Type your TikTok @name and your Twitch channel and copy one link: messages from both arrive in the same speech bubbles, each with a small TikTok or Twitch icon before the name. A message deleted by a moderator on one platform disappears only from that platform, and if one side loses its connection the line under the chat says which one. The icon can be turned off with “Platform icon”. Older links with one account work exactly as before. It is in beta, so tell us how it goes on a real LIVE: <a href="/feedback/">feedback</a>.</li>
+      </ul>
+
+      <h3>The relay (the free TikTok connection)</h3>
+      <ul>
+        <li><strong>Pages are no longer turned away so easily.</strong> The free relay allowed only 8 open Frills pages from one internet address, and every overlay and every connected editor is one page, so a streamer with the five overlays and a few editors open could see “The free Frills relay turned the connection down” and wait around 20 minutes. A page whose connection had died without a word (a Wi-Fi blip, a PC that went to sleep) still counted for a long time, and a page that came back was counted next to its own old connection. The relay now allows 60 pages (for up to 12 different accounts) from one address, and a page that comes back replaces its own old connection at once.</li>
+        <li><strong>A stuck TikTok connection repairs itself.</strong> The relay could show an account as connected while hearing nothing from TikTok, even with the LIVE running and people chatting, until it was restarted. A connection that has heard nothing at all for two minutes is now let go and made again, which asks TikTok about the room afresh.</li>
+        <li><strong>A refusal now says why.</strong> Instead of “it may be busy”, the page tells you how many pages the relay allows from your internet address, or that it cannot reach the relay at all, and keeps trying by itself. There is a new answer about it in the <a href="/overlays/faq/">overlays FAQ</a>.</li>
+      </ul>
+
+      <h3>Practice mode</h3>
+      <ul>
+        <li><strong>Practice mode is back to its normal speed.</strong> With <code>&amp;demo=1</code> on the end of a link, the alerts, last gifts, goals, top likers and song requests overlays were making up their events several times faster than intended (a made-up gift every fraction of a second). They now come at the usual pace.</li>
+        <li><strong>The chat takes <code>&amp;pace=</code> too.</strong> Like the other overlays, <code>&amp;demo=1&amp;pace=700</code> makes the practice messages come about every 700 milliseconds, which is handy for trying a look or filming it.</li>
+      </ul>
+
+      <h3>Help</h3>
+      <ul>
+        <li><strong>The OBS guide says what to do with the two scene boxes.</strong> Leave “Refresh browser when scene becomes active” and “Shutdown source when not visible” unticked: ticking either one reloads the overlay every time you switch scenes, so chat starts empty and goals and top likers start again. The guide also says how to show one overlay in several scenes with one connection.</li>
+        <li><strong>The Quick start can do both too.</strong> The first question now has “Both at once”: it asks for both names, and gives you one chat link for the two, an alerts link for TikTok and one for Twitch, and the TikTok-only overlays (last gifts, goals, top likers) if you picked them.</li>
+      </ul>
+
+      <hr class="rule">
+
+      <h2 class="subtitle">15 October 2026</h2>
+
+      <h3>Help</h3>
+      <ul>
+        <li><strong>A quiet “New here?” suggestion.</strong> On the home page, the overlays page and the guides, two small lines in the corner fade in just after the page loads and offer the Quick start. It covers nothing, takes no focus, closes with a button, “Not now” or Escape, appears at most twice, stays away for 30 days once you close it, and never shows again once you have opened the Quick start from it.</li>
+        <li><strong>Quick start.</strong> Answer six quick questions (where you stream, your name, which overlays, your vibe, the shape of your stream and where the text sits) and get a ready-to-copy link for each overlay you picked, all in the same style, with a live picture of each. Each card has an “Edit this one” button that opens the editor already set up the same way. It is at <a href="/start/">/start/</a>. Nothing is saved: your answers stay on that page. The chat editor now also opens a whole link you give it (look, alignment, pictures and name), not only the look.</li>
+        <li><strong>Setup clips.</strong> A short, silent, looping clip for the chat, alerts, last gifts, goal and top likers overlays, with the steps written out under it, at <a href="/guides/setup/">/guides/setup/</a>. Every editor has a “New here? Watch the 20-second setup” link at the top, and the overlays page and the home page link to the clips too. The clips were recorded in the real editor with the practice name, so the chat and gifts in them are made up.</li>
+      </ul>
+
+      <h3>Goals</h3>
+      <ul>
+        <li><strong>A goal no longer gets stuck at its target.</strong> If the page reloaded while the count was already at or past the goal (with “Remember the count” on, for example when a streaming app refreshes the source), the bar stayed on “105 / 100” for good. It now moves on to the next goal by the “raise it by” amount. With “raise it by” set to 0 it still stops at the goal on purpose.</li>
+      </ul>
+
+      <h3>The relay (the free TikTok connection)</h3>
+      <ul>
+        <li><strong>The status line no longer gets stuck after a restart.</strong> When the relay was restarted, the editor and the Matcha page found it again and chat carried on, but the line under your name could stay on “Connecting…”. It now goes back to saying what is really happening.</li>
+        <li><strong>Overlays get back in on their own after a flaky connection.</strong> An overlay that lost the relay could stay lost: if the link half-died, the next try could hang with no answer and nothing ever noticed. Every overlay now replaces a stream that has said nothing for 30 seconds, or that the browser could not reopen for 45, and tries again at once when your network comes back. One that the relay turns away because it is busy keeps trying instead of giving up.</li>
+        <li><strong>The guides say what happens when the connection drops.</strong> A page that was connected tries again by itself (waiting 2, 4, 8, 15 and then 30 seconds between tries), so you do not need to reload it. Whatever happened while it was away is missed.</li>
+      </ul>
+
+      <hr class="rule">
+
+      <h2 class="subtitle">14 October 2026</h2>
+
+      <h3>Text alignment</h3>
+      <ul>
+        <li><strong>Left, center or right</strong> for the chat, the Matcha looks, alerts, last gifts, goals, top likers and song requests. It is among the look options in every editor. Right swaps the sides too: the picture and the number move to the other end.</li>
+      </ul>
+
+      <h3>Chat looks</h3>
+      <ul>
+        <li><strong>Pictures on the chat bubbles.</strong> Pick Frog pond (a frog on its lily pad, a lotus and little sparkles) or Neko cafe (a cat peeking over the top, a sleeping kitten on a cushion, paws, hearts and fish) under “Decorations on the bubbles”. It is in the chat editor and on the Matcha page, where it is the “Pictures” row. You can change the size, which side the corner scene sits on, turn each kind of piece off, and choose who gets them (everyone, moderators only, or gift messages). Off until you turn them on. New: tried only with made-up messages so far.</li>
+        <li><strong>Name tag on the edge.</strong> The name can sit in a small rounded tag on the top edge of the bubble instead of inside it.</li>
+        <li><strong>The cat and bunny ears are gone.</strong> The adjustable ears on the chat bubbles were replaced by the pictures above. A link that still has them just ignores that setting.</li>
+      </ul>
+
+      <h3>Twitch</h3>
+      <ul>
+        <li><strong>Log in with Twitch inside the alerts editor</strong> to get follow alerts, with no second page needed while the editor is open. There is still a separate page, <a href="/twitch/">Twitch follows</a>, to keep open when you stream without the editor.</li>
+        <li>With Twitch picked and follows ticked, the preview in the editor shows new followers as they arrive, and there is a test follower button.</li>
+      </ul>
+
+      <h3>Song requests (not open to everyone yet)</h3>
+      <ul>
+        <li>New layouts: compact, a macOS window, a retro terminal and a Discord card, and a redesigned glass card.</li>
+        <li>A cover choice of “none”, to hide the cover.</li>
+      </ul>
+
+      <h3>Help and privacy</h3>
+      <ul>
+        <li><strong>An overlays FAQ</strong> at <a href="/overlays/faq/">/overlays/faq/</a>: which overlays work with Twitch, how follow alerts and the Twitch login work, your own images and sounds, no sound in your streaming app, missing alerts, and what is kept.</li>
+        <li><strong>The privacy page is accurate about the database.</strong> It no longer says there is no database. It lists what Frills keeps on its server: feedback, the images, GIFs and sounds you upload for alerts (what is stored, how long, who can see it, the delete code), new Twitch followers’ names for one day, and the song playing if you share Spotify.</li>
+      </ul>
+
+      <hr class="rule">
+
+      <h2 class="subtitle">13 October 2026</h2>
+
+      <h3>Twitch</h3>
+      <ul>
+        <li><strong>Twitch alerts.</strong> The alerts editor has a TikTok / Twitch switch. On Twitch it shows new subs and resubs, gifted subs (a whole batch is one alert), bits and raids, each with its own words, sound, effect, time and your own image or GIF.</li>
+        <li><strong>Twitch follows.</strong> Twitch only tells a logged-in streamer who follows them, so you log in with Twitch once (it asks for one thing: seeing who follows your channel). The login stays in your browser. Only the follower’s name goes to Frills, and it is kept for a day.</li>
+      </ul>
+
+      <h3>Chat looks</h3>
+      <ul>
+        <li><strong>TikTok emotes in chat.</strong> Emotes in a TikTok chat message (and messages that are only an emote) now show as small pictures. New: tried only with made-up messages so far.</li>
+      </ul>
+
+      <h3>The relay (the free TikTok connection)</h3>
+      <ul>
+        <li><strong>It comes back by itself.</strong> If the relay is restarted, pages that were connected reconnect without a reload (one reload is needed to pick up this fix).</li>
+        <li><strong>Who is connected.</strong> The owner can see which accounts are connected right now, whether each is LIVE, and open their LIVE to say thank you. Nothing is saved: there is no history.</li>
+      </ul>
+
+      <h3>Behind the scenes</h3>
+      <ul>
+        <li>An admin page for the owner, to read and mark feedback and to see and delete uploaded files. It needs a password and is kept out of search.</li>
+        <li>Wrong passwords are counted, and ten wrong tries in ten minutes lock that visitor out for ten minutes.</li>
+      </ul>
+
+      <hr class="rule">
+
+      <h2 class="subtitle">12 October 2026</h2>
+      <ul>
+        <li><strong>Relay status page.</strong> A readable page instead of plain text: the free spots, a bar, how many are waiting, whether TikTok’s free signing service is busy, a guess of how many accounts the device could hold, and an alarm when 10 or fewer spots are left.</li>
+        <li><strong>Spotify sharing</strong> keeps working when the Spotify tab is in the background, and the Spotify code is hidden from the Song requests editor and filled in by itself.</li>
+      </ul>
+
+      <hr class="rule">
+
+      <h2 class="subtitle">11 October 2026</h2>
+      <ul>
+        <li><strong>Alerts</strong> are public: pop-ups for follows, gifts and shares, with your own words, animations, effects and sounds, and images, GIFs and sounds you upload (up to 300 KB each). Many follows in a row join into one alert.</li>
+        <li><strong>Last gifts</strong>, <strong>Goals</strong> (followers, gifts or likes, starting from the account’s real follower count) and <strong>Top likers</strong>, and an Overlays page that lists them.</li>
+        <li><strong>Letter spacing</strong> for chat, alerts, last gifts, goals, top likers and song requests.</li>
+        <li><strong>Song requests</strong> (the page is unlisted for now): viewers type <code>!sr song name</code> in the LIVE chat and the streamer or a moderator types <code>!next</code>. Ten layouts for the song playing, covers and a progress bar, plus a private Spotify page that shows what is playing and adds requested songs to your queue.</li>
+        <li>A LIVE room reads at once: the relay passes TikTok’s own LIVE status, so a quiet chat is not called silence.</li>
+        <li>The relay holds accounts for 10 minutes, looks for an offline account every 3 minutes and gives up after 30.</li>
+      </ul>
+
+      <hr class="rule">
+
+      <h2 class="subtitle">8 to 10 October 2026</h2>
+      <ul>
+        <li><strong>Frills launches:</strong> free chat overlays for TikTok LIVE and Twitch. Pick a look, change anything, copy one link into your streaming app.</li>
+        <li>The free TikTok relay is switched on, so TikTok works with nothing to install.</li>
+        <li>A feedback form on the site, saved in the site’s own database. Nothing that identifies the sender is kept.</li>
+        <li>A “Test it” guide for trying your overlay without going LIVE, a before-you-start checklist, and honest TikTok status messages.</li>
+      </ul>
+
+      <p class="label">Not affiliated with TikTok or Twitch.</p>
+    </div>
+  </article>
+</main>

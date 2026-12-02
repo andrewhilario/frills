@@ -1,0 +1,114 @@
+/* The parts every chat message has, whatever look goes on top of them. A look only restyles these.
+   This file and looks.css are the overlay: they have to work in the browser inside OBS, which can be a few years old, so nothing here
+   uses color-mix(), oklch(), :has() or nesting. */
+
+.chatbox {
+  width: 100%;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  gap: var(--g-space, 8px);
+}
+
+.m { position: relative; display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 10px; align-items: start; max-width: 100%; animation-fill-mode: both; }
+.m .av { position: relative; overflow: hidden; width: 2.25em; height: 2.25em; border-radius: 50%; display: grid; place-items: center; font-weight: 800; font-size: 0.95em; flex: none; }
+/* A profile picture fades in over the letter once it has loaded, and takes the badge's shape. If it never loads, the letter stays. */
+.m .av .av__img { position: absolute; top: 0; left: 0; width: 100%; height: 100%; object-fit: cover; border-radius: inherit; opacity: 0; transition: opacity 140ms linear; }
+.m .av.has-img { color: transparent; }
+.m .av.has-img .av__img { opacity: 1; }
+/* "Show picture" turned off: no round badge, and the text takes its room. (The general look says the same for itself in looks.css.) */
+.look[data-avatar="off"] .m { grid-template-columns: minmax(0, 1fr); }
+.look[data-avatar="off"] .av { display: none; }
+
+/* Text alignment. Every message fills the row, whichever way the words go (the chat box stretches its messages; it is not told to shrink them to their
+   text and push them to the middle or the right), so Left, Center and Right all have the same bubbles and only the words and the picture move. */
+.look[data-align="center"] .m { text-align: center; }
+.look[data-align="center"] .m .who { justify-content: center; }
+.look[data-align="center"] .m .txt { text-align: center; }
+
+.look[data-align="right"] .m { grid-template-columns: minmax(0, 1fr) auto; text-align: right; }
+.look[data-align="right"] .m .av { order: 2; }
+.look[data-align="right"] .m .body { order: 1; text-align: right; }
+.look[data-align="right"] .m .who { justify-content: flex-end; }
+.look[data-align="right"] .m .txt { text-align: right; }
+.look[data-align="right"][data-avatar="off"] .m { grid-template-columns: minmax(0, 1fr); }
+
+.m .body { position: relative; }
+.m .who { display: flex; align-items: center; gap: 6px; line-height: 1.15; }
+.m .name { font-weight: 800; font-size: 0.9em; overflow-wrap: anywhere; }
+.m .badge { width: 9px; height: 9px; border-radius: 3px; flex: none; }
+.m .txt { margin-top: 3px; line-height: 1.3; overflow-wrap: anywhere; }
+.m.gift .txt { font-weight: 800; }
+.m .emote { height: 1.55em; width: auto; vertical-align: middle; margin: 0 0.1em; }
+
+/* The moderator icon: a small shape drawn in the look's accent color. Its colors come from --ico and --ico-ink. */
+.ico { display: inline-grid; place-items: center; width: 1.2em; height: 1.2em; flex: none; color: var(--ico); --icon-ink: var(--ico-ink); }
+.ico svg { width: 100%; height: 100%; display: block; }
+[data-mod-icon="none"] .ico { display: none; }
+
+/* Decorations: pictures laid over a bubble's edges (feed.js puts them in; decor.js has the packs). They never take a click. */
+.m .deco { position: absolute; top: 0; right: 0; bottom: 0; left: 0; z-index: 2; pointer-events: none; }
+.m .deco > * { position: absolute; display: block; height: auto; }
+.look-general { --tag-bg: var(--g-accent, #9db4ff); --tag-ink: var(--g-accent-ink, #10131a); }
+.look:not(.look-general) { --tag-bg: var(--deep, #4e6b3a); --tag-ink: var(--bg, #f5f0e1); }
+.m .deco__peek { bottom: calc(100% - 3px); right: 0.9em; width: calc(4.4em * var(--deco-scale, 1)); }
+.m .deco__corner { left: -1.5em; bottom: -1.45em; width: calc(2.9em * var(--deco-scale, 1)); }
+.m .deco__spark--1 { top: -0.55em; left: 30%; width: calc(0.95em * var(--deco-scale, 1)); }
+.m .deco__spark--2 { right: 0.1em; bottom: 22%; width: calc(0.75em * var(--deco-scale, 1)); }
+.m .deco__spark--3 { left: 55%; bottom: -0.5em; width: calc(0.6em * var(--deco-scale, 1)); }
+.look[data-deco-side="right"] .m .deco__peek { right: auto; left: 0.9em; }
+.look[data-deco-side="right"] .m .deco__corner { left: auto; right: -0.4em; }
+.look[data-deco-side="right"] .m .deco__spark--1 { left: auto; right: 30%; }
+.look[data-deco-side="right"] .m .deco__spark--2 { right: auto; left: -0.4em; }
+.look[data-deco-side="right"] .m .deco__spark--3 { left: auto; right: 55%; }
+/* Full-width bubbles reach the page's edge on the side the round picture is not on, and anything hanging out past a bubble is cut off there (the page is the window the
+   streaming app shows). So on that side the corner scene and the sparkle sit flush with the edge instead of hanging out of it. */
+.look[data-align="right"]:not([data-deco-side="right"]) .m .deco__corner { left: 0; }
+.look[data-deco-side="right"]:not([data-align="right"]) .m .deco__corner { right: 0; }
+.look[data-deco-side="right"][data-align="right"] .m .deco__spark--2 { left: 0; }
+/* room for what sticks out of the bubble, so a neighbor is never covered */
+.m { margin-top: calc(var(--m-top-peek, 0px) + var(--m-top-tag, 0px)); }
+.m.has-peek { --m-top-peek: calc(4.4em * var(--peek-ratio, 0.5) * var(--deco-scale, 1)); } /* as tall as the picture on top (4.4em wide) */
+.m.has-corner { margin-bottom: calc(1.25em * var(--deco-scale, 1)); }
+
+/* The name tag as a pill: the name leaves the bubble and sits in a small rounded label on the top-left edge. */
+.look[data-tag="pill"] .m { --m-top-tag: 0.9em; }
+.look[data-tag="pill"] .m .body { padding-top: 1.05em; }
+.look[data-tag="pill"] .m .who { position: absolute; z-index: 3; left: 0.9em; top: 0; transform: translateY(-58%); width: max-content; max-width: max(80%, 9em); padding: 0.12em 0.8em 0.16em; border-radius: 999px; background: var(--tag-bg); color: var(--tag-ink); font-size: 0.82em; line-height: 1.2; box-shadow: 0 2px 6px rgba(0, 0, 0, 0.25); }
+.look[data-tag="pill"] .m .who .name, .look[data-tag="pill"] .m.gift .who .name { color: var(--tag-ink); font-size: 1em; text-shadow: none; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.look[data-tag="pill"] .m .who .ico { color: var(--tag-ink); --icon-ink: var(--tag-bg); }
+.look[data-tag="pill"][data-align="center"] .m .who { left: 50%; transform: translate(-50%, -58%); }
+.look[data-tag="pill"][data-align="right"] .m .who { left: auto; right: 0.9em; }
+/* the friend on top goes to the side the tag is not on, so the two never sit on each other */
+.look[data-tag="pill"][data-align="left"] .m .deco__peek { left: auto; right: 0.9em; }
+.look[data-tag="pill"][data-align="right"] .m .deco__peek { right: auto; left: 0.9em; }
+/* a short message is kept wide enough for the tag and the friend on top to sit side by side (the tag is 9em at most, the friend 4.4em); centered, the tag stays in the middle and the friend sits at the end of the bubble, flush with its edge */
+.look[data-tag="pill"] .m.has-peek .body { min-width: 15em; }
+.look[data-tag="pill"][data-align="center"] .m .deco__peek { right: 0; left: auto; }
+.look[data-tag="pill"][data-align="center"][data-deco-side="right"] .m .deco__peek { left: 0; right: auto; }
+
+/* A message leaves by fading up, then it is removed from the page. */
+.m.leaving { animation: out 300ms var(--ease-in) forwards !important; }
+@keyframes out { to { opacity: 0; transform: translateY(-8px) scale(0.96); } }
+
+/* Previews with no motion at all */
+.is-static .m { animation: none !important; }
+.is-static .m::after { display: none; }
+
+/* How a message arrives. A look picks one. */
+@keyframes fade { from { opacity: 0; } to { opacity: 1; } }
+@keyframes hop { 0% { opacity: 0; transform: translateY(30px) scale(0.9, 1.1); } 45% { opacity: 1; transform: translateY(-10px) scale(1.04, 0.96); } 70% { transform: translateY(3px) scale(0.99, 1.01); } 100% { opacity: 1; transform: none; } }
+@keyframes pop { 0% { opacity: 0; transform: scale(0.6) rotate(-6deg); } 70% { opacity: 1; transform: scale(1.08) rotate(1deg); } 100% { opacity: 1; transform: none; } }
+@keyframes rise { from { opacity: 0; transform: translateY(18px); } to { opacity: 1; transform: none; } }
+@keyframes slidein { from { opacity: 0; transform: translateX(-36px); } to { opacity: 1; transform: none; } }
+@keyframes slidepx { from { opacity: 0; transform: translateX(-60px); } to { opacity: 1; transform: none; } }
+@keyframes ripple { 0% { opacity: 0.7; transform: scale(0.5); } 100% { opacity: 0; transform: scale(1.9); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .m, .m::after { animation-duration: 1ms !important; animation-delay: 0s !important; }
+}
+
+/* The platform mark before a name, when one chat reads TikTok and Twitch together. */
+.m .src { display: inline-flex; flex: none; width: 0.95em; height: 0.95em; opacity: 0.8; }
+.m .src svg { display: block; width: 100%; height: 100%; }

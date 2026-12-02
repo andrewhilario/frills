@@ -1,0 +1,153 @@
+<!--
+{
+  "title": "Live Server & Relay Status | Frills",
+  "description": "Check live server status for Frills overlays, the free TikTok LIVE community relay, the dedicated Frills Plus 24/7 relay, and Twitch chat connections.",
+  "path": "/status/",
+  "updated": "2026-12-02",
+  "published": "2026-11-22",
+  "css": "page",
+  "js": "status",
+  "bodyClass": "page-guide page-status",
+  "chrome": "nav",
+  "footer": true,
+  "jsonld": ["webapp", "breadcrumb:Server status"]
+}
+-->
+<main id="main">
+  <article class="article shell">
+    <ol class="crumbs" aria-label="Breadcrumb">
+      <li><a href="/">Frills</a></li>
+      <li aria-current="page">Server status</li>
+    </ol>
+    <header class="article__head">
+      <h1 class="display">Live server and relay status</h1>
+      <p class="lede">This page checks Frills’ servers, the TikTok relays and Twitch from your browser every 15 seconds. It also tells you, in plain words, whether a new TikTok LIVE can connect right now and why. Below the numbers you will find what each one means and what to do when the free relay is full.</p>
+    </header>
+
+    <div class="article__body article__body--wide status-board" data-relay-url="{{relay}}" data-plus-relay-url="{{plusRelay}}">
+      <section class="status-hero" id="status-hero" data-state="checking" aria-live="polite">
+        <div class="status-hero__main">
+          <span class="status-dot" aria-hidden="true"></span>
+          <div>
+            <h2 class="subtitle" id="status-headline">Checking live servers…</h2>
+            <p class="status-hero__sub" id="status-sub">Testing edge delivery, TikTok relays, and Twitch chat from your browser.</p>
+          </div>
+        </div>
+        <div class="status-hero__actions">
+          <span class="status-hero__time" id="status-time">Checking…</span>
+          <button class="btn btn--soft btn--sm" type="button" id="status-refresh">Check again</button>
+        </div>
+      </section>
+
+      <section class="status-grid" id="status-grid" aria-label="Live service components">
+        <article class="status-card" id="svc-edge" data-state="checking">
+          <div class="status-card__top">
+            <div>
+              <h2 class="subtitle">Website &amp; Overlay Edge</h2>
+              <p class="status-card__host">frills.valwidgets.live</p>
+            </div>
+            <span class="status-pill" id="edge-pill">Checking…</span>
+          </div>
+          <p class="status-card__desc">Cloudflare global edge serving overlay pages, editors, feedback, and cloud overlay links.</p>
+          <div class="status-metrics">
+            <div class="status-metric"><span>Latency</span><b id="edge-latency">—</b></div>
+            <div class="status-metric"><span>Cloud Overlay API</span><b id="edge-api">—</b></div>
+          </div>
+        </article>
+
+        <article class="status-card" id="svc-relay" data-state="checking">
+          <div class="status-card__top">
+            <div>
+              <h2 class="subtitle">Free TikTok LIVE Community Relay</h2>
+              <p class="status-card__host" id="relay-host">relay.valwidgets.live</p>
+            </div>
+            <span class="status-pill" id="relay-pill">Checking…</span>
+          </div>
+          <p class="status-card__desc">Shared free relay reading public TikTok LIVE chat, gifts, follows, and shares with nothing to install.</p>
+          <p class="status-verdict" id="relay-verdict" data-level="checking"><b>Checking…</b><span>Asking the free relay how many spots and daily rooms are left.</span></p>
+          <div class="status-metrics">
+            <div class="status-metric status-metric--wide" id="relay-rooms-box"><span>Daily LIVE rooms — new TikTok LIVEs allowed per day</span><b id="relay-rooms">—</b><div class="status-bar" aria-hidden="true"><i id="relay-fill"></i></div></div>
+            <div class="status-metric" id="relay-spots-box"><span>Free spots — LIVEs connected right now</span><b id="relay-spots">—</b></div>
+            <div class="status-metric"><span>Queue</span><b id="relay-queue">—</b></div>
+            <div class="status-metric"><span>Signing Service</span><b id="relay-signing">—</b></div>
+            <div class="status-metric"><span>Latency / Uptime</span><b id="relay-uptime">—</b></div>
+          </div>
+          <p class="status-card__fine"><strong>Free spots and daily rooms are not the same thing.</strong> A new TikTok LIVE needs both a free spot and a daily room. Free spots alone do not mean it can connect.</p>{{{plusStatusRelayNudge}}}
+        </article>
+
+        <article class="status-card" id="svc-plus-relay" data-state="checking">
+          <div class="status-card__top">
+            <div>
+              <h2 class="subtitle">Dedicated Frills Plus 24/7 Relay</h2>
+              <p class="status-card__host" id="plus-relay-host">plus-relay.valwidgets.live</p>
+            </div>
+            <span class="status-pill" id="plus-relay-pill">Checking…</span>
+          </div>
+          <p class="status-card__desc">Dedicated subscriber-only TikTok relay server with 100 reserved slots and zero public queue.</p>
+          <div class="status-bar" aria-hidden="true"><i id="plus-relay-fill"></i></div>
+          <div class="status-metrics">
+            <div class="status-metric"><span>Free Reserved Spots</span><b id="plus-relay-spots">—</b></div>
+            <div class="status-metric"><span>Queue</span><b id="plus-relay-queue">—</b></div>
+            <div class="status-metric"><span>Signing Service</span><b id="plus-relay-signing">—</b></div>
+            <div class="status-metric"><span>Latency / Uptime</span><b id="plus-relay-uptime">—</b></div>
+          </div>
+        </article>
+
+        <article class="status-card" id="svc-twitch" data-state="checking">
+          <div class="status-card__top">
+            <div>
+              <h2 class="subtitle">Twitch Chat &amp; Alerts Direct</h2>
+              <p class="status-card__host">irc-ws.chat.twitch.tv</p>
+            </div>
+            <span class="status-pill" id="twitch-pill">Checking…</span>
+          </div>
+          <p class="status-card__desc">Your browser or streaming app connects straight to Twitch without passing through Frills’ relays.</p>
+          <div class="status-metrics">
+            <div class="status-metric"><span>Handshake</span><b id="twitch-state">—</b></div>
+            <div class="status-metric"><span>Latency</span><b id="twitch-latency">—</b></div>
+          </div>
+        </article>
+      </section>
+
+      <section class="status-explain" aria-labelledby="explain-title">
+        <h2 class="title" id="explain-title">Free spots and daily LIVE rooms are two different limits</h2>
+        <p>The free TikTok relay is shared by every streamer who uses it, so it has two limits. A brand-new TikTok LIVE has to fit inside <strong>both</strong>. That is why you can see free spots on this page and still not be able to connect.</p>
+        <div class="status-explain__grid">
+          <article class="status-explain__card">
+            <span class="acct-badge">Limit 1 · right now</span>
+            <h3 class="subtitle">Free spots</h3>
+            <p>How many TikTok LIVEs the relay can serve <strong>at the same moment</strong>. A spot is taken while a streamer’s overlay is connected and given back when it disconnects. When none are free, new connections wait in a line and move up as others leave.</p>
+          </article>
+          <article class="status-explain__card">
+            <span class="acct-badge">Limit 2 · per day</span>
+            <h3 class="subtitle">Daily LIVE rooms</h3>
+            <p>How many <strong>different TikTok LIVE rooms</strong> the relay may start in a day. A room uses one the first time it connects, and a LIVE that already connected that day can reconnect without using another. The limit comes from the free tier of the signing service the relay uses to reach TikTok, it covers the whole free relay, and it resets on the signing service’s own schedule (not always at midnight).</p>
+          </article>
+        </div>
+        <p class="note note--warm"><strong>Put together:</strong> 40 free spots but no daily rooms left means a new LIVE cannot start. Daily rooms left but no free spots means a new LIVE waits in line. LIVEs that are already connected keep running either way.</p>
+      </section>
+
+      <section class="status-explain" aria-labelledby="full-title">
+        <h2 class="title" id="full-title">If the free relay cannot take your LIVE</h2>
+        <ul>
+          <li><a href="/guides/tiktok/#pc-helper"><strong>Use the free PC Helper</strong></a> — no daily room limit and no line. It runs on your PC (about 40–80 MB of memory, 0% GPU) and your overlay links stay the same.</li>
+          <li><a href="/guides/tiktok/#relay-limits"><strong>Read why it says full</strong></a> — the longer explanation, including why the editor’s live preview is paused when rooms are short.</li>
+          <li><a href="/guides/test/"><strong>Design with practice chat</strong></a> — <code>frills_demo</code> uses no spot and no daily room, so you can set up your look any time.</li>
+          <li><strong>Stream on Twitch?</strong> Twitch connects straight from your browser or OBS. It never uses a relay, so it has no spots and no room limit.</li>
+          <li><strong>Wait for the daily count to reset.</strong> The number above shows how many rooms are left; new LIVEs can start again once the signing service resets its count.</li>
+        </ul>
+      </section>
+
+      {{{plusStatusPlusCard}}}
+
+      <section class="status-explain" aria-labelledby="notshowing-title">
+        <h2 class="title" id="notshowing-title">Servers look fine but your overlay is not showing?</h2>
+        <p>If everything above is green, the problem is usually on your side. Open the browser check inside your streaming app, or follow the guide:</p>
+        <ul>
+          <li><a href="/check/">Browser Source check</a> — open it inside OBS or TikTok LIVE Studio to verify animations, WebSockets and fonts.</li>
+          <li><a href="/guides/not-showing/">Chat not showing troubleshooting guide</a> — fixes for browser source caching, usernames and TikTok LIVE status.</li>
+        </ul>
+      </section>
+    </div>
+  </article>
+</main>

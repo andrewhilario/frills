@@ -1,0 +1,93 @@
+      <h2 class="title">How it works</h2>
+      <p>TikTok has no official way for overlays to read chat, so Frills reads your LIVE’s public chat for you, the way a viewer would, without logging in to TikTok. A free relay we run does the reading and passes your chat to your overlay. You install nothing, and your overlay link works in your streaming app on any PC.</p>
+      <p>The relay is a small shared beta with two limits: a cap on concurrent spots (when it is full you wait in line) and a rolling <strong>24-hour limit on distinct TikTok LIVE rooms</strong>. When the daily room limit is reached, streams already live keep running, and new TikTok LIVE rooms wait for older 24-hour slots to roll over. Check <a href="/status/">Server status</a> any time to see how many daily rooms are left.</p>
+
+      <h2 class="title" id="relay-limits">Daily LIVE room limit (why it can say full)</h2>
+      <p class="note note--warm"><strong>Why can’t a new TikTok LIVE room connect when the relay is busy?</strong> TikTok’s unofficial signing tier limits our free shared relay to <strong>100 distinct TikTok LIVE rooms per 24 hours</strong> across everyone using Frills. Because so many streamers share one free relay, daily room slots can run out during busy hours.</p>
+      <ul>
+        <li><strong>Live preview in the web editor is paused on the free relay.</strong> To save daily rooms for people who are actually streaming, test your look in the editor with <code>frills_demo</code> or the preview buttons — your copied link connects live once you paste it into OBS or TikTok LIVE Studio.</li>
+        <li><strong>Already-live streams stay connected.</strong> Hitting the daily room limit does not kick streamers who are already connected; it only pauses brand-new TikTok LIVE rooms until slots roll over.</li>
+        <li><strong>Streaming on Twitch has no limit.</strong> Twitch connects directly from your browser or OBS with no relay and no room cap.</li>
+      </ul>
+
+      <h2 class="title" id="pc-helper">Optional: Free PC Helper (unlimited TikTok LIVE rooms)</h2>
+      <p>If the shared free relay hits its 100-room daily limit — or you want live preview right inside the web editors — you can run the optional <strong>Frills PC Helper</strong> on your own PC. It is completely optional: you never need it for Twitch, or when the shared relay has daily room slots available.</p>
+
+      <h3 class="subtitle">Why it helps (the good things)</h3>
+      <ul>
+        <li><strong>Unlimited daily TikTok LIVE rooms &amp; no queue.</strong> Your PC connects straight to TikTok using your own internet connection instead of sharing one server with hundreds of streamers.</li>
+        <li><strong>Live editor preview works again.</strong> You can connect and test your real TikTok LIVE chat directly inside any Frills editor without touching shared relay slots.</li>
+        <li><strong>Zero link changes.</strong> Keep using your exact <code>frills.valwidgets.live/overlay/…</code> links in OBS or TikTok LIVE Studio. They detect the PC Helper automatically when it is running, and fall back to the shared relay when you close it.</li>
+        <li><strong>Tiny footprint — built not to hurt your FPS.</strong> Runs as <strong>1 small background process</strong> (about 40–80 MB RAM, under 1% CPU, <strong>0% GPU</strong>) with no bundled browser. For comparison, Electron-based desktop tools often use 300–600 MB RAM across several processes.</li>
+        <li><strong>Read-only &amp; private.</strong> No TikTok login, no password, no cookies, and zero chat history written to disk. It listens only on <code>127.0.0.1:8765</code> and refuses every website except <code>frills.valwidgets.live</code>.</li>
+        <li><strong>Optional own API key.</strong> Works out of the box with no key; if free community signing is busy at peak hours, the local dashboard at <code>http://127.0.0.1:8765/helper/</code> lets you paste your own free Euler or TikTools key (saved only on your PC, never sent to Frills).</li>
+      </ul>
+
+      <h3 class="subtitle">Windows SmartScreen warning — why it happens &amp; how to stay safe</h3>
+      <p class="note note--warm"><strong>Being cautious with downloads is smart.</strong> Because <code>Frills-Helper.exe</code> is a standalone unsigned Windows program, Windows SmartScreen may show <em>“Windows protected your PC”</em> the first time you open it. That warning triggers automatically on <strong>any</strong> independent Windows program that hasn’t paid for an expensive commercial code-signing certificate yet — it means Windows does not recognize the publisher yet, <strong>not</strong> that a virus was found.</p>
+      <ul>
+        <li><strong>You never have to run an unsigned <code>.exe</code> if you don’t want to.</strong> The entire helper is open source (<code>AGPL-3.0</code>) so you or anyone you trust can read the code on GitHub first, verify the SHA-256 checksum below, and run it directly with Node.js instead — or stick to the free browser relay or Twitch with zero downloads.</li>
+        <li><strong>Zero admin rights &amp; zero hidden background services.</strong> It never asks for administrator permission, never touches system files, never auto-installs anything, and stops completely the moment you close its window.</li>
+      </ul>
+
+      <h3 class="subtitle">Download &amp; run it</h3>
+      {{{helperBridgeGet}}}
+
+      <h2 class="title">Set it up</h2>
+      <ol class="steps-list" role="list">
+        <li>
+          <div>
+            <h3 class="subtitle">Type your TikTok name &amp; test your look</h3>
+            <p>Open the <a href="/editor/">editor</a>. In step 2 TikTok is already picked. Type your @name so it goes into your link, and use the preview buttons (or <code>frills_demo</code>) to check your style without using a daily LIVE room slot.</p>
+          </div>
+        </li>
+        <li>
+          <div>
+            <h3 class="subtitle">Copy your link</h3>
+            <p>Step 3 gives you a link with your look and your name in it.</p>
+          </div>
+        </li>
+        <li>
+          <div>
+            <h3 class="subtitle">Add it to your streaming app</h3>
+            <p>Add a Browser source (some apps call it a web page or link source) and paste the link. The <a href="/guides/obs/">setup guide</a> has the steps for OBS.</p>
+          </div>
+        </li>
+        <li>
+          <div>
+            <h3 class="subtitle">Or add it to TikTok LIVE Studio</h3>
+            <p>Other streamers’ guides say Studio has an <strong>Add source</strong> button with a <strong>Link</strong> choice, which some versions call Browser or Web page. Paste the same link there. We haven’t tried Studio ourselves yet. If the source opens at zero size, stretch it by hand across the scene. The <a href="/guides/live-studio/">TikTok LIVE Studio guide</a> has what we know and what other streamers report.</p>
+          </div>
+        </li>
+      </ol>
+
+      <h2 class="title">Try it without a LIVE</h2>
+      <p>Type <code>frills_demo</code> as your TikTok name. Frills makes up chat, with moderators, gifts and the odd deleted message, and sends it through the same path as the real thing. It is the quickest way to check your look and your source before you go LIVE. The <a href="/guides/test/">test guide</a> shows how. Nothing is sent to TikTok.</p>
+
+      <h2 class="title">What shows up</h2>
+      <ul>
+        <li><strong>Chat.</strong> Each message, with the chatter’s name and their own profile picture. Turn pictures off under More options if you would rather not risk showing one a viewer chose.</li>
+        <li><strong>Moderators and gifts.</strong> Moderators get their icon. Gifts show as a highlighted line, like “sent Rose ×3”.</li>
+        <li><strong>Deleted messages.</strong> Frills passes TikTok’s deletions on, so those messages disappear from the overlay. We have only tried this with practice chat so far.</li>
+        <li><strong>Not shown yet.</strong> Follows, shares and joins are not shown in the chat (the alerts overlay shows them). TikTok’s emotes appear as small pictures, but that is new and has only been tried with made-up messages, so tell us if one is missing.</li>
+      </ul>
+
+      <h2 class="title">Good to know</h2>
+      <ul>
+        <li><strong>It is unofficial.</strong> TikTok could change something and stop it working. When that happens the overlay shows an error instead of staying empty.</li>
+        <li><strong>It only reads.</strong> It can’t post, moderate or touch your account.</li>
+        <li><strong>Who sees what.</strong> TikTok, the signing service the relay uses to talk to it, and the relay itself see which account is being watched, like any viewer. Profile pictures load straight from TikTok’s picture servers.</li>
+        <li><strong>It is free and keeps nothing.</strong> Chat is held in memory just long enough to pass it on. Nothing is stored.</li>
+      </ul>
+
+      <h2 class="title">If something looks wrong</h2>
+      <ul>
+        <li><strong>“Daily TikTok LIVE room limit reached” or “Editor live preview is paused.”</strong> The free relay shares 100 distinct TikTok LIVE rooms every 24 hours. Design in the editor with <code>frills_demo</code> and paste your link into OBS or TikTok LIVE Studio when you go LIVE; if all 100 daily rooms are full, check <a href="/status/">Server status</a> and try again as older 24-hour slots roll over.</li>
+        <li><strong>“Waiting for a spot.”</strong> The relay is full. Leave the page open and your place moves up as people finish.</li>
+        <li><strong>“The free Frills relay isn’t answering right now.”</strong> You pressed Connect and the relay could not be found. It may be down for a moment. Wait a minute and press Connect again.</li>
+        <li><strong>The connection dropped after it had worked</strong> (the relay restarted, or your internet blinked). You do not have to do anything: every Frills page that was connected tries again by itself, waiting a little longer each time, and chat and alerts carry on when it is back. Whatever happened while it was away is missed. If a page never comes back, reload it once.</li>
+        <li><strong>“Isn’t live right now.”</strong> Check the spelling of your name, and that you are LIVE. Frills keeps checking and connects by itself.</li>
+        <li><strong>“TikTok’s free connection is busy.”</strong> The relay reads TikTok through a free signing service that limits how often it can be used. It waits a minute and tries again.</li>
+        <li><strong>The overlay in your streaming app is empty.</strong> Use the <code>&amp;demo=1</code> trick from the <a href="/guides/obs/">setup guide</a> to see whether the source itself works.</li>
+      </ul>
+      <p>Still nothing? Go through the <a href="/guides/not-showing/">checks for a chat that is not showing</a>, one by one.</p>

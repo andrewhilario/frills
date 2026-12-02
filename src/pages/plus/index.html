@@ -1,0 +1,170 @@
+<!--
+{
+  "title": "Frills Plus: what you get, cancelling and refunds | Frills",
+  "description": "Frills stays free. Frills Plus ($5.99/mo) adds a 1-Link Master Scene for OBS & TikTok, 1-click theme sync, AI pet voices & PNGTuber uploads, and cloud backup.",
+  "path": "/plus/",
+  "updated": "2026-11-24",
+  "published": "2026-11-15",
+  "css": "page",
+  "js": "account",
+  "bodyClass": "page-privacy",
+  "chrome": "nav",
+  "footer": true,
+  "jsonld": ["breadcrumb:Frills Plus"],
+  "feature": "plusAccounts"
+}
+-->
+<main id="main">
+  <article class="article shell">
+    <ol class="crumbs" aria-label="Breadcrumb">
+      <li><a href="/">Frills</a></li>
+      <li aria-current="page">Frills Plus</li>
+    </ol>
+    <header class="article__head">
+      <h1 class="display">Frills Plus</h1>
+      <p class="lede">Frills stays free. Frills Plus is a paid extra for TikTok and Twitch streamers: one link for a whole scene, totals that survive a crash, natural AI pet voices and more. Here is what it is, how to cancel and how refunds work.</p>
+    </header>
+
+    <div class="article__body">
+      <section class="plus-card" aria-labelledby="plus-plan-title">
+        <div class="plus-card__top">
+          <div class="acct-card__head">
+            <h2 class="acct-card__title" id="plus-plan-title">Frills Plus</h2>
+            <span class="acct-badge" data-tone="soon">Monthly</span>
+          </div>
+          <p class="plus-card__price">$5.99 <span class="plus-card__per">/ month</span></p>
+        </div>
+        <p class="plus-card__meta">Renews monthly until cancelled · 14-day full refund · Sold via Polar</p>{{{plusPromoBanner}}}
+        <ul class="plus-card__list">
+          <li><strong>One link for your whole scene.</strong> Combine chat, alerts, gift jar, goals, timer, top gifters and talking pet into one OBS or TikTok LIVE Studio source (16:9 or 9:16), and rearrange it any time without touching OBS.</li>
+          <li><strong>Change your look in one click.</strong> Save up to 50 permanent <code>/o/…</code> links, then switch every open OBS source to a new theme without pasting a link again.</li>
+          <li><strong>Your totals survive a crash.</strong> Subathon timers, gift jars, goal bars and the weekly, monthly and all-time top gifters and likers back themselves up, so an OBS crash or PC restart never wipes them.</li>
+          <li><strong>Control it from your phone.</strong> Start, pause or add time to your <a href="/timer/">Subathon Timer</a>, fire test alerts, speak <a href="/tts/">Talking Pet</a> lines, fill <a href="/jar/">Gift Jars</a> and bump <a href="/goal/">Goal Bars</a> from your <a href="/account/">account page</a>, and download a post-stream MVP recap picture (9:16 or 16:9).</li>
+          <li><strong>Collector Stream Outlines &amp; Freeform Box Resizing.</strong> Drag and resize every cutout, card, banner, or nameplate to exact pixels on <a href="/outline/">Stream Outline</a>, plus unlock 4 collector vector frames (Cyber Tactical HUD, Celestial Filigree, Scrapbook Washi, Plush Ribbon), custom backdrop wallpapers behind transparent cutouts, orbiting/twinkling border animations, 10-row Gift Rewards &amp; Commands boards, rotating socials, custom corner mascot uploads, 4K transparent PNG exports, and full-screen Master Scene framing.</li>
+          <li><strong>No limits on Actions.</strong> Go past 10 free rules and 10 free automatic pastel sticky notes in <a href="/actions/">Actions</a>: unlimited automatic named viewer stickers in custom shapes (pastel note, heart, star, chibi paw, dreamy cloud), plus VTube Studio hotkeys, props, expressions, zoom/flip and tints, set off by TikTok gifts, Twitch bits and subs, or chat commands.</li>
+          <li><strong>Natural AI voices and your own mascot.</strong> 150,000 AI voice characters a month (about 3,000 messages) and custom idle, talking and excited mascot pictures on <a href="/tts/">Talking Pet</a>, plus golden ★ VIP spotlights with your own GIFs and sounds for big cheers and sub bombs in <a href="/alerts/">Alerts</a>.</li>
+          <li><strong>Your own TikTok connection.</strong> A dedicated 24/7 cloud connection that falls back to the free one, so you never miss a paid alert. Twitch needs no key.</li>
+          <li><strong>Free Frills stays free.</strong> Everything that is free today stays free, with no account. Frills Plus does not take any free feature away, and it falls back cleanly if it ends.</li>
+        </ul>
+        <div class="plan-pick" id="plus-plan" hidden></div>
+        <p class="form__hint" id="plus-yearly-line" hidden>Prefer to pay once a year? Frills Plus is also {{plusYearlyPrice}} a year, about two months free. You choose it after you sign in.</p>
+        <div class="plus-card__actions">
+          <a class="btn" id="plus-cta-link" href="/account/">Sign in to get Frills Plus <span class="btn__arrow" aria-hidden="true">→</span></a>
+          <button class="btn" type="button" id="plus-direct-buy" hidden>Get Frills Plus <span class="btn__arrow" aria-hidden="true">→</span></button>
+          <a class="btn btn--outline" href="/tts/">Try Talking Pet &amp; AI voices</a>
+        </div>
+        <form class="form" id="plus-inline-form" novalidate hidden>
+          <div class="form__group">
+            <label class="form__label" for="plus-inline-email">Sign in with your email to get Frills Plus</label>
+            <div class="acct-row">
+              <input type="text" id="plus-inline-email" name="email" inputmode="email" autocomplete="email" maxlength="254" autocapitalize="none" spellcheck="false" placeholder="you@example.com">
+              <button class="btn btn--sm" type="submit" id="plus-inline-send">Send sign-in link <span class="btn__arrow" aria-hidden="true">→</span></button>
+            </div>
+            <p class="form__hint" id="plus-inline-hint">We email you a one-time link (no password). Once signed in, checkout opens in one click.</p>
+          </div>
+        </form>
+        <p class="form__status" id="plus-card-status" role="status" aria-live="polite" hidden></p>
+      </section>
+
+
+      <h2 class="subtitle" id="how-to-use">Step-by-step setup guide</h2>
+      <p>Already subscribed? The page <a href="/guides/plus/">How to use Frills Plus, step by step</a> puts these steps in order, starting with your first five minutes.</p>
+      <p>Every Frills Plus feature works right in your browser, OBS Studio, and TikTok LIVE Studio with nothing to install:</p>
+
+      <h3>1. Dedicated 24/7 Cloud TikTok LIVE Server &amp; Overlay Code</h3>
+      <ol>
+        <li>Sign in on your <a href="/account/">account page</a> with your Frills Plus email.</li>
+        <li>Inside the <strong>Dedicated TikTok server &amp; overlay code</strong> section, click <strong>Activate on this browser</strong>.</li>
+        <li>Open any overlay editor (<a href="/editor/">Chat</a>, <a href="/alerts/">Alerts</a>, <a href="/jar/">Gift jar</a>, <a href="/gallery/">Gift gallery</a>, <a href="/wheel/">Spin the wheel</a>, <a href="/goal/">Goals</a>, <a href="/timer/">Subathon timer</a>, <a href="/tts/">Talking pet</a>, <a href="/gifters/">Top gifters</a>, <a href="/likers/">Top likers</a>, <a href="/actions/">Actions</a>) or <a href="/start/">Quick start</a> and copy your link (or save it to the cloud). Your Plus code is included automatically so your TikTok stream routes through the dedicated 24/7 cloud server with automatic fallback to the free relay.</li>
+      </ol>
+
+      <h3>2. Live Cloud Overlays (<code>/o/…</code>) &amp; 1-Click Global Theme Sync</h3>
+      <ol>
+        <li>Open any overlay editor, pick your starting look, and enter your TikTok or Twitch channel name.</li>
+        <li>Scroll to the final <strong>Add it to your stream</strong> step. Inside the <strong>Live cloud link</strong> box right under <strong>Copy link</strong>, type a name (such as <em>Main Chat</em>) and click <strong>Create live link</strong>.</li>
+        <li>Copy your permanent <code>/o/…</code> link and paste it once as a <strong>Browser Source</strong> in OBS Studio or a <strong>Link Source</strong> in TikTok LIVE Studio.</li>
+        <li>To change your stream’s entire aesthetic while live, open your <a href="/account/">account page</a>, pick a theme in the top bar (<em>Matcha Frog</em>, <em>Neko Café</em>, <em>Bunny Cloud</em>, <em>Cozy Night</em>, etc.), and click <strong>Apply theme to all overlays</strong>. Every open <code>/o/…</code> source in OBS updates within 3 seconds without pasting a new URL.</li>
+      </ol>
+
+      <h3>3. 1-Link Master Stream Scene (16:9 OBS &amp; 9:16 TikTok LIVE Studio)</h3>
+      <ol>
+        <li>Save the overlays you want in your layout (for example, Chat, Alerts, Gift Jar, and Subathon Timer) using <strong>Create live link</strong> in their editors.</li>
+        <li>Go to your <a href="/account/">account page</a> and scroll to <strong>1-Link Master Stream Scene</strong> inside the <strong>Live cloud overlays &amp; remote deck</strong> card.</li>
+        <li>Choose <strong>16:9 Landscape (OBS / Twitch)</strong> or <strong>9:16 Vertical (TikTok LIVE Studio)</strong> and pick a screen zone for each overlay (<em>Top-Left</em>, <em>Top-Center</em>, <em>Top-Right</em>, <em>Mid-Left</em>, <em>Center</em>, <em>Mid-Right</em>, <em>Bottom-Left</em>, <em>Bottom-Center</em>, <em>Bottom-Right</em>, or <em>Hide</em>).</li>
+        <li>Click <strong>Save 1-Link Master Scene</strong>, press <strong>Copy scene link</strong>, and paste that single <code>/o/…</code> URL into OBS (<code>1920&times;1080</code>) or TikTok LIVE Studio (<code>1080&times;1920</code>). Any zone or theme changes you save later update live on stream.</li>
+      </ol>
+
+      <h3>4. Live Phone Stream Deck &amp; Crash-Proof Cloud Memory</h3>
+      <ol>
+        <li>Keep your <code>/o/…</code> cloud overlay (or 1-Link Master Scene) open in OBS Studio or TikTok LIVE Studio on your streaming PC.</li>
+        <li>On your phone, open <code>frills.valwidgets.live/account/</code> in Safari or Chrome and sign in with your same email. <em>(Tip: tap <strong>Add to Home Screen</strong> on iOS or Android to launch it like a dedicated Stream Deck app.)</em></li>
+        <li>Scroll to <strong>Live cloud overlays &amp; remote deck</strong> and tap the remote buttons under any saved overlay:
+          <ul>
+            <li><strong>Subathon Timer:</strong> <em>Start</em>, <em>Pause</em>, <em>Resume</em>, <em>+1m</em>, <em>+5m</em>, <em>Reset</em></li>
+            <li><strong>Talking Pet TTS:</strong> Type a live announcement and tap <em>Speak live</em> or <em>Stop / Clear</em></li>
+            <li><strong>Alerts:</strong> <em>Test Gift Alert</em>, <em>Test Sub Alert</em></li>
+            <li><strong>Gift Jar:</strong> <em>+100 Drop</em>, <em>Fill &amp; Celebrate</em>, <em>Empty Jar</em></li>
+            <li><strong>Spin the Wheel:</strong> <em>Spin Wheel Now</em>, <em>Clear Queue</em></li>
+            <li><strong>Goal Bar:</strong> <em>+1</em>, <em>+10</em>, <em>Celebrate Goal</em>, <em>Reset</em></li>
+            <li><strong>Top Gifters &amp; Top Likers:</strong> <em>Reset leaderboard</em></li>
+            <li><strong>Stream Outline:</strong> <em>Prev spotlight</em>, <em>Next spotlight</em>, <em>Clear spotlight</em></li>
+          </ul>
+        </li>
+        <li>While your <code>/o/…</code> link runs in OBS, your Gift Jar, Goal Bar, Subathon Timer, Top Gifters, and Top Likers automatically checkpoint their live totals to the cloud so an OBS crash or PC restart never resets your progress.</li>
+      </ol>
+
+      <h3>5. Talking Pet Neural AI Voices (150,000 chars/mo) &amp; Custom 3-Frame PNGTuber</h3>
+      <ol>
+        <li>After clicking <strong>Activate on this browser</strong> on your <a href="/account/">account page</a>, open the <a href="/tts/">Talking Pet TTS editor</a>.</li>
+        <li>In <strong>Step 2 (Voice &amp; speech)</strong>, pick your neural <strong>AI voice</strong> for viewer <code>!say</code> chat messages and a separate AI voice for gifts, subs, bits, or raids (you can also filter <code>!say</code> to Twitch subscribers, VIPs, or moderators).</li>
+        <li>To upload your own mascot, choose <strong>Your own PNGTuber</strong> under <strong>Pet character</strong> in Step 1 and upload up to 3 images (PNG, WebP, or GIF): <strong>Idle</strong>, <strong>Talking (mouth open)</strong>, and <strong>Excited (gift / sub alert)</strong>.</li>
+        <li>Press <strong>Create live link</strong> (or <strong>Save live update</strong>) or copy your link into OBS. Track your remaining monthly AI characters (150,000 / month) anytime on your <a href="/account/">account page</a>; if the monthly allowance runs out, your pet automatically falls back to free browser voices.</li>
+      </ol>
+
+      <h3>6. &#9733; VIP Jackpot Alert Tiers</h3>
+      <ol>
+        <li>Open the <a href="/alerts/">Alerts editor</a> and make sure <strong>Golden VIP spotlight on big gifts, big cheers &amp; sub bombs</strong> is ticked in <strong>Step 1 (Pick a look)</strong>.</li>
+        <li>In <strong>Step 3 (Each alert)</strong>, open <strong>Gifts (TikTok)</strong>, <strong>Gifted subs (Twitch)</strong>, or <strong>Bits (Twitch)</strong> and upload your custom VIP image, GIF, and sound under the big-gift, <code>20+</code> gifted subs, or big-cheer uploaders.</li>
+        <li>Click <strong>Big gift</strong> or <strong>Big cheer</strong> in the top preview bar to preview the golden <code>&#9733; VIP</code> badge and spotlight ring, then save to cloud or copy your link.</li>
+      </ol>
+
+      <h3>7. 1-Click Post-Stream &ldquo;Hall of Fame&rdquo; MVP Recap Card</h3>
+      <ol>
+        <li>At the end of your stream, open your <a href="/account/">account page</a> and scroll to <strong>1-Click Stream MVP Recap Card</strong> inside <strong>Live cloud overlays &amp; remote deck</strong>.</li>
+        <li>Your channel name, <strong>#1 Top Gifter / Sub</strong>, <strong>#1 Top Liker</strong>, and <strong>Gift Jar / Goal</strong> progress auto-fill from your live cloud checkpoints (you can also edit any field before downloading).</li>
+        <li>Choose <strong>9:16 Vertical (TikTok Story / Reels)</strong> or <strong>16:9 Landscape (Discord / X)</strong> and pick a theme (<em>Cream &amp; Gold</em>, <em>Midnight Arcade</em>, or <em>Neon Bubblegum</em>).</li>
+        <li>Click <strong>Download Recap PNG</strong> to save your Hall of Fame card and post it to TikTok Stories, Discord, or X.</li>
+      </ol>
+
+      <h3>8. Unlimited OBS Actions &amp; Full VTube Studio Controls</h3>
+      <ol>
+        <li>Open the <a href="/actions/">Actions editor</a> and connect OBS Studio (<strong>Tools &rarr; WebSocket Server Settings</strong>, port <code>4455</code>) and/or VTube Studio (<strong>Settings &rarr; General &rarr; Start API</strong>, port <code>8001</code>). <em>(Works in OBS Studio and Streamlabs Desktop—not TikTok LIVE Studio.)</em></li>
+        <li>Build unlimited <em>When &rarr; Do</em> rules past the 10-action free cap for chat commands (<code>!clip</code>, <code>!replay</code>), TikTok gifts, follows, shares, likes, and Twitch subs, bits, or raids.</li>
+        <li>For VTubers, pick any sticker shape (<strong>pastel sticky note, heart sticker, star tag, chibi paw stamp, dreamy cloud, or random</strong>) to stack unlimited named viewer stickers on your avatar’s face, and add VTube Studio hotkeys, item props, expressions, zooms, flips, or color tints.</li>
+        <li>Press <strong>Create live link</strong> (<code>/o/…</code>) or copy your Browser source link into OBS Studio or Streamlabs Desktop. Your OBS password and VTube Studio token stay strictly after <code>#</code> on your PC (if you use a <code>/o/…</code> cloud link, append <code>#obsPass=…&amp;vtsToken=…</code> inside OBS).</li>
+      </ol>
+
+      <h2 class="subtitle">Price and billing</h2>
+      <p>Frills Plus is $5.99 a month; the final total including any local sales tax or VAT is shown on the checkout page before you pay. It renews every month until you cancel. You sign in with an email link first, so the payment is tied to your account and not to a key you could lose.</p>
+      <p data-yearly-only hidden>You can also pay once a year: {{plusYearlyPrice}} a year, which is about two months free. It is the same Frills Plus, with the same 150,000 AI voice characters every month, and it renews every year until you cancel. Choose <strong>Yearly</strong> on the plan card once you are signed in. If you pay monthly now and want to switch, cancel on the <a href="/account/">account page</a> and choose Yearly when your paid month ends.</p>
+      <p>Frills Plus is sold through Polar, which acts as Merchant of Record, takes the payment, charges any sales tax or VAT and sends your receipt. For now it is sold in the United States, Canada, the United Kingdom, Ireland, the European Union and EFTA countries, Australia and New Zealand. The free browser voices and free overlays work everywhere.</p>
+
+      <h2 class="subtitle">Cancelling</h2>
+      <p>Sign in on the <a href="/account/">account page</a> and press <strong>Manage or cancel</strong>. It opens your billing portal at Polar, where you can also change your card and see your receipts. If you cancel, Frills Plus stays on until the end of the period you already paid for, then stops and does not charge you again. You do not have to write to us.</p>
+
+      <h2 class="subtitle">Refunds</h2>
+      <p>If Frills Plus is not for you, tell us within 14 days of a payment and we will refund that payment in full. A full refund turns Frills Plus off straight away. Nothing on this page takes away any rights you have by law where you live.</p>{{{feedbackParagraph}}}
+      <p>When you write, say the email address you signed in with, so we can find the payment.</p>
+
+      <h2 class="subtitle" id="terms">Terms of use</h2>
+      <p>Frills Plus is for your own live streams. Do not share or resell your Plus overlay code, abuse the dedicated relay or AI voice service, or use Frills for anything unlawful. Because TikTok offers no official chat API for overlays, we work to keep the dedicated cloud server running reliably (with automatic fallback to the free relay), but we cannot guarantee uninterrupted service if a streaming platform changes how its chat works.</p>
+
+      <h2 class="subtitle">Your data</h2>
+      <p>An account keeps your email address and what you bought, and nothing else about you. The <a href="/privacy/">privacy page</a> lists exactly what, including how sign-in emails are delivered and where the words of an AI voice go. You can delete your account yourself on the account page.</p>
+
+      <h2 class="subtitle">Who we are not</h2>
+      <p>{{plusNotAffiliated}}</p>
+      <p class="label">Last updated {{builtOn}}</p>
+    </div>
+  </article>
+</main>

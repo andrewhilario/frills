@@ -1,0 +1,66 @@
+<section class="about" aria-labelledby="about-title">
+      <h2 class="step-card__title" id="about-title">How to use Frills Actions</h2>
+      <p>Frills Actions does something on your stream when something happens on your live. Each action has a <strong>WHEN</strong> (what to watch for, such as a gift, a follow, or a chat command) and a <strong>DO</strong> (up to 5 steps, such as saving a clip, switching a scene, playing a sound, showing a banner, or pinning the viewer’s name on your avatar as a sticky note). For example: <em>WHEN</em> someone sends a gift, <em>DO</em> pin a sticky note with their name on your VTube Studio avatar. It works with TikTok LIVE and Twitch, from one Browser source, with nothing to install.</p>
+
+      <h3>What you need</h3>
+      <ul>
+        <li><strong>OBS Studio 28 or newer</strong> or <strong>Streamlabs Desktop</strong>. TikTok LIVE Studio is not supported.</li>
+        <li><strong>VTube Studio</strong> on the same computer, only if you want sticky notes or other avatar effects.</li>
+        <li>Your TikTok or Twitch channel name.</li>
+        <li>No account and no download. Up to 10 actions and up to 10 automatic sticky notes on your avatar at once (plus unlimited manual sticky notes from Step 2) are free.</li>
+      </ul>
+
+      <h3>Set it up in 6 steps</h3>
+      <ol>
+        <li><strong>Pick a look (Step 1 above).</strong> Choose whether a small on-screen message appears when an action runs, and how long it stays. The defaults are fine.</li>
+        <li><strong>Connect OBS Studio or Streamlabs Desktop (Step 2).</strong> Pick your app under <strong>Streaming app</strong>. In <strong>OBS Studio</strong>, open <strong>Tools → WebSocket Server Settings</strong>, tick <strong>Enable WebSocket server</strong> (port <code>4455</code>), paste your password if set, and click <strong>Connect OBS</strong>. In <strong>Streamlabs Desktop</strong>, open <strong>Settings → Mobile</strong> (or <strong>Remote Control</strong>), click the QR code, click <strong>Show Details</strong>, copy the <strong>API Token</strong> (port <code>59650</code>), and click <strong>Connect Streamlabs</strong>. For automatic <code>!clip</code>, also turn on <strong>Settings → Output → Replay Buffer → Enable Replay Buffer</strong>.</li>
+        <li><strong>Connect VTube Studio (Step 2). Only for sticky notes and avatar effects.</strong> In VTube Studio, open <strong>Settings → General</strong> and turn on <strong>Start API</strong> (port <code>8001</code>). On this page, click <strong>Connect VTube Studio</strong>, then press <strong>Allow</strong> on the popup inside VTube Studio. The first sticky note may ask for one more permission, <strong>Load custom images as items</strong>. Allow it so Frills can draw the viewer’s name.</li>
+        <li><strong>Choose your actions (Step 3).</strong> Tap a starter such as <strong>+ !clip</strong>, <strong>+ !hype banner</strong>, <strong>+ Gift → Replay</strong>, or <strong>+ VTS Sticky note</strong>, or tap <strong>+ Blank action</strong>. Open an action to change its <strong>WHEN</strong> (the trigger) and its <strong>DO</strong> steps. Each action also has a cooldown so it cannot be spammed.</li>
+        <li><strong>Connect your stream (Step 4).</strong> Choose TikTok, Twitch, or Both and type your channel name. This is where Frills listens for gifts, follows, and chat commands.</li>
+        <li><strong>Add it to your streaming app (Step 5).</strong> Click <strong>Copy link</strong>. In OBS Studio, go to <strong>Sources → + → Browser</strong>. In Streamlabs Desktop, go to <strong>Sources → + → Browser Source</strong>. Name it <code>Frills Actions</code> and paste the whole link, keeping everything after the <code>#</code>. Set <strong>Width</strong> and <strong>Height</strong> to match your canvas (<code>1920 × 1080</code> landscape or <code>1080 × 1920</code> vertical). Tick <strong>Control audio via OBS</strong> (or <strong>via Streamlabs</strong>) if your actions play sounds. Keep OBS and VTube Studio open while you stream.</li>
+      </ol>
+
+      <h3>Try it before you go live</h3>
+      <p>Press <strong>Test</strong> on any action in Step 3, or use the buttons under the preview (<strong>Test !clip</strong>, <strong>Test !replay</strong>, <strong>Test sticky note</strong>, <strong>Simulate gift</strong>). The <strong>Live activity log</strong> next to the preview shows what ran and any error. A step that uses OBS or VTube Studio needs that app connected first. To try gifts and commands without going live, type <code>frills_demo</code> as your TikTok name in Step 4.</p>
+
+      <h3>Three good first actions</h3>
+      <ul>
+        <li><strong>Save a clip when a mod types <code>!clip</code>.</strong> Tap <strong>+ !clip</strong>. It saves the last moments from OBS’s Replay Buffer, and only mods and you can trigger it.</li>
+        <li><strong>Pin the gifter’s name on your avatar.</strong> Tap <strong>+ VTS Sticky note</strong>. It starts with gifts worth 100 diamonds or more, so open the action and lower the number if you want smaller gifts to count. Press <strong>Clear sticky notes</strong> in Step 2 to wipe them.</li>
+        <li><strong>A hype banner anyone can start.</strong> Tap <strong>+ !hype banner</strong>. Viewers type <code>!hype</code> and a banner with confetti and a sound appears.</li>
+      </ul>
+
+      <h3>If something does not work</h3>
+      <ul>
+        <li><strong>“Not connected” for OBS:</strong> in OBS, open <strong>Tools → WebSocket Server Settings</strong> and make sure the server is enabled, OBS is version 28 or newer, and the port and password match what you typed here.</li>
+        <li><strong>“Could not reach VTube Studio”:</strong> turn on <strong>Settings → General → Start API</strong> (allow plugins) in VTube Studio and check the port is <code>8001</code>.</li>
+        <li><strong>“Permission denied in VTube Studio”:</strong> click <strong>Connect VTube Studio</strong> again and press <strong>Allow</strong> on the popup inside VTube Studio.</li>
+        <li><strong>The sticky note does not show your viewer’s name:</strong> allow <strong>Load custom images as items</strong> in VTube Studio, and make sure your avatar model is loaded.</li>
+        <li><strong>Test works but nothing happens live:</strong> check the channel name in Step 4, paste the whole link again including everything after the <code>#</code>, and make sure the Browser source is in the scene you are streaming.</li>
+        <li><strong>No sound:</strong> tick <strong>Control audio via OBS</strong> (or Streamlabs) on the Browser source.</li>
+        <li><strong>No clips or replays:</strong> turn on the Replay Buffer in OBS (<strong>Settings → Output → Replay Buffer</strong>), or click <strong>Start Replay Buffer</strong> in Step 2.</li>
+      </ul>
+
+      <h3>Which apps work</h3>
+      <ul>
+        <li><strong>OBS Studio (28+): full support.</strong> Every step type works, including <code>!clip</code>, <code>!replay</code>, scene switches, source visibility, webcam filters, mic mutes, media playback, text updates, OBS hotkeys, sounds, banners, and VTube Studio actions.</li>
+        <li><strong>Streamlabs Desktop: native remote control + Browser source steps.</strong> Automatic <code>!clip</code> (Save Replay Buffer), auto-start Replay Buffer, scene switches, show/hide source, audio mute, sounds, banners, waits, and VTube Studio sticky notes (up to 10 automatic at once free, plus unlimited manual notes) all work via Streamlabs’ built-in Remote Control API (port <code>59650</code>). Instant Replay Cam, source filters, media/text updates, and OBS hotkeys remain OBS Studio only.</li>
+        <li><strong>TikTok LIVE Studio: not supported.</strong> Actions needs a normal desktop Browser source with local access to OBS (port <code>4455</code>) and VTube Studio (port <code>8001</code>). TikTok LIVE Studio has no local control API or Replay Buffer.</li>
+      </ul>
+
+      <h3>Good to know</h3>
+      <ul>
+        <li>Your OBS password and VTube Studio token stay on your computer, inside the <code>#</code> part of the link. Browsers never send that part to Frills or any server, and your Browser source talks only to OBS and VTube Studio on your own PC.</li>
+        <li>Timed actions (switching a scene, enabling a webcam filter, muting your mic for 10 seconds, or pinning a sticky note for 30 seconds) switch back by themselves when the timer ends. Queued actions run in order so overlapping gifts never fight each other.</li>
+        <li>For general setup tips, see the <a href="/guides/obs/">OBS setup guide</a> and the <a href="/guides/test/">test guide</a>. Actions works well with <a href="/wheel/">Spin the wheel</a>, <a href="/jar/">Gift jar</a>, <a href="/alerts/">Alerts</a>, and the <a href="/timer/">Subathon timer</a> from the <a href="/overlays/">overlays hub</a>.</li>
+      </ul>
+
+      <h3>How many actions and sticky notes are free?</h3>
+      <p>You can create and run up to 10 actions, and up to 10 automatic sticky notes on your avatar at once, completely free with no account—plus you can pin extra manual sticky notes anytime from Step 2 on this website without replacing existing notes. When an 11th automatic sticky note arrives on Free, the oldest automatic one peels off so the new gifter’s name shows right away. Frills Plus raises the 10-action limit, lets unlimited automatic sticky notes pile up, adds custom sticker shapes, and unlocks the other VTube Studio actions (hotkeys, props, expressions, zoom and flip, color tints) plus cloud syncing and Phone Stream Deck triggers.</p>
+
+      <h3>Can viewers get their name on my VTube Studio avatar?</h3>
+      <p>Yes, for free, in both OBS Studio and Streamlabs Desktop. Connect VTube Studio in Step 2, press <strong>Allow</strong>, and tap <strong>+ VTS Sticky note</strong> in Step 3. When a gift that qualifies arrives, Frills draws a sticky note with the viewer’s name and the gift and pins it to your avatar so it moves with your head. Click <strong>Pick in VTS</strong> if you want to choose an exact forehead or cheek spot.</p>
+
+      <h3>Can viewers spam !clip or !replay?</h3>
+      <p>No. Every action has its own cooldown (in seconds), command actions can be limited to <strong>Mods &amp; streamer</strong> or <strong>Streamer only</strong>, and queued actions wait their turn instead of overlapping.</p>
+    </section>

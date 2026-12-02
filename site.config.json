@@ -1,0 +1,17 @@
+{
+  "url": "https://frills.valwidgets.live",
+  "feedbackUrl": "",
+  "feedbackForm": true,
+  "plusAccounts": true,
+  "plusPromoCode": "FRILLS20",
+  "waitlistUrl": "",
+  "helperUrl": "https://frills.valwidgets.live/downloads/Frills-Helper.exe",
+  "helperVersion": "0.7.6",
+  "helperSizeMb": "87.1",
+  "helperSha256": "c4892bb3899f409d0bae6410b0ae4ea5dd2a630b3930f2056ca8baa6b7190178",
+  "relayUrl": "https://relay.valwidgets.live",
+  "plusRelayUrl": "",
+  "spotifyClientId": "48c1334a8c3e4f4bab4405f85e7ddadc",
+  "twitchClientId": "4wf1ydhxz9pjvsge44f1su67ptzmj6",
+  "googleSiteVerification": "haR8bjjkeOdupwUr1Z8hhpPS28yHYqjBj3GHhfBfh78"
+}

@@ -1,0 +1,31 @@
+{
+  "name": "frills",
+  "version": "0.1.0",
+  "license": "AGPL-3.0-only",
+  "private": true,
+  "description": "Free, cute, customizable chat overlays for live streams.",
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "build": "node build.mjs",
+    "dev": "node scripts/dev.mjs",
+    "serve": "node scripts/serve.mjs",
+    "tiktok": "node build.mjs && node helper/server.mjs",
+    "helper:bridge": "node helper/server.mjs --bridge",
+    "helper:build-exe": "node scripts/build-helper-exe.mjs",
+    "helper:build-msix": "node scripts/build-helper-msix.mjs",
+    "helper:build-source": "node scripts/build-helper-source.mjs",
+    "relay": "node helper/keep.mjs",
+    "tiktok:setup": "cd helper && npm install --ignore-scripts --no-audit --no-fund",
+    "test": "node scripts/test.mjs",
+    "deploy": "node build.mjs && npx wrangler deploy --keep-vars",
+    "test:quick": "node scripts/test.mjs --quick"
+  },
+  "devDependencies": {
+    "esbuild": "^0.28.2",
+    "postject": "^1.0.0-alpha.6",
+    "three": "^0.187.0"
+  }
+}
