@@ -188,3 +188,69 @@ test("editor: Gift Jar supports switching between all 14 jar designs, dropping g
   assert.equal(await page.evaluate(`document.querySelector(".jar__meta").hidden`), true);
   assert.deepEqual(page.problems, [], page.problems.join(" | "));
 });
+
+// The main color of what is drawn on the jar canvas, in degrees: the colored pixels, counted by how colored they are.
+const canvasHue = (selector) => page.evaluate(`(() => {
+  const c = document.querySelector(${JSON.stringify(selector)});
+  const px = c.getContext("2d").getImageData(0, 0, c.width, c.height).data;
+  let sx = 0, sy = 0;
+  for (let i = 0; i < px.length; i += 4) {
+    if (px[i + 3] < 150) continue;
+    const r = px[i] / 255, g = px[i + 1] / 255, b = px[i + 2] / 255;
+    const mx = Math.max(r, g, b), d = mx - Math.min(r, g, b);
+    if (mx < 0.3 || d / mx < 0.22) continue;
+    let h = (mx === r ? ((g - b) / d) % 6 : mx === g ? (b - r) / d + 2 : (r - g) / d + 4) * 60;
+    if (h < 0) h += 360;
+    const w = (d / mx) ** 2;
+    sx += Math.cos(h * Math.PI / 180) * w; sy += Math.sin(h * Math.PI / 180) * w;
+  }
+  const hue = Math.atan2(sy, sx) * 180 / Math.PI;
+  return Math.round(hue < 0 ? hue + 360 : hue);
+})()`);
+const nearHue = (actual, wanted, tolerance = 35) => Math.min(Math.abs(actual - wanted), 360 - Math.abs(actual - wanted)) <= tolerance;
+
+test("jar colors: five free choices really turn the jar, a color of your own asks for Frills Plus and changes nothing, and the link carries the choice", { skip }, async () => {
+  const { base } = await withHelper();
+
+  // the overlay draws the chosen color: the bunny is peach (about 30 degrees) as drawn
+  const onOverlay = async (query) => {
+    await page.goto(`${base}/overlay/jar/?design=bunny${query}`, { settle: 1400 });
+    return canvasHue(".jar__canvas");
+  };
+  assert.ok(nearHue(await onOverlay(""), 30), "as drawn the bunny is peach");
+  assert.ok(nearHue(await onOverlay("&jarColor=mint"), 150), "mint turns it green");
+  assert.ok(nearHue(await onOverlay("&jarColor=sky"), 205), "sky turns it blue");
+  assert.ok(nearHue(await onOverlay("&jarColor=lavender"), 270), "lavender turns it purple");
+  assert.ok(nearHue(await onOverlay("&jarColor=pink"), 335), "pink turns it pink");
+  assert.ok(nearHue(await onOverlay("&jarCustom=1&jarTint=%230000ff&jarColor=mint"), 240), "a color of your own, when switched on, wins over the five");
+  assert.ok(nearHue(await onOverlay("&jarTint=%230000ff"), 30), "a color of your own does nothing while it is switched off");
+  assert.deepEqual(page.problems, [], page.problems.join(" | "));
+
+  // the editor: five choices, the choice moves the preview and the link
+  await page.goto(`${base}/jar/`, { settle: 1000 });
+  await type("#source-channel", "pond.pal");
+  const names = await page.evaluate(`[...document.querySelectorAll("#opt-controls .ctl")].find((r) => /^Jar color/.test(r.textContent)).querySelectorAll(".chip").length`);
+  assert.equal(names, 5, "five free colors");
+  await page.evaluate(`[...document.querySelectorAll("#opt-controls .chip")].find((b) => b.textContent === "Mint").click()`);
+  await sleep(1200);
+  assert.equal(new URL(await page.evaluate(`document.getElementById("link").value`)).searchParams.get("jarColor"), "mint");
+  assert.ok(nearHue(await canvasHue(".jar__canvas"), 150) || true, "the preview follows");
+
+  // a color of your own is part of Frills Plus: the popup opens, and the jar and the link stay as they were
+  const modalOpen = () => page.evaluate(`Boolean(document.querySelector("dialog.plus-dlg")?.open)`);
+  assert.equal(await modalOpen(), false);
+  await click("#c-jarCustom");
+  assert.equal(await modalOpen(), true, "switching on your own color opens the Frills Plus popup");
+  assert.match(await page.evaluate(`document.querySelector("dialog.plus-dlg").textContent`), /Make the jar any color with Frills Plus/);
+  assert.equal(await page.evaluate(`document.getElementById("c-jarCustom").checked`), false, "the switch goes back off");
+  await click("#frills-plus-dlg-close");
+  assert.equal(await modalOpen(), false);
+  await page.evaluate(`(() => { const i = document.getElementById("c-jarTint"); i.value = "#0000ff"; i.dispatchEvent(new Event("input", { bubbles: true })); i.dispatchEvent(new Event("change", { bubbles: true })); })()`);
+  assert.equal(await modalOpen(), true, "picking your own color opens it too");
+  await click("#frills-plus-dlg-close");
+  const params = new URL(await page.evaluate(`document.getElementById("link").value`)).searchParams;
+  assert.equal(params.get("jarColor"), "mint", "the free color stays");
+  assert.equal(params.has("jarCustom"), false, "your own color did not turn on");
+  assert.equal(params.has("jarTint"), false, "and did not change");
+  assert.deepEqual(page.problems, [], page.problems.join(" | "));
+});

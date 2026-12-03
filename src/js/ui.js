@@ -399,7 +399,7 @@ export function buildControl(control, value, onSet, { id = "c-" + control.key } 
     box.setAttribute("aria-label", control.label);
     const season = activeSeason();
     const options = control.options.filter((o) => !o.season || o.season === season || o.id === value); // a seasonal pack only in its season (or when already chosen)
-    const group = chips(box, options, value, (o) => onSet(o.id));
+    const group = chips(box, options, value, (o) => onSet(o.id), { dot: Boolean(control.dots) });
     row.append(el("span", { className: "ctl__label", textContent: control.label }), box);
     write = (v) => group.set(v);
   }

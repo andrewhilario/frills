@@ -64,6 +64,8 @@ const MOMENT_LABELS = {
   copy_nudge: "the post-copy live link nudge",
   outline_plus: "the Stream Outline Plus preview",
   tts_voice: "the Talking Pet AI voice lock",
+  jar_color: "the gift jar color lock",
+  mascot_color: "the mascot palette lock",
   checkout: "the checkout button",
 };
 const pct = (num, den) => (den > 0 ? `${Math.round((num / den) * 100)}%` : "n/a");

@@ -9,7 +9,10 @@ import { MEDIA_ID, mediaUrl } from "./alerts-settings.js";
 import { fillTemplate } from "./alerts.js";
 import { lookVars } from "./widget-settings.js";
 import { decoPieces, hasDeco, seedOf } from "./decor.js";
+import { decoTargets } from "./deco-palette.js";
+import { setDecoSrc } from "./deco-recolor.js";
 import { createJarCanvas } from "./jar-canvas.js";
+import { jarTargetHue } from "./jar-color.js";
 import { catalogGift } from "./gallery.js";
 
 const reducedMotion = () => globalThis.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false;
@@ -813,17 +816,18 @@ export function createTtsView(host) {
       const idleSrc = mediaUrl(next.petIdle);
       const talkSrc = MEDIA_ID.test(next?.petTalk ?? "") ? mediaUrl(next.petTalk) : idleSrc;
       const excitedSrc = MEDIA_ID.test(next?.petExcited ?? "") ? mediaUrl(next.petExcited) : talkSrc;
-      imgA.src = idleSrc;
-      imgB.src = talkSrc;
-      imgC.src = excitedSrc;
+      setDecoSrc(imgA, idleSrc, "custom", null); // the streamer's own pictures are never repainted
+      setDecoSrc(imgB, talkSrc, "custom", null);
+      setDecoSrc(imgC, excitedSrc, "custom", null);
     } else {
       const fallbackPet = pet === "custom" ? "frog2" : pet;
       const a = decoPieces(fallbackPet, 0, { peek: true, corner: false, spark: false })?.peek;
       const b = decoPieces(fallbackPet, 1, { peek: true, corner: false, spark: false })?.peek;
-      if (a?.src) imgA.src = a.src;
+      const palette = decoTargets(next); // Frills Plus: the built-in pet in the streamer's colors
+      if (a?.src) setDecoSrc(imgA, a.src, fallbackPet, palette);
       if (b?.src || a?.src) {
-        imgB.src = b?.src || a.src;
-        imgC.src = b?.src || a.src;
+        setDecoSrc(imgB, b?.src || a.src, fallbackPet, palette);
+        setDecoSrc(imgC, b?.src || a.src, fallbackPet, palette);
       }
     }
     if (!speaking) {
@@ -1245,6 +1249,7 @@ export function createJarView(host) {
         showLiquid: Boolean(next.showLiquid),
         showDrops: Boolean(next.showDrops),
         vars: readThemeVars(next),
+        tintHue: jarTargetHue(next),
       });
       if (lastSnapshot) {
         syncMeta();

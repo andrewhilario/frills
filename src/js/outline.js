@@ -4,6 +4,7 @@
 // customization, TikTok LIVE UI safe-zone metrics, and Free vs. Frills Plus capability bounds.
 
 import { defineWidget, chipsOf, imageOf, number, range, selectOf, text, toggle } from "./widget-settings.js";
+import { DECO_COLOR_OPTIONS } from "./deco-palette.js";
 
 export const FREE_ROW_LIMIT = 5;
 export const PLUS_ROW_LIMIT = 10;
@@ -173,6 +174,9 @@ export const OUTLINE = defineWidget({
     strokeW: 6,
     motion: "breathe",
     artPack: "frog2",
+    artColor: "original",
+    artTint: "#ff7ab0",
+    artTint2: "#5ab4ff",
     decorPos: "corners",
     decorScale: 100,
     customBadge: "",
@@ -217,6 +221,9 @@ export const OUTLINE = defineWidget({
     { section: "frame", ...range("matAlpha", "Mat opacity", 0, 100, 5, "%") },
     { section: "frame", ...imageOf("matImage", "Custom wallpaper backdrop (Plus)", "Upload any cozy room or aesthetic image to sit behind your transparent cutouts (Frills Plus).") },
     { section: "frame", group: "Mascots & corner art", ...selectOf("artPack", "Corner mascot & sparkles", ART_PACKS, "Uses Frills' transparent illustration packs on your frame.") },
+    { section: "frame", key: "artColor", type: "chips", label: "Mascot colors (Frills Plus)", options: DECO_COLOR_OPTIONS, dots: true },
+    { section: "frame", key: "artTint", type: "color", label: "My mascot body color (Frills Plus)" },
+    { section: "frame", key: "artTint2", type: "color", label: "My mascot accent color (Frills Plus)" },
     { section: "frame", ...selectOf("decorPos", "Mascot placement", DECOR_POSITIONS) },
     { section: "frame", ...range("decorScale", "Mascot size", 60, 150, 5, "%") },
     { section: "frame", ...imageOf("customBadge", "Custom corner mascot / logo (Plus)", "Upload a transparent PNG/WebP to pin onto the frame corner (Frills Plus).") },

@@ -13,6 +13,8 @@ import { mountCloudSave } from "./cloud-save.js";
 import { mountEditorMode } from "./editor-mode.js";
 import { mountSizeGuide } from "./size-guide.js";
 import { closePlusModal, openPlusModal } from "./plus-modal.js";
+import { decoColorLocked } from "./deco-palette.js";
+import { askDecoPlus } from "./deco-plus.js";
 import { loadPlatformPref } from "./platform-pref.js";
 import { loadMatchaProfile, matchaDefaultsFor } from "./matcha-bridge.js";
 import {
@@ -376,8 +378,14 @@ function paint() {
 
 const RESET_BOXES_KEYS = new Set(["mode", "layout9", "layout16", "boxAspect"]);
 
+const ART_KEYS = { color: "artColor", tint: "artTint", tint2: "artTint2" };
+
 function guardPlusOption(key, value) {
   if (plusActive) return true;
+  if (decoColorLocked(key, value, ART_KEYS)) {
+    askDecoPlus({ eligible: plusEligible, checked: plusChecked });
+    return false;
+  }
   if (key === "frameStyle" && isPlusFrameStyle(value)) {
     openOutlinePlusModal("Subscribe for collector frame styles", "5 frame styles stay free forever. Subscribe to Frills Plus to unlock Cyber Tactical HUD, Celestial Filigree, Scrapbook Washi, and Plush Ribbon.");
     return false;

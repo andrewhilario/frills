@@ -4,6 +4,7 @@
 
 import { HEX, inkFor, rgba } from "./color.js";
 import { DECOS } from "./decor.js";
+import { DECO_COLOR_OPTIONS, decoTargets } from "./deco-palette.js";
 
 // The faces a look can use, as the CSS stacks the page sets. Files are self-hosted; each one loads only when a look uses it.
 export const FONTS = {
@@ -70,7 +71,7 @@ export const LOOK_KEYS = Object.keys(PRESETS.blueberry);
 export const MOD_ICONS = ["shield", "star", "leaf", "frog", "none"];
 
 // Decorations (a friend peeking over the bubble, a small scene on a corner, sparkles) and the name tag: off to begin with, so a look is exactly what it was until someone turns them on.
-export const DECO_DEFAULTS = { deco: "none", decoSize: 100, decoSide: "left", decoPeek: true, decoCorner: true, decoSpark: true, decoFor: "all", tag: "inside" };
+export const DECO_DEFAULTS = { deco: "none", decoSize: 100, decoSide: "left", decoPeek: true, decoCorner: true, decoSpark: true, decoFor: "all", tag: "inside", decoColor: "original", decoTint: "#ff7ab0", decoTint2: "#5ab4ff" };
 
 export const DEFAULTS = { ...PRESETS.blueberry, letter: 0, align: "left", place: "bottom", source: "icon", modIcon: "shield", max: 6, life: 15, stay: false, space: 8, colors: false, emotes: true, pictures: true, ...DECO_DEFAULTS };
 
@@ -96,6 +97,9 @@ export const CONTROLS = [
   { key: "decoCorner", where: "main", group: "Decorations", needs: "deco", type: "toggle", label: "A scene on a corner" },
   { key: "decoSpark", where: "main", group: "Decorations", needs: "deco", type: "toggle", label: "Sparkles" },
   { key: "decoFor", where: "main", group: "Decorations", needs: "deco", type: "chips", label: "Who gets decorations", options: list(["all", "Everyone"], ["mods", "Mods only"], ["gifts", "Gift messages"]) },
+  { key: "decoColor", where: "main", group: "Decorations", needs: "deco", type: "chips", label: "Mascot colors (Frills Plus)", options: DECO_COLOR_OPTIONS, dots: true },
+  { key: "decoTint", where: "main", group: "Decorations", needs: "deco", type: "color", label: "My body color (Frills Plus)" },
+  { key: "decoTint2", where: "main", group: "Decorations", needs: "deco", type: "color", label: "My accent color (Frills Plus)" },
   { key: "tag", where: "main", group: "Placement", type: "chips", label: "Name tag", options: list(["inside", "Inside the bubble"], ["pill", "A pill on the edge"]) },
   { key: "stay", where: "main", group: "Placement", type: "toggle", label: "Keep messages on screen" },
   { key: "text", where: "more", type: "color", label: "Text color" },
@@ -188,7 +192,7 @@ export const decoVars = (s) => ({ "--deco-scale": String((Number.isFinite(s.deco
 /** Which pack, which side the corner scene sits on, and the name tag style, as the stage's data attributes. */
 export const decoAttrs = (s) => ({ deco: s.deco ?? "none", decoSide: s.decoSide === "right" ? "right" : "left", tag: s.tag === "pill" ? "pill" : "inside" });
 /** What the feed needs to draw the decorations on each message. */
-export const decoFeed = (s) => ({ deco: s.deco ?? "none", decoFor: s.decoFor ?? "all", decoPeek: s.decoPeek !== false, decoCorner: s.decoCorner !== false, decoSpark: s.decoSpark !== false });
+export const decoFeed = (s) => ({ deco: s.deco ?? "none", decoFor: s.decoFor ?? "all", decoPeek: s.decoPeek !== false, decoCorner: s.decoCorner !== false, decoSpark: s.decoSpark !== false, decoTargets: decoTargets(s) });
 
 /**
  * Settings -> what the page needs to draw them: CSS variables for the chat's stage, data attributes, and the feed's options.

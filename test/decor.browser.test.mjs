@@ -243,3 +243,74 @@ test("the name inside the tag stays readable on a gift message, in every look th
     assert.equal(r.ink, r.tagInk, `${query}: the name takes the tag's ink`);
   }
 });
+
+// ── The mascot palette (Frills Plus) ─────────────────────────────────────────────────────────────────
+// How a repainted mascot compares with the picture it came from: how many of its colored pixels moved, and whether any pixel that was NOT colored (an eye, an
+// outline, a white) changed at all.
+const compare = (originalSrc, paintedSrc) => page.evaluate(`(async () => {
+  const load = async (src) => { const i = new Image(); i.src = src; await i.decode(); const c = document.createElement("canvas"); c.width = i.naturalWidth; c.height = i.naturalHeight; const x = c.getContext("2d"); x.drawImage(i, 0, 0); return x.getImageData(0, 0, c.width, c.height).data; };
+  const a = await load(${JSON.stringify(originalSrc)});
+  const b = await load(${JSON.stringify(paintedSrc)});
+  const hsv = (r, g, bl) => { r /= 255; g /= 255; bl /= 255; const mx = Math.max(r, g, bl), d = mx - Math.min(r, g, bl); let h = 0; if (d) h = (mx === r ? ((g - bl) / d) % 6 : mx === g ? (bl - r) / d + 2 : (r - g) / d + 4) * 60; return [h < 0 ? h + 360 : h, mx ? d / mx : 0, mx]; };
+  let colored = 0, moved = 0, others = 0, othersChanged = 0, sx = 0, sy = 0;
+  for (let i = 0; i < a.length; i += 4) {
+    if (a[i + 3] < 150) continue;
+    const [h, s, v] = hsv(a[i], a[i + 1], a[i + 2]);
+    const diff = Math.max(Math.abs(a[i] - b[i]), Math.abs(a[i + 1] - b[i + 1]), Math.abs(a[i + 2] - b[i + 2]));
+    if (s < 0.16 || v < 0.28) { others++; if (diff > 2) othersChanged++; continue; }
+    colored++;
+    if (diff > 25) moved++;
+    const [nh, ns, nv] = hsv(b[i], b[i + 1], b[i + 2]);
+    const w = ns * nv; sx += Math.cos(nh * Math.PI / 180) * w; sy += Math.sin(nh * Math.PI / 180) * w;
+  }
+  const hue = Math.atan2(sy, sx) * 180 / Math.PI;
+  return { colored, moved, others, othersChanged, hue: Math.round(hue < 0 ? hue + 360 : hue) };
+})()`);
+const near = (hue, wanted, tol = 45) => Math.min(Math.abs(hue - wanted), 360 - Math.abs(hue - wanted)) <= tol;
+const modalOpen = () => page.evaluate(`Boolean(document.querySelector("dialog.plus-dlg")?.open)`);
+const pressed = (label) => page.evaluate(`(() => { const row = [...document.querySelectorAll(".ctl")].find((r) => r.querySelector(".ctl__label")?.textContent.startsWith(${JSON.stringify(label)})); return row ? [...row.querySelectorAll(".chip[aria-pressed=true]")].map((b) => b.textContent) : null; })()`);
+const clickChip = (label, name) => page.evaluate(`[...[...document.querySelectorAll(".ctl")].find((r) => r.querySelector(".ctl__label")?.textContent.startsWith(${JSON.stringify(label)})).querySelectorAll(".chip")].find((b) => b.textContent === ${JSON.stringify(name)}).click()`);
+
+test("the mascot palette repaints the chat decorations: the fur moves to the palette, the eyes and outlines stay exactly as drawn, and as drawn nothing is repainted", { skip }, async () => {
+  await open("look=bubblegum&deco=shiba");
+  const plain = await page.evaluate(`[...document.querySelectorAll("#chat .deco__peek")].map((i) => i.getAttribute("src"))`);
+  assert.ok(plain.length > 0 && plain.every((s) => s.startsWith("/decor/shiba/")), "as drawn the pictures are the pack's own files");
+
+  await open("look=bubblegum&deco=shiba&decoColor=mint");
+  await page.waitFor(`document.querySelectorAll("#chat .deco__peek").length > 0 && [...document.querySelectorAll("#chat .deco__peek")].every((i) => i.src.startsWith("data:image"))`);
+  const want = await page.evaluate(`document.querySelector("#chat .deco__peek").dataset.decoWant`);
+  const [pack, original] = want.split("|");
+  assert.equal(pack, "shiba");
+  const painted = await page.evaluate(`document.querySelector("#chat .deco__peek").src`);
+  const r = await compare(base + original, painted);
+  assert.ok(r.colored > 500 && r.moved / r.colored > 0.6, `most of the fur and the headphones moved: ${r.moved} of ${r.colored}`);
+  assert.equal(r.othersChanged, 0, `the eyes, outlines and whites did not change: ${r.othersChanged} of ${r.others}`);
+  assert.ok(near(r.hue, 150) || near(r.hue, 330), `the picture is now mint (fur) and its accent: ${r.hue}`);
+  assert.deepEqual(page.problems, [], page.problems.join(" | "));
+
+  // a custom palette of two colors of your own, and a gray falls back to the other color
+  await open("look=bubblegum&deco=shiba&decoColor=custom&decoTint=%230000ff&decoTint2=%23ff0000");
+  await page.waitFor(`[...document.querySelectorAll("#chat .deco__peek")].every((i) => i.src.startsWith("data:image"))`);
+  const custom = await compare(base + original, await page.evaluate(`document.querySelector("#chat .deco__peek").src`));
+  assert.ok(near(custom.hue, 240) || near(custom.hue, 0), `blue fur and a red accent: ${custom.hue}`);
+});
+
+test("the chat editor: the mascot palette is part of Frills Plus (the popup opens and nothing changes), the mascot's own colors are free, and a palette in a link still shows", { skip }, async () => {
+  await page.viewport(1280, 900);
+  await page.goto(`${base}/editor/?deco=shiba`, { settle: 800 });
+  assert.deepEqual(await pressed("Mascot colors"), ["Original"]);
+  assert.equal(await modalOpen(), false);
+  await clickChip("Mascot colors", "Mint");
+  assert.equal(await modalOpen(), true, "choosing a palette opens the Frills Plus popup");
+  assert.match(await page.evaluate(`document.querySelector("dialog.plus-dlg").textContent`), /Paint your mascot with Frills Plus/);
+  assert.deepEqual(await pressed("Mascot colors"), ["Original"], "and the choice goes back to Original");
+  await page.evaluate(`document.getElementById("frills-plus-dlg-close").click()`);
+  assert.equal(await page.evaluate(`document.querySelectorAll("#chat .deco__peek[src^='data:']").length`), 0, "no mascot was repainted");
+  await clickChip("Decorations on the bubbles", "Neko cafe");
+  assert.equal(await modalOpen(), false, "choosing a mascot is free");
+  assert.deepEqual(page.problems, [], page.problems.join(" | "));
+
+  await page.goto(`${base}/editor/?deco=shiba&decoColor=sky`, { settle: 800 });
+  assert.deepEqual(await pressed("Mascot colors"), ["Sky"], "a palette in the link is shown");
+  await page.waitFor(`document.querySelectorAll("#chat .deco__peek[src^='data:image']").length > 0`);
+});

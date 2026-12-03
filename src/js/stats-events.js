@@ -18,7 +18,7 @@ export const PLATFORMS = ["tiktok", "twitch", "both"];
 /** The Frills Plus ideas a streamer can click to express interest in. */
 export const PLUS_FEATURES = ["remote_link", "custom_upload", "scene_link", "plus_pack"];
 /** The moments a Frills Plus prompt can show up in. */
-export const PLUS_MOMENTS = ["action_limit", "vts_locked", "editor_tip", "copy_nudge", "outline_plus", "tts_voice", "checkout"];
+export const PLUS_MOMENTS = ["action_limit", "vts_locked", "editor_tip", "copy_nudge", "outline_plus", "tts_voice", "jar_color", "mascot_color", "checkout"];
 /** What happened to a prompt: it was seen, or it was clicked. */
 export const PLUS_STEPS = ["shown", "clicked"];
 /** Which PC Helper download or link was requested: the Windows .exe, its SHA-256 checksum, Microsoft Store, or the GitHub source. */

@@ -2,6 +2,7 @@
 // Keeps formatting and queue pacing pure (no DOM or audio APIs here) so it tests cleanly in Node.
 
 import { defineWidget, chipsOf, imageOf, number, range, selectOf, text, toggle } from "./widget-settings.js";
+import { DECO_COLOR_OPTIONS } from "./deco-palette.js";
 
 export const VOICES = [
   ["nova", "Nova (warm female)"],
@@ -55,6 +56,9 @@ export const TTS = defineWidget({
     petIdle: "",
     petTalk: "",
     petExcited: "",
+    decoColor: "original",
+    decoTint: "#ff7ab0",
+    decoTint2: "#5ab4ff",
     trigger: "both",
     who: "all",
     command: "!say",
@@ -79,6 +83,9 @@ export const TTS = defineWidget({
     { section: "pet", ...imageOf("petIdle", "Custom pet: idle picture or GIF", "Shown when custom pet is picked (PNG, WebP, or GIF up to 1 MB).") },
     { section: "pet", ...imageOf("petTalk", "Custom pet: talking picture or GIF", "Optional mouth-open frame that swaps while speaking. Leave empty to bounce your idle picture.") },
     { section: "pet", ...imageOf("petExcited", "Custom pet: excited picture or GIF", "Optional 3rd frame shown when reacting to gifts, subs, bits, or raids.") },
+    { section: "pet", key: "decoColor", type: "chips", label: "Pet colors (Frills Plus)", options: DECO_COLOR_OPTIONS, dots: true, hint: "Repaint the built-in pets. Eyes, faces and outlines stay as drawn." },
+    { section: "pet", key: "decoTint", type: "color", label: "My pet body color (Frills Plus)" },
+    { section: "pet", key: "decoTint2", type: "color", label: "My pet accent color (Frills Plus)" },
     { section: "pet", ...toggle("showBubble", "Show speech bubble on stream", "Turn off for voice-only mode.") },
     { section: "rules", ...chipsOf("trigger", "When it speaks", [["gift", "Gifts, subs & bits only"], ["cmd", "Chat command"], ["both", "Alerts + command"], ["all_chat", "Every chat message"]]) },
     { section: "rules", ...chipsOf("who", "Who can trigger chat TTS", WHO_OPTIONS) },

@@ -7,6 +7,8 @@ import { startWidgetEditor } from "./widget-editor.js";
 import { fakeAlert, practiceName } from "./fake-alerts.js";
 import { clearPlusCode, clearRelayTicketCache, savePlusCode, savedPlusCode } from "./plus-relay.js";
 import { closePlusModal, openPlusModal } from "./plus-modal.js";
+import { decoColorLocked } from "./deco-palette.js";
+import { askDecoPlus } from "./deco-plus.js";
 import { countPrompt } from "./stats.js";
 
 const NOTICE_COPY = {
@@ -477,6 +479,10 @@ startWidgetEditor({
     return {
       beforeChange(key, value) {
         if (hasActivePlus) return true;
+        if (decoColorLocked(key, value)) {
+          askDecoPlus({ eligible: lastEligible, checked: plusChecked });
+          return false;
+        }
         if (key === "engine" && value === "ai") {
           openTtsPlusModal(
             "Subscribe for Studio AI pet voices",

@@ -73,6 +73,9 @@ export const MATCHA_CONTROLS = [
   general("decoCorner"),
   general("decoSpark"),
   general("decoFor"),
+  general("decoColor"),
+  general("decoTint"),
+  general("decoTint2"),
   general("tag"),
 ];
 

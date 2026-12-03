@@ -3,6 +3,7 @@
 
 import { defineWidget, chipsOf, number, range, selectOf, text, toggle } from "./widget-settings.js";
 import { SOUNDS } from "./alerts-settings.js";
+import { JAR_COLORWAYS } from "./jar-color.js";
 
 /** Maximum visual gift tokens held inside the jar chamber at once so DOM size stays bounded on busy streams. */
 export const MAX_JAR_ITEMS = 42;
@@ -44,6 +45,9 @@ export const JAR_FULL_MODES = [
 export const JAR = defineWidget({
   defaults: {
     design: "boba",
+    jarColor: "original",
+    jarCustom: false,
+    jarTint: "#ff7ab0",
     jarSize: "medium",
     goalBy: "diamonds",
     target: 1000,
@@ -65,6 +69,9 @@ export const JAR = defineWidget({
   },
   controls: [
     { section: "jar", ...selectOf("design", "Jar design", JAR_DESIGNS) },
+    { section: "jar", ...chipsOf("jarColor", "Jar color", JAR_COLORWAYS) },
+    { section: "jar", ...toggle("jarCustom", "Use my own jar color (Frills Plus)", "Pick any color for the jar, its glow and the liquid. The five colors above are free.") },
+    { section: "jar", key: "jarTint", type: "color", label: "My jar color (Frills Plus)" },
     { section: "jar", ...chipsOf("jarSize", "Jar size", JAR_SIZES) },
     { section: "jar", ...chipsOf("goalBy", "What fills the jar", JAR_MODES) },
     { section: "jar", ...number("target", "Full at", 1, 10000000, { hint: "Diamonds or number of gifts needed to fill the jar to the brim." }) },

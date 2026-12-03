@@ -6,8 +6,15 @@ import { createJarView } from "./widgets-view.js";
 import { startWidgetEditor } from "./widget-editor.js";
 import { fakeAlert } from "./fake-alerts.js";
 import { createSounds } from "./sounds.js";
+import { closePlusModal, openPlusModal } from "./plus-modal.js";
 
 const sounds = createSounds();
+
+// Five jar colors are free. A color of your own is part of Frills Plus: the editor asks, and does not change the jar, until the account has it.
+let plusActive = false;
+let plusEligible = true;
+let plusChecked = false;
+const OWN_COLOR_KEYS = new Set(["jarTint"]);
 
 startWidgetEditor({
   widget: JAR,
@@ -40,6 +47,28 @@ startWidgetEditor({
 
     // Seed two small sample drops on first view only when empty? Keeping empty/ready for instant test buttons matches Frills.
     return {
+      onPlusStatus(status) {
+        plusChecked = true;
+        plusActive = Boolean(status?.plusActive);
+        plusEligible = status?.eligible !== false;
+        if (plusActive) closePlusModal();
+      },
+      beforeChange(key, value) {
+        if (plusActive) return true;
+        if (!OWN_COLOR_KEYS.has(key) && !(key === "jarCustom" && value === true)) return true;
+        openPlusModal({
+          title: "Make the jar any color with Frills Plus",
+          summary: "Five jar colors stay free forever. Subscribe to Frills Plus to pick any color you like for your jar.",
+          perks: [
+            { lead: "Any color", text: "The jar, its glow and the rising liquid all follow the color you pick." },
+            { lead: "Every jar", text: "Works on all 14 jars, in Small, Medium and Large." },
+          ],
+          moment: "jar_color",
+          eligible: plusEligible,
+          checked: plusChecked,
+        });
+        return false;
+      },
       apply(next) {
         current = next;
         view.apply(next);

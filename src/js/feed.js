@@ -3,6 +3,8 @@
 // A message is a plain object: { id, user, name, text, mod, color, emotes, gift, gifter }.
 
 import { decoPieces, hasDeco, seedOf } from "./decor.js";
+import { targetsKey } from "./deco-palette.js";
+import { setDecoSrc } from "./deco-recolor.js";
 
 /** Makes an element: el("div", { className: "x" }, child, "text"). */
 export const el = (tag, props = {}, ...kids) => {
@@ -112,6 +114,7 @@ export class Feed {
     this.decoPeek = true; // the friend peeking over the top
     this.decoCorner = true; // the scene on a bottom corner
     this.decoSpark = true; // the sparkles
+    this.decoTargets = null; // the palette the mascot is repainted in (Frills Plus), or null for the pictures as drawn
     this.glide = true; // older messages slide up when a new one arrives
     this.gapMs = 160; // the fastest a feed shows messages, so a busy chat can't make the page do more work
     this.queueMax = 12; // when chat is faster than that, the oldest waiting messages are dropped
@@ -123,7 +126,7 @@ export class Feed {
 
   configure(options) {
     Object.assign(this, options);
-    const adorned = [this.deco, this.decoFor, this.decoPeek, this.decoCorner, this.decoSpark].join("|");
+    const adorned = [this.deco, this.decoFor, this.decoPeek, this.decoCorner, this.decoSpark, targetsKey(this.decoTargets)].join("|");
     if (adorned !== this.adorned) {
       this.adorned = adorned;
       for (const m of this.host.children) this.adorn(m);
@@ -156,7 +159,7 @@ export class Feed {
       const node = el("img", { className, alt: "", decoding: "async" });
       node.referrerPolicy = "no-referrer";
       node.addEventListener("error", () => node.remove(), { once: true }); // a picture that does not load leaves no hole
-      node.src = what.src;
+      setDecoSrc(node, what.src, this.deco, this.decoTargets); // as drawn, or in the palette
       wrap.append(node);
     };
     if (pieces.peek) piece(pieces.peek, "deco__peek");

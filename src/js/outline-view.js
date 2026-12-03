@@ -2,6 +2,8 @@
 // Pure SVG presentation attributes + external CSS classes (zero inline style="" attributes -> strict style-src 'self' CSP).
 
 import { PACKS } from "./decor.js";
+import { decoTargets } from "./deco-palette.js";
+import { setDecoSrc } from "./deco-recolor.js";
 import { luminance, rgba } from "./color.js";
 import { FONTS } from "./settings.js";
 import { mediaUrl } from "./alerts-settings.js";
@@ -810,6 +812,13 @@ function buildDecorLayer(geom, s) {
   const scale = Math.max(0.6, Math.min(1.5, (Number(s.decorScale) || 100) / 100));
   const pos = s.decorPos || "corners";
   const pack = s.artPack && s.artPack !== "none" ? PACKS[s.artPack] : null;
+  const palette = decoTargets(s, { color: "artColor", tint: "artTint", tint2: "artTint2" }); // Frills Plus: the mascot in the streamer's colors
+  /** A picture of the mascot, as drawn or in the palette. */
+  const art = (attrs, src) => {
+    const node = svgEl("image", attrs);
+    setDecoSrc(node, src, s.artPack, palette);
+    return node;
+  };
 
   if (pack) {
     if (pack.peek?.length) {
@@ -822,7 +831,7 @@ function buildDecorLayer(geom, s) {
           ? Math.max(12, anchor.x + 28)
           : Math.min(geom.width - pw - 14, anchor.x + anchor.w - pw - 28);
       const py = Math.max(4, anchor.y - ph + Math.round(16 * scale));
-      g.append(svgEl("image", { class: "ol-decor-img", href: p.src, x: px, y: py, width: pw, height: ph, preserveAspectRatio: "xMidYMax meet" }));
+      g.append(art({ class: "ol-decor-img", x: px, y: py, width: pw, height: ph, preserveAspectRatio: "xMidYMax meet" }, p.src));
     }
     if (pack.corner?.length && pos !== "top") {
       const c = pack.corner[0];
@@ -831,7 +840,7 @@ function buildDecorLayer(geom, s) {
         ? Math.min(geom.width - cw - 8, anchor.x + anchor.w - cw + 10)
         : Math.max(8, anchor.x - 10);
       const cy = Math.min(geom.height - cw - 8, anchor.y + anchor.h - cw - 2);
-      g.append(svgEl("image", { class: "ol-decor-img", href: c.src, x: cx, y: cy, width: cw, height: cw, preserveAspectRatio: "xMidYMid meet" }));
+      g.append(art({ class: "ol-decor-img", x: cx, y: cy, width: cw, height: cw, preserveAspectRatio: "xMidYMid meet" }, c.src));
     }
     if (pack.spark?.length) {
       const s1 = pack.spark[0];
@@ -845,8 +854,8 @@ function buildDecorLayer(geom, s) {
           ? Math.min(geom.width - sz2 - 8, anchor.x + anchor.w - sz1 - sz2)
           : Math.min(geom.width - sz2 - 8, anchor.x + sz1 - 6);
       g.append(
-        svgEl("image", { class: "ol-decor-img ol-spark-float", href: s1.src, x: sx1, y: Math.max(6, anchor.y - Math.round(14 * scale)), width: sz1, height: sz1 }),
-        svgEl("image", { class: "ol-decor-img ol-spark-float-b", href: s2.src, x: sx2, y: Math.max(6, anchor.y - Math.round(20 * scale)), width: sz2, height: sz2 }),
+        art({ class: "ol-decor-img ol-spark-float", x: sx1, y: Math.max(6, anchor.y - Math.round(14 * scale)), width: sz1, height: sz1 }, s1.src),
+        art({ class: "ol-decor-img ol-spark-float-b", x: sx2, y: Math.max(6, anchor.y - Math.round(20 * scale)), width: sz2, height: sz2 }, s2.src),
       );
     }
   }

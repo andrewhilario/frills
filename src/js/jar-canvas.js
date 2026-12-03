@@ -2,6 +2,8 @@
 // Renders 10 translucent glass/crystal vessels with 3D rim curvature, specular sheen, animated rising wave liquid,
 // rising fizz bubbles, splash droplets, and real gravity/collision stacking for dropped TikTok LIVE gifts.
 
+import { hueShift, liquidFor } from "./jar-color.js";
+
 const W = 280;
 const H = 340;
 const TAU = Math.PI * 2;
@@ -520,6 +522,33 @@ export function createJarCanvas(container, { reducedMotion = () => false } = {})
   let spawnCounter = 0;
   let dpr = 1;
   let hasSyncedOnce = false;
+  let tintHue = null; // the hue the jar is turned to, or null to leave it as drawn
+  const recolored = new Map(); // "picture|degrees" -> a canvas of the picture turned by that much, made once
+
+  /** The jar picture to draw: as drawn, or turned toward the chosen hue. A browser that cannot filter a canvas shows the jar as drawn. */
+  function artImage(entry) {
+    if (tintHue === null) return entry.img;
+    const shift = Math.round(hueShift(design, tintHue));
+    if (shift === 0) return entry.img;
+    const key = `${entry.img.src}|${shift}`;
+    let made = recolored.get(key);
+    if (!made) {
+      made = entry.img;
+      try {
+        const c = document.createElement("canvas");
+        c.width = entry.img.naturalWidth || 1;
+        c.height = entry.img.naturalHeight || 1;
+        const cx = c.getContext("2d");
+        if (cx && "filter" in cx) {
+          cx.filter = `hue-rotate(${shift}deg)`;
+          cx.drawImage(entry.img, 0, 0);
+          made = c;
+        }
+      } catch { /* the jar stays as drawn */ }
+      recolored.set(key, made);
+    }
+    return made;
+  }
 
   function syncBodiesCount() {
     const v = VESSELS[design] || VESSELS.boba;
@@ -981,7 +1010,7 @@ export function createJarCanvas(container, { reducedMotion = () => false } = {})
 
     // Layer 4: Crisp processed crystal vessel WebP composited over liquid & stacked gifts (or minimal glass stroke while decoding)
     if (artReady) {
-      ctx.drawImage(artEntry.img, v.art.x, v.art.y, v.art.w, v.art.h);
+      ctx.drawImage(artImage(artEntry), v.art.x, v.art.y, v.art.w, v.art.h);
       if (isFull) drawSparkles(ctx, v.cx, (v.liqTop + v.liqBot) * 0.5, 68, simTime * 1.3);
     } else {
       ctx.save();
@@ -1018,7 +1047,7 @@ export function createJarCanvas(container, { reducedMotion = () => false } = {})
   }
 
   return {
-    setConfig({ design: d, showLiquid: liq, showDrops: drops, vars }) {
+    setConfig({ design: d, showLiquid: liq, showDrops: drops, vars, tintHue: tint = null }) {
       const nextDesign = Object.hasOwn(VESSELS, d) ? d : "boba";
       const changed = nextDesign !== design;
       design = nextDesign;
@@ -1033,6 +1062,11 @@ export function createJarCanvas(container, { reducedMotion = () => false } = {})
           bg: parseHexRgb(vars.bg) || palette.bg,
           text: parseHexRgb(vars.text) || palette.text,
         };
+      }
+      tintHue = Number.isFinite(tint) ? ((tint % 360) + 360) % 360 : null;
+      if (tintHue !== null) {
+        const colors = liquidFor(tintHue); // the liquid, glow and splashes follow the jar's color
+        palette = { ...palette, accent: colors.accent, pop: colors.pop };
       }
       if (changed) {
         for (const b of bodies) {

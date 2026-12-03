@@ -10,7 +10,7 @@ export const SIMPLE_KEYS = Object.freeze({
   chat: ["deco", "sound"],
   alerts: ["card"],
   outline: ["mode", "layout9", "layout16", "boxAspect", "sideMode", "widgetSlotLabel", "frameStyle", "matMode", "artPack", "handle"],
-  jar: ["design", "jarSize", "goalBy", "target"],
+  jar: ["design", "jarColor", "jarCustom", "jarTint", "jarSize", "goalBy", "target"],
   goal: ["type", "barStyle", "target", "label"],
   wheel: ["design", "items", "triggerBy", "minDiamonds", "minBits"],
   gifts: ["max", "minDiamonds"],
@@ -21,7 +21,7 @@ export const SIMPLE_KEYS = Object.freeze({
   counter: ["layout", "showViewers", "showLikes"],
   timer: ["layout", "startMinutes", "giftRules", "perDiamonds"],
   songs: ["show", "layout", "command"],
-  tts: ["pet", "engine", "voice", "trigger", "command"],
+  tts: ["pet", "decoColor", "decoTint", "decoTint2", "engine", "voice", "trigger", "command"],
   actions: [],
 });
 

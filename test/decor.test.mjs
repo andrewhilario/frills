@@ -60,7 +60,7 @@ test("a message gets the same pieces every time, different messages get differen
 test("decorations and the name tag start off, so a look is what it was, and every setting is acceptable", () => {
   assert.equal(DEFAULTS.deco, "none");
   assert.equal(DEFAULTS.tag, "inside");
-  assert.deepEqual({ ...DECO_DEFAULTS }, { deco: "none", decoSize: 100, decoSide: "left", decoPeek: true, decoCorner: true, decoSpark: true, decoFor: "all", tag: "inside" });
+  assert.deepEqual({ ...DECO_DEFAULTS }, { deco: "none", decoSize: 100, decoSide: "left", decoPeek: true, decoCorner: true, decoSpark: true, decoFor: "all", tag: "inside", decoColor: "original", decoTint: "#ff7ab0", decoTint2: "#5ab4ff" });
   for (const key of Object.keys(DECO_DEFAULTS)) assert.equal(coerce(control(key), DECO_DEFAULTS[key]), DECO_DEFAULTS[key], key);
   assert.equal(coerce(control("deco"), "frog"), "frog");
   assert.equal(coerce(control("deco"), "dragons"), undefined);
@@ -70,13 +70,17 @@ test("decorations and the name tag start off, so a look is what it was, and ever
   assert.equal(coerce(control("tag"), "pill"), "pill");
   assert.equal(coerce(control("tag"), "banner"), undefined);
   assert.equal(coerce(control("decoFor"), "nobody"), undefined);
+  assert.equal(coerce(control("decoColor"), "mint"), "mint");
+  assert.equal(coerce(control("decoColor"), "neon"), undefined, "a palette that is not one of the nine");
+  assert.equal(coerce(control("decoTint"), "#00AAFF"), "#00aaff");
+  assert.equal(coerce(control("decoTint2"), "blue"), undefined);
 });
 
 test("the decoration settings sit up front under the picker and are hidden by the editors while it is None; the name tag is always there", () => {
   const keys = CONTROLS.map((c) => c.key);
   const at = keys.indexOf("deco");
-  assert.deepEqual(keys.slice(at + 1, at + 8), ["decoSize", "decoSide", "decoPeek", "decoCorner", "decoSpark", "decoFor", "tag"]);
-  for (const key of ["decoSize", "decoSide", "decoPeek", "decoCorner", "decoSpark", "decoFor"]) assert.equal(control(key).needs, "deco", key);
+  assert.deepEqual(keys.slice(at + 1, at + 11), ["decoSize", "decoSide", "decoPeek", "decoCorner", "decoSpark", "decoFor", "decoColor", "decoTint", "decoTint2", "tag"]);
+  for (const key of ["decoSize", "decoSide", "decoPeek", "decoCorner", "decoSpark", "decoFor", "decoColor", "decoTint", "decoTint2"]) assert.equal(control(key).needs, "deco", key);
   assert.equal(control("deco").needs, undefined);
   assert.equal(control("tag").needs, undefined, "a name tag does not need a decoration");
   assert.ok(control("deco").where === "main" && control("tag").where === "main");
@@ -98,7 +102,8 @@ test("the look hands the page the size, the pack, the side and the tag, and the 
   const s = sanitize({ deco: "frog", decoSize: 150, decoSide: "right", decoSpark: false, decoFor: "gifts", tag: "pill" });
   assert.deepEqual({ ...decoVars(s) }, { "--deco-scale": "1.5" });
   assert.deepEqual({ ...decoAttrs(s) }, { deco: "frog", decoSide: "right", tag: "pill" });
-  assert.deepEqual({ ...decoFeed(s) }, { deco: "frog", decoFor: "gifts", decoPeek: true, decoCorner: true, decoSpark: false });
+  assert.deepEqual({ ...decoFeed(s) }, { deco: "frog", decoFor: "gifts", decoPeek: true, decoCorner: true, decoSpark: false, decoTargets: null });
+  assert.deepEqual(decoFeed(sanitize({ deco: "frog", decoColor: "mint" })).decoTargets, { body: 150, accent: 330 }, "a palette reaches the feed as two hues");
   const { vars, attrs, feed } = lookVars(s);
   assert.equal(vars["--deco-scale"], "1.5");
   assert.equal(attrs.deco, "frog");

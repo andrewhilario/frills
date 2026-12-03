@@ -18,6 +18,8 @@ import { mountEditorMode } from "./editor-mode.js";
 import { mountSizeGuide } from "./size-guide.js";
 import { loadPlatformPref, savePlatformPref } from "./platform-pref.js";
 import { sourcesOf } from "./both.js";
+import { decoColorLocked } from "./deco-palette.js";
+import { askDecoPlus } from "./deco-plus.js";
 import { luminance } from "./color.js";
 
 const params = new URLSearchParams(location.search);
@@ -48,7 +50,17 @@ const swatch = (p) => (luminance(p.accent) < 0.08 ? p.bg : p.accent);
 const writers = {};
 let presetChips;
 
+// The mascot's own colors are free; repainting it is part of Frills Plus. Until the account says it has Plus, the editor asks and changes nothing.
+let plusActive = false;
+let plusEligible = true;
+let plusChecked = false;
+
 function change(key, value) {
+  if (decoColorLocked(key, value) && !plusActive) {
+    writers[key]?.(settings[key]);
+    askDecoPlus({ eligible: plusEligible, checked: plusChecked });
+    return;
+  }
   settings[key] = value;
   // choosing a sound, or changing its volume, plays it once (that click is also what lets the page make sound)
   if ((key === "sound" || key === "soundVolume") && settings.sound !== "none") sounds.unlock().then(() => sounds.play(settings.sound, { volume: settings.soundVolume }));
@@ -149,7 +161,7 @@ const linkInput = $("link");
 const copyBtn = $("copy-link");
 const linkHint = $("link-hint");
 copyButton(copyBtn, () => linkInput.value);
-const cloud = mountCloudSave({ kind: "chat", storeKey: STORE, anchor: linkInput.closest(".linkfield"), getUrl: () => linkInput.value, defaultName: "Main chat" });
+const cloud = mountCloudSave({ kind: "chat", storeKey: STORE, anchor: linkInput.closest(".linkfield"), getUrl: () => linkInput.value, defaultName: "Main chat", onStatus: (st) => { plusChecked = true; plusActive = Boolean(st?.plusActive); plusEligible = st?.eligible !== false; } });
 
 function refreshLink() {
   const both = source.platform === "both";
