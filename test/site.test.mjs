@@ -462,3 +462,15 @@ test("the new guides (TikTok LIVE Studio, song requests, overlay size) answer th
     for (const { html: other } of indexable.filter((p) => /class="foot/.test(p.html))) assert.match(other, new RegExp(`<a href="${url}">`), `the footer links to ${url}`);
   }
 });
+
+test("static helper-version.json matches site.config.json and carries short-lived cache headers", () => {
+  if (!site.helperVersion) return;
+  const meta = JSON.parse(read("helper-version.json"));
+  assert.equal(meta.version, site.helperVersion);
+  assert.equal(meta.downloadUrl, site.helperUrl);
+  assert.equal(meta.sha256, site.helperSha256);
+  assert.equal(meta.sizeMb, site.helperSizeMb);
+  assert.equal(meta.guideUrl, `${site.url}/guides/tiktok/#pc-helper`);
+  assert.equal(meta.sourceUrl, `${site.url}/downloads/Frills-Helper-source.zip`);
+  assert.match(read("_headers"), /\/helper-version\.json\n  Cache-Control: public, max-age=300/);
+});

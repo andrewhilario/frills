@@ -263,7 +263,15 @@ body[data-editor-mode="advanced"] .ed-adv-link { display: none !important; }
   margin-top: var(--space-3xs);
 }
 .source__relay-cta,
+.source__relay-recheck,
 .source__relay-btn { min-height: 44px; white-space: nowrap; }
+.source__relay-check-msg {
+  margin: var(--space-3xs) 0 0;
+  font-size: var(--text-sm);
+  font-weight: 600;
+  color: var(--color-ink);
+  line-height: 1.4;
+}
 .source__relay-link {
   display: inline-flex;
   align-items: center;

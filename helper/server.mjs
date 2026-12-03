@@ -22,7 +22,7 @@ import { Hub } from "./rooms.mjs";
 import { ALERT_KINDS } from "./map.mjs";
 import { DEMO_USER, DemoConnection } from "./demo.mjs";
 import { TIKTOOLS_DEFAULT_URL, TikToolsConnection, parseTikToolsConfig } from "./tiktools.mjs";
-import { DEFAULT_BRIDGE_ORIGINS, DEFAULT_SITE_URL, cleanApiKey, defaultLocalConfigPath, localDashboardPage, readLocalConfig, writeLocalConfig } from "./local-bridge.mjs";
+import { DEFAULT_BRIDGE_ORIGINS, DEFAULT_SITE_URL, UPDATE_CHECK_ERR_TTL_MS, UPDATE_CHECK_TTL_MS, checkHelperUpdate, cleanApiKey, defaultLocalConfigPath, localDashboardPage, readLocalConfig, writeLocalConfig } from "./local-bridge.mjs";
 import { ALERT_AT, EULER_DEFAULT_CAP, EULER_DEFAULT_ROOM_CAP, Signing, capacity, deviceFacts, recommendedSlots, snapshot, statusPage } from "./status.mjs";
 import { SlotAlerts, discordNotifier, termuxNotifier } from "./alerts.mjs";
 import { OWNER, ownerGate } from "./owner.mjs";
@@ -30,7 +30,7 @@ import { handleProStatus } from "../worker/region.mjs";
 import { handleDevPass, handleTts } from "../worker/tts.mjs";
 import { validTicketSecret, verifyRelayTicket } from "../worker/relay-ticket.mjs";
 
-export const VERSION = "0.7.6";
+export const VERSION = "0.7.7";
 /** What this program can do, so a page can tell an old one ("chat" only) from one that sends alerts. */
 const FEATURES = ["chat", "alerts", "info", "roles", "status", "viewers"];
 const OVERLAY_ID = /^[a-z0-9-]{1,24}$/;
@@ -209,7 +209,7 @@ export async function tikToolsFactory(user, { apiKey, mode = "direct", signServe
  * answers pages on those other addresses (the website), has `slots` spots and a line for them, limits how many streams (and how many
  * different accounts) one visitor address can hold open, and serves no site of its own unless a folder is given.
  */
-export function createHelper({ distDir, factory = realFactory, tikToolsFactory: ttFactory = tikToolsFactory, apiKey = "", apiKeys = null, eulerCap = EULER_DEFAULT_CAP, eulerReserve = 0, eulerRoomCap = EULER_DEFAULT_ROOM_CAP, eulerRoomReserve = 0, eulerEditorRoomCutoff = 0, allowEulerRoomIdFallback = false, tikToolsKey = "", tikToolsMode = "direct", tikToolsUrl = TIKTOOLS_DEFAULT_URL, provider = "auto", bridgeOrigins = DEFAULT_BRIDGE_ORIGINS, siteUrl = DEFAULT_SITE_URL, configPath = "", log = () => {}, demoPace, relay = null, ...tuning } = {}) {
+export function createHelper({ distDir, factory = realFactory, tikToolsFactory: ttFactory = tikToolsFactory, apiKey = "", apiKeys = null, eulerCap = EULER_DEFAULT_CAP, eulerReserve = 0, eulerRoomCap = EULER_DEFAULT_ROOM_CAP, eulerRoomReserve = 0, eulerEditorRoomCutoff = 0, allowEulerRoomIdFallback = false, tikToolsKey = "", tikToolsMode = "direct", tikToolsUrl = TIKTOOLS_DEFAULT_URL, provider = "auto", bridgeOrigins = DEFAULT_BRIDGE_ORIGINS, siteUrl = DEFAULT_SITE_URL, versionUrl = "", updateCheckFetch = null, configPath = "", log = () => {}, demoPace, relay = null, ...tuning } = {}) {
   const singleKey = String(apiKey ?? "").trim().split(",")[0].trim()
     || (Array.isArray(apiKeys) ? apiKeys.map((k) => String(k ?? "").trim()).find(Boolean) ?? "" : "");
   let ttKey = String(tikToolsKey ?? "").trim();
@@ -352,6 +352,28 @@ export function createHelper({ distDir, factory = realFactory, tikToolsFactory: 
   const files = distDir ? createStatic(distDir) : nothing;
   const allowedOrigins = new Set((relay?.origins ?? []).map((o) => o.replace(/\/+$/, "")));
   const allowedBridgeOrigins = new Set((Array.isArray(bridgeOrigins) ? bridgeOrigins : []).map((o) => String(o ?? "").trim().replace(/\/+$/, "")).filter(Boolean));
+  const resolvedVersionUrl = String(versionUrl || `${String(siteUrl || DEFAULT_SITE_URL).replace(/\/+$/, "")}/helper-version.json`);
+  let updateCache = null; // { expiresAt, data }
+  let updateInFlight = null;
+  const getUpdateStatus = () => {
+    const now = Date.now();
+    if (updateCache && now < updateCache.expiresAt) return Promise.resolve(updateCache.data);
+    if (updateInFlight) return updateInFlight;
+    updateInFlight = checkHelperUpdate({
+      currentVersion: VERSION,
+      versionUrl: resolvedVersionUrl,
+      ...(typeof updateCheckFetch === "function" ? { fetchImpl: updateCheckFetch } : {}),
+    })
+      .then((data) => {
+        updateCache = {
+          data,
+          expiresAt: Date.now() + (data.ok ? UPDATE_CHECK_TTL_MS : UPDATE_CHECK_ERR_TTL_MS),
+        };
+        return data;
+      })
+      .finally(() => { updateInFlight = null; });
+    return updateInFlight;
+  };
   let listenPort = 8765;
   // The streams each visitor address holds open (relay only), each { user, page, end() }. A streamer's chat, alerts, last gifts, goals and top likers
   // in OBS, plus the editors they have open, are many pages at once, and some internet providers put many homes behind one address, so the limit is
@@ -523,16 +545,28 @@ export function createHelper({ distDir, factory = realFactory, tikToolsFactory: 
       res.end(localDashboardPage({ port: listenPort, version: VERSION, siteUrl, bridgeOrigins: [...allowedBridgeOrigins] }));
     } else if (!relay && req.method === "GET" && url.pathname === "/local/status") {
       const roster = hub.roster();
+      const rooms = roster?.accounts ?? [];
       const memMB = Math.max(1, Math.round(process.memoryUsage().rss / 1e6));
+      const uptimeS = Math.max(0, Math.round((Date.now() - startedAt) / 1000));
+      const lastError = rooms.find((r) => r.lastError)?.lastError || "";
       json(res, 200, {
         ok: true,
         version: VERSION,
+        mode: distDir ? "local" : "bridge",
         port: listenPort,
+        nodeVersion: process.version,
+        platform: process.platform,
+        arch: process.arch,
+        uptimeS,
         memoryMB: memMB,
-        rooms: roster?.accounts ?? [],
+        rooms,
         keys: { eulerConfigured: signing.hasKeys(), tiktoolsConfigured: Boolean(ttKey) },
         signing: { busy: signing.recent() > 0, connectsDay: signing.usedIn(86_400_000) },
+        lastError,
       });
+    } else if (!relay && req.method === "GET" && url.pathname === "/local/update-check") {
+      const result = await getUpdateStatus();
+      json(res, 200, result);
     } else if (!relay && url.pathname === "/local/config") {
       if (req.method !== "POST") return text(res, 405, "Use POST.", { Allow: "POST" });
       const chunks = [];

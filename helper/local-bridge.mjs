@@ -8,6 +8,128 @@ import { dirname, join } from "node:path";
 
 export const DEFAULT_BRIDGE_ORIGINS = ["https://frills.valwidgets.live"];
 export const DEFAULT_SITE_URL = "https://frills.valwidgets.live";
+export const DEFAULT_VERSION_URL = `${DEFAULT_SITE_URL}/helper-version.json`;
+export const UPDATE_CHECK_TTL_MS = 6 * 60 * 60 * 1000;
+export const UPDATE_CHECK_ERR_TTL_MS = 10 * 60 * 1000;
+
+const SEMVER_RE = /^v?(\d+)\.(\d+)\.(\d+)$/;
+
+/** Compares two `major.minor.patch` version strings (-1, 0, 1) or returns null when either is invalid. */
+export function compareSemver(a, b) {
+  const ma = SEMVER_RE.exec(String(a ?? "").trim());
+  const mb = SEMVER_RE.exec(String(b ?? "").trim());
+  if (!ma || !mb) return null;
+  for (let i = 1; i <= 3; i++) {
+    const diff = Number(ma[i]) - Number(mb[i]);
+    if (diff !== 0) return diff < 0 ? -1 : 1;
+  }
+  return 0;
+}
+
+/** Formats seconds into a short human-readable duration (`45s`, `12m 5s`, `3h 14m`). */
+export function formatUptime(seconds) {
+  const s = Math.max(0, Math.round(Number(seconds) || 0));
+  if (s < 60) return `${s}s`;
+  const m = Math.floor(s / 60);
+  if (m < 60) return `${m}m ${s % 60}s`;
+  const h = Math.floor(m / 60);
+  return `${h}h ${m % 60}m`;
+}
+
+/**
+ * Formats a safe, zero-PII diagnostic summary from `/local/status` for support/feedback reports.
+ * Never includes TikTok handles, API keys, IP addresses, or local file paths.
+ */
+export function formatDiagnostics(status = {}) {
+  const rooms = Array.isArray(status.rooms) ? status.rooms : [];
+  let live = 0;
+  let offline = 0;
+  let errors = 0;
+  for (const r of rooms) {
+    if (r?.live || r?.state === "connected") live += 1;
+    else if (r?.state === "offline") offline += 1;
+    else if (r?.state === "error" || r?.state === "limited") errors += 1;
+  }
+  const k = status.keys || {};
+  const sig = status.signing || {};
+  const mode = status.mode === "local" ? "local" : "bridge";
+  const version = String(status.version || "unknown").replace(/^v/, "");
+  const runtime = [status.nodeVersion || "node", status.platform || "unknown", status.arch || ""].filter(Boolean).join(" ");
+  const port = Number(status.port) || 8765;
+  const mem = Math.max(0, Math.round(Number(status.memoryMB) || 0));
+  const lastErr = String(status.lastError || "").replace(/\s+/g, " ").trim().slice(0, 160);
+  return [
+    "Frills PC Helper diagnostics",
+    `Version: v${version} (${mode})`,
+    `Runtime: ${runtime}`,
+    `Listen: 127.0.0.1:${port}`,
+    `Uptime: ${formatUptime(status.uptimeS)}`,
+    `Memory: ${mem} MB RSS`,
+    `Active rooms: ${rooms.length} (live: ${live}, offline: ${offline}, error: ${errors})`,
+    `Signing keys: Euler ${k.eulerConfigured ? "set" : "none"} · TikTools ${k.tiktoolsConfigured ? "set" : "none"}`,
+    `Signing today: ${Math.max(0, Math.round(Number(sig.connectsDay) || 0))} connects · busy: ${sig.busy ? "yes" : "no"}`,
+    `Last error: ${lastErr || "none"}`,
+  ].join("\n");
+}
+
+const safeHttpsUrl = (raw, fallback) => {
+  const s = String(raw ?? "").trim();
+  return /^https:\/\/[^\s"'<>]+$/i.test(s) ? s : fallback;
+};
+
+/**
+ * Quietly checks static `helper-version.json` on Frills for a newer helper version.
+ * Never throws, never auto-downloads, and sends zero cookies or identifiers.
+ */
+export async function checkHelperUpdate({
+  currentVersion = "0.7.7",
+  versionUrl = DEFAULT_VERSION_URL,
+  fetchImpl = globalThis.fetch?.bind(globalThis),
+  timeoutMs = 4000,
+} = {}) {
+  const checkedAt = new Date().toISOString();
+  const base = {
+    ok: false,
+    updateAvailable: false,
+    currentVersion: String(currentVersion || "").replace(/^v/, ""),
+    latestVersion: null,
+    downloadUrl: `${DEFAULT_SITE_URL}/downloads/Frills-Helper.exe`,
+    guideUrl: `${DEFAULT_SITE_URL}/guides/tiktok/#pc-helper`,
+    sizeMb: "",
+    checkedAt,
+  };
+  if (typeof fetchImpl !== "function" || !/^https?:\/\//i.test(String(versionUrl ?? ""))) return base;
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), timeoutMs);
+  timer.unref?.();
+  try {
+    const res = await fetchImpl(versionUrl, {
+      method: "GET",
+      headers: { Accept: "application/json" },
+      cache: "no-store",
+      signal: ctrl.signal,
+    });
+    if (!res.ok) return base;
+    const data = await res.json().catch(() => null);
+    const latest = String(data?.version ?? "").trim().replace(/^v/, "");
+    const cmp = compareSemver(base.currentVersion, latest);
+    if (cmp === null) return base;
+    return {
+      ok: true,
+      updateAvailable: cmp < 0,
+      currentVersion: base.currentVersion,
+      latestVersion: latest,
+      downloadUrl: safeHttpsUrl(data?.downloadUrl, base.downloadUrl),
+      guideUrl: safeHttpsUrl(data?.guideUrl, base.guideUrl),
+      sizeMb: /^\d+(?:\.\d+)?$/.test(String(data?.sizeMb ?? "").trim()) ? String(data.sizeMb).trim() : "",
+      checkedAt,
+    };
+  } catch {
+    return base;
+  } finally {
+    clearTimeout(timer);
+  }
+}
 
 /** Default per-user path for optional saved signing keys (strictly local to this PC). */
 export function defaultLocalConfigPath(env = process.env, platform = process.platform) {
@@ -58,7 +180,7 @@ const esc = (s) => String(s ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").
  * Self-contained local dashboard for the Frills PC Helper (`http://127.0.0.1:8765/helper/`).
  * Uses zero external fonts/scripts so it works completely offline and under a strict CSP.
  */
-export function localDashboardPage({ port = 8765, version = "0.7.6", siteUrl = DEFAULT_SITE_URL, bridgeOrigins = DEFAULT_BRIDGE_ORIGINS } = {}) {
+export function localDashboardPage({ port = 8765, version = "0.7.7", siteUrl = DEFAULT_SITE_URL, bridgeOrigins = DEFAULT_BRIDGE_ORIGINS } = {}) {
   const safeSite = esc(siteUrl.replace(/\/+$/, ""));
   const safeOrigins = esc((bridgeOrigins.length ? bridgeOrigins : [siteUrl]).join(", "));
   return `<!doctype html>
@@ -75,22 +197,30 @@ export function localDashboardPage({ port = 8765, version = "0.7.6", siteUrl = D
     --ink-2: oklch(40% 0.014 250);
     --rule: oklch(64% 0.022 90);
     --accent: oklch(86% 0.18 95);
+    --accent-hover: oklch(81% 0.19 95);
+    --accent-deep: oklch(46% 0.14 95);
     --mint: oklch(93% 0.05 150);
     --mint-deep: oklch(44% 0.10 155);
-    --warn: oklch(93% 0.07 95);
+    --warn: oklch(94% 0.06 95);
     --err: oklch(50% 0.20 25);
     --err-tint: oklch(93% 0.04 18);
     --focus: oklch(48% 0.20 265);
   }
   * { box-sizing: border-box; }
   html, body { margin: 0; overflow-x: clip; background: var(--paper); color: var(--ink); font: 16px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; }
-  main { max-width: 44rem; margin: 0 auto; padding: 2rem 1.25rem 3rem; display: grid; gap: 1.25rem; }
+  main { max-width: 44rem; margin: 0 auto; padding: 2rem 1.25rem 3rem; display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.25rem; }
   h1 { margin: 0; font-size: clamp(1.5rem, 3vw, 2rem); line-height: 1.2; }
   h2 { margin: 0 0 0.5rem; font-size: 1.05rem; }
   p { margin: 0; }
-  .card { background: var(--paper-2); border: 1px solid var(--rule); border-radius: 16px; padding: 1.25rem; display: grid; gap: 0.75rem; min-width: 0; }
+  .card { background: var(--paper-2); border: 1px solid var(--rule); border-radius: 16px; padding: 1.25rem; display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.75rem; min-width: 0; }
+  .card[hidden] { display: none; }
   .card--ok { background: var(--mint); border-color: var(--mint-deep); }
-  .head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.75rem; }
+  .card--update { background: var(--warn); border-color: var(--accent-deep); }
+  .head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.75rem; min-width: 0; }
+  .update__row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.75rem 1rem; min-width: 0; }
+  .update__copy { display: grid; gap: 0.2rem; min-width: 0; flex: 1 1 15rem; }
+  .update__title { font-size: 0.95rem; font-weight: 800; line-height: 1.3; }
+  .update__meta { font-size: 0.875rem; color: var(--ink-2); line-height: 1.45; }
   .pill { display: inline-flex; align-items: center; gap: 0.45rem; padding: 0.25rem 0.75rem; border-radius: 999px; border: 1.5px solid var(--ink); background: var(--paper); font-size: 0.8rem; font-weight: 700; white-space: nowrap; }
   .dot { width: 0.55rem; height: 0.55rem; border-radius: 999px; background: var(--mint-deep); }
   .stats { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.65rem; }
@@ -102,29 +232,33 @@ export function localDashboardPage({ port = 8765, version = "0.7.6", siteUrl = D
   .btn { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: 0 1.15rem; border-radius: 999px; border: 1.5px solid var(--ink); background: var(--accent); color: var(--ink); font: inherit; font-weight: 700; font-size: 0.9rem; text-decoration: none; cursor: pointer; white-space: nowrap; transition: background-color 140ms ease, transform 120ms ease; }
   .btn--ghost { background: var(--paper); }
   @media (hover: hover) {
-    .btn:hover { background: oklch(81% 0.19 95); }
+    .btn:hover { background: var(--accent-hover); }
     .btn--ghost:hover { background: var(--paper-2); }
     summary:hover { color: oklch(34% 0.08 250); }
   }
   .btn:active { transform: translateY(1px); }
   .btn:disabled { opacity: 0.55; cursor: not-allowed; }
-  .btn:focus-visible, input:focus-visible, summary:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; border-radius: 8px; }
-  ul.facts { margin: 0; padding-left: 1.2rem; display: grid; gap: 0.4rem; font-size: 0.9rem; color: var(--ink); }
-  code { font-family: ui-monospace, "SF Mono", Menlo, monospace; font-size: 0.86em; }
-  details { border: 1px solid var(--rule); border-radius: 16px; background: var(--paper-2); padding: 0.75rem 1.25rem; }
+  .btn:focus-visible, input:focus-visible, summary:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; transition: none; }
+  input:focus-visible, summary:focus-visible { border-radius: 8px; }
+  ul.facts { margin: 0; padding-left: 1.2rem; display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.4rem; font-size: 0.9rem; color: var(--ink); min-width: 0; }
+  ul.facts li { min-width: 0; overflow-wrap: anywhere; }
+  code { font-family: ui-monospace, "SF Mono", Menlo, monospace; font-size: 0.86em; overflow-wrap: anywhere; }
+  details { border: 1px solid var(--rule); border-radius: 16px; background: var(--paper-2); padding: 0.75rem 1.25rem; min-width: 0; }
   summary { cursor: pointer; font-weight: 700; min-height: 44px; display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; list-style: none; }
   summary::-webkit-details-marker { display: none; }
   summary::after { content: "▸"; flex: none; font-size: 1rem; color: var(--ink-2); transition: transform 140ms ease; }
   details[open] > summary::after { transform: rotate(90deg); }
   details[open] > .hint { margin-top: 0.5rem; }
-  form { display: grid; gap: 0.85rem; margin-top: 0.75rem; }
+  form { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.85rem; margin-top: 0.75rem; }
   label { display: grid; gap: 0.3rem; font-size: 0.875rem; font-weight: 600; }
   input[type="password"] { width: 100%; min-height: 44px; padding: 0 0.75rem; border: 1px solid var(--rule); border-radius: 10px; background: var(--paper); color: var(--ink); font: inherit; }
   .hint { font-size: 0.85rem; color: var(--ink-2); }
   .msg { min-height: 1.3em; font-size: 0.875rem; font-weight: 600; }
+  .msg:empty { min-height: 0; display: none; }
   .msg[data-state="ok"] { color: var(--mint-deep); }
   .msg[data-state="err"] { color: var(--err); }
-  .rooms { font-size: 0.875rem; color: var(--ink-2); }
+  .rooms { font-size: 0.875rem; color: var(--ink-2); overflow-wrap: anywhere; }
+  .sr-copy { position: fixed; inset: 0 auto auto 0; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
 </style>
 </head>
 <body>
@@ -145,6 +279,20 @@ export function localDashboardPage({ port = 8765, version = "0.7.6", siteUrl = D
     <div class="actions">
       <a class="btn" href="${safeSite}/editor/" target="_blank" rel="noopener">Open Frills Editor →</a>
       <a class="btn btn--ghost" href="${safeSite}/guides/tiktok/#pc-helper" target="_blank" rel="noopener">How this works</a>
+      <button class="btn btn--ghost" type="button" id="copy-diag-btn">Copy diagnostics</button>
+    </div>
+    <p class="msg" id="diag-msg" role="status"></p>
+  </section>
+
+  <section class="card card--update" id="update-banner" hidden aria-live="polite">
+    <div class="update__row">
+      <div class="update__copy">
+        <p class="update__title" id="update-title">Update available</p>
+        <p class="update__meta" id="update-meta">A newer Frills PC Helper is ready on Frills. Nothing downloads automatically.</p>
+      </div>
+      <div class="actions">
+        <a class="btn" id="update-link" href="${safeSite}/guides/tiktok/#pc-helper" target="_blank" rel="noopener">Get update →</a>
+      </div>
     </div>
   </section>
 
@@ -178,11 +326,61 @@ export function localDashboardPage({ port = 8765, version = "0.7.6", siteUrl = D
 </main>
 <script>
 const $ = (id) => document.getElementById(id);
+let latestStatus = null;
+function fmtUptime(seconds) {
+  const s = Math.max(0, Math.round(Number(seconds) || 0));
+  if (s < 60) return s + "s";
+  const m = Math.floor(s / 60);
+  if (m < 60) return m + "m " + (s % 60) + "s";
+  return Math.floor(m / 60) + "h " + (m % 60) + "m";
+}
+function buildDiagnostics(s) {
+  const st = s || {};
+  const rooms = Array.isArray(st.rooms) ? st.rooms : [];
+  let live = 0, offline = 0, errors = 0;
+  for (const r of rooms) {
+    if (r && (r.live || r.state === "connected")) live += 1;
+    else if (r && r.state === "offline") offline += 1;
+    else if (r && (r.state === "error" || r.state === "limited")) errors += 1;
+  }
+  const k = st.keys || {};
+  const sig = st.signing || {};
+  const runtime = [st.nodeVersion || "node", st.platform || "unknown", st.arch || ""].filter(Boolean).join(" ");
+  const lastErr = String(st.lastError || "").replace(/\\s+/g, " ").trim().slice(0, 160);
+  return [
+    "Frills PC Helper diagnostics",
+    "Version: v" + String(st.version || "${esc(version)}").replace(/^v/, "") + " (" + (st.mode === "local" ? "local" : "bridge") + ")",
+    "Runtime: " + runtime,
+    "Listen: 127.0.0.1:" + (Number(st.port) || ${Number(port) || 8765}),
+    "Uptime: " + fmtUptime(st.uptimeS),
+    "Memory: " + Math.max(0, Math.round(Number(st.memoryMB) || 0)) + " MB RSS",
+    "Active rooms: " + rooms.length + " (live: " + live + ", offline: " + offline + ", error: " + errors + ")",
+    "Signing keys: Euler " + (k.eulerConfigured ? "set" : "none") + " · TikTools " + (k.tiktoolsConfigured ? "set" : "none"),
+    "Signing today: " + Math.max(0, Math.round(Number(sig.connectsDay) || 0)) + " connects · busy: " + (sig.busy ? "yes" : "no"),
+    "Last error: " + (lastErr || "none"),
+  ].join("\\n");
+}
+async function copyText(text) {
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    await navigator.clipboard.writeText(text);
+    return;
+  }
+  const ta = document.createElement("textarea");
+  ta.className = "sr-copy";
+  ta.value = text;
+  ta.setAttribute("readonly", "");
+  document.body.appendChild(ta);
+  ta.select();
+  const ok = document.execCommand("copy");
+  ta.remove();
+  if (!ok) throw new Error("copy_failed");
+}
 async function refresh() {
   try {
     const res = await fetch("/local/status", { cache: "no-store" });
     if (!res.ok) return;
     const s = await res.json();
+    latestStatus = s;
     $("mem").textContent = (s.memoryMB || 0) + " MB RAM · 0% GPU";
     const list = Array.isArray(s.rooms) ? s.rooms : [];
     $("rooms-count").textContent = String(list.length);
@@ -199,6 +397,38 @@ async function refresh() {
       : "Free community (no key)";
   } catch {}
 }
+async function checkUpdate() {
+  try {
+    const res = await fetch("/local/update-check", { cache: "no-store" });
+    if (!res.ok) return;
+    const u = await res.json();
+    if (!u || !u.ok || !u.updateAvailable || !u.latestVersion) return;
+    $("update-title").textContent = "Update available: Frills PC Helper v" + u.latestVersion;
+    $("update-meta").textContent = "You are running v" + u.currentVersion + (u.sizeMb ? " · new build is " + u.sizeMb + " MB" : "") + ". Download manually whenever you are between streams.";
+    if (u.guideUrl) $("update-link").href = u.guideUrl;
+    $("update-banner").hidden = false;
+  } catch {}
+}
+let diagTimer = 0;
+$("copy-diag-btn").addEventListener("click", async () => {
+  const btn = $("copy-diag-btn");
+  const msg = $("diag-msg");
+  btn.disabled = true;
+  try {
+    if (!latestStatus) await refresh();
+    await copyText(buildDiagnostics(latestStatus));
+    btn.textContent = "Copied!";
+    msg.dataset.state = "ok";
+    msg.textContent = "Copied safe diagnostics (no TikTok handles or API keys included).";
+    clearTimeout(diagTimer);
+    diagTimer = setTimeout(() => { btn.textContent = "Copy diagnostics"; }, 2500);
+  } catch {
+    msg.dataset.state = "err";
+    msg.textContent = "Could not copy to clipboard — check browser clipboard permission.";
+  } finally {
+    btn.disabled = false;
+  }
+});
 async function saveKeys(payload) {
   const msg = $("form-msg");
   $("save-btn").disabled = true;
@@ -240,6 +470,7 @@ $("key-form").addEventListener("submit", (e) => {
 });
 $("clear-btn").addEventListener("click", () => saveKeys({ clear: true }));
 refresh();
+checkUpdate();
 setInterval(refresh, 3000);
 </script>
 </body>

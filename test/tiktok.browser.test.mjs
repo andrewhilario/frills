@@ -588,6 +588,118 @@ test("editor: shows honest low and full daily LIVE room warnings from /tiktok/pi
   await page.waitFor(`!document.querySelector(".source__relay").hidden && document.querySelector(".source__relay").dataset.level === "full"`);
   assert.match(await text(".source__relay"), /Daily TikTok LIVE room limit reached \(100\/100\)/);
   assert.equal(await page.evaluate(`Boolean(document.querySelector('.source__relay a.source__relay-cta[href="/guides/tiktok/#pc-helper"]'))`), true, "full rooms surfaces the primary PC Helper CTA button");
+  assert.equal(await page.evaluate(`Boolean(document.querySelector('.source__relay button.source__relay-recheck'))`), true, "full rooms surfaces the Check for PC Helper button");
   assert.equal(await page.evaluate(`Boolean(document.querySelector('.source__relay a[href="/status/"]'))`), true);
+
+  // Clicking "Check for PC Helper" when no helper is running shows an honest inline message
+  await click(".source__relay-recheck", "Check for PC Helper");
+  await page.waitFor(`Boolean(document.querySelector(".source__relay-check-msg"))`, { timeout: 6000 });
+  assert.match(await text(".source__relay-check-msg"), /PC Helper not detected yet/);
   assert.deepEqual(page.problems, [], page.problems.join(" | "));
+});
+
+test("editor: Check for PC Helper button and automatic tab-return focus flip a full relay banner live to green PC Helper active", { skip }, async () => {
+  const http = await import("node:http");
+  const { readFileSync } = await import("node:fs");
+  const { createStatic } = await import("../scripts/lib/static.mjs");
+
+  const relay = createHelper({
+    distDir: "",
+    relay: { origins: [], slots: 10, maxPerIp: 20, trustProxy: false },
+    apiKey: "euler_recheck_test_key",
+    eulerRoomCap: 100,
+    eulerEditorRoomCutoff: 100,
+    factory: async () => new FakeConnection(),
+    directGapMs: 0,
+    idleStopMs: 150,
+  });
+  for (let i = 1; i <= 100; i++) relay.signing.use({ roomId: String(800000 + i) });
+  const relayPort = await relay.listen(0);
+  opened.push(relay);
+
+  // Serve /editor/ on frills.localhost so canProbeLocalHelper() is true and data-site matches location.origin
+  const staticFiles = createStatic(dist);
+  let sitePort = 0;
+  const siteServer = http.createServer((req, res) => {
+    const url = new URL(req.url, "http://localhost");
+    if (url.pathname === "/editor" || url.pathname === "/editor/") {
+      const origin = `http://frills.localhost:${sitePort}`;
+      const relayBase = `http://127.0.0.1:${relayPort}`;
+      const html = readFileSync(join(dist, "editor", "index.html"), "utf8")
+        .replace(/data-site="[^"]*"/, `data-site="${origin}"`)
+        .replace(/data-relay="[^"]*"/, `data-relay="${relayBase}"`);
+      res.writeHead(200, { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store" });
+      res.end(html);
+      return;
+    }
+    staticFiles(req, res);
+  });
+  await new Promise((resolve) => siteServer.listen(0, "127.0.0.1", resolve));
+  sitePort = siteServer.address().port;
+  opened.push({ close: () => new Promise((resolve) => siteServer.close(resolve)) });
+
+  // Allow frills.localhost to read the test relay's /tiktok/ping
+  const siteOrigin = `http://frills.localhost:${sitePort}`;
+  // Wrap fetch in the page so 127.0.0.1:8765/tiktok/ping is deterministically controlled (no collision with a user's running port 8765)
+  const relayPingJson = JSON.stringify({
+    ok: true,
+    name: "frills-relay",
+    version: "0.7.7",
+    features: ["chat", "alerts", "info", "roles", "status", "viewers"],
+    rooms: { used: 100, cap: 100, remaining: 0, available: 0, exhausted: true, editorCutoff: 100, editorBlocked: true, resetAt: null },
+  });
+  const helperPingJson = JSON.stringify({
+    ok: true,
+    name: "frills-helper",
+    version: "0.7.7",
+    features: ["chat", "alerts", "info", "roles", "status", "viewers"],
+  });
+
+  const { identifier } = await page.send("Page.addScriptToEvaluateOnNewDocument", {
+    source: `(() => {
+      window.__mockHelperOn = false;
+      const origFetch = window.fetch.bind(window);
+      window.fetch = (input, init) => {
+        const u = typeof input === "string" ? input : input?.url || "";
+        if (u.startsWith("http://127.0.0.1:8765/tiktok/ping")) {
+          if (!window.__mockHelperOn) return Promise.reject(new TypeError("Connection refused"));
+          return Promise.resolve(new Response(${JSON.stringify(helperPingJson)}, { status: 200, headers: { "Content-Type": "application/json" } }));
+        }
+        if (u.startsWith("http://127.0.0.1:${relayPort}/tiktok/ping")) {
+          return Promise.resolve(new Response(${JSON.stringify(relayPingJson)}, { status: 200, headers: { "Content-Type": "application/json" } }));
+        }
+        return origFetch(input, init);
+      };
+    })();`,
+  });
+
+  try {
+    await page.viewport(1280, 900);
+    await page.goto(`${siteOrigin}/editor/`, { settle: 700 });
+    await page.waitFor(`!document.querySelector(".source__relay").hidden && document.querySelector(".source__relay").dataset.level === "full"`);
+
+    // 1. Clicking "Check for PC Helper" before opening helper stays full and prints inline feedback
+    await click(".source__relay-recheck", "Check for PC Helper");
+    await page.waitFor(`Boolean(document.querySelector(".source__relay-check-msg"))`, { timeout: 5000 });
+    assert.match(await text(".source__relay-check-msg"), /PC Helper not detected yet/);
+
+    // 2. Starting PC Helper and clicking "Check for PC Helper" flips live to green local card
+    await page.evaluate("window.__mockHelperOn = true");
+    await click(".source__relay-recheck", "Check for PC Helper");
+    await page.waitFor(`document.querySelector(".source__relay").dataset.level === "local"`, { timeout: 5000 });
+    assert.match(await text(".source__relay"), /PC Helper active on this PC \(unlimited\)/);
+    assert.match(await text("#source-status"), /PC Helper active on this PC/);
+
+    // 3. Fresh load starting full, then opening helper and returning to tab (window focus) flips automatically with zero clicks
+    await page.goto(`${siteOrigin}/editor/`, { settle: 700 });
+    await page.waitFor(`!document.querySelector(".source__relay").hidden && document.querySelector(".source__relay").dataset.level === "full"`);
+    await page.evaluate("window.__mockHelperOn = true");
+    await sleep(3150);
+    await page.evaluate(`window.dispatchEvent(new Event("focus"))`);
+    await page.waitFor(`document.querySelector(".source__relay").dataset.level === "local"`, { timeout: 5000 });
+    assert.match(await text(".source__relay"), /PC Helper active on this PC \(unlimited\)/);
+    assert.deepEqual(page.problems, [], page.problems.join(" | "));
+  } finally {
+    await page.send("Page.removeScriptToEvaluateOnNewDocument", { identifier }).catch(() => {});
+  }
 });

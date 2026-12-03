@@ -7,7 +7,8 @@ import http from "node:http";
 import { EventEmitter } from "node:events";
 import { existsSync } from "node:fs";
 import { join } from "node:path";
-import { createHelper } from "../helper/server.mjs";
+import { createHelper, VERSION } from "../helper/server.mjs";
+import { checkHelperUpdate, compareSemver, formatDiagnostics } from "../helper/local-bridge.mjs";
 
 const dist = join(import.meta.dirname, "..", "dist");
 if (!existsSync(join(dist, "index.html"))) throw new Error("dist/ is empty. Run `npm run build` first (`npm test` does that for you).");
@@ -112,7 +113,7 @@ test("it answers a ping, serves the built site with its security headers, and sa
   await start(scripted().factory);
   const ping = await raw("/tiktok/ping");
   assert.equal(ping.status, 200);
-  assert.deepEqual(JSON.parse(ping.body), { ok: true, name: "frills-helper", version: "0.7.6", features: ["chat", "alerts", "info", "roles", "status", "viewers"] });
+  assert.deepEqual(JSON.parse(ping.body), { ok: true, name: "frills-helper", version: "0.7.7", features: ["chat", "alerts", "info", "roles", "status", "viewers"] });
   const editor = await raw("/editor/");
   assert.equal(editor.status, 200);
   assert.match(editor.body, /Connect your chat/);
@@ -728,4 +729,111 @@ test("local bridge mode answers Frills website origins with CORS + Private Netwo
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }
+});
+
+test("v0.7.7 polish: compareSemver, zero-PII formatDiagnostics, quiet /local/update-check caching, and dashboard UI controls", async () => {
+  assert.equal(compareSemver("0.7.6", "0.7.7"), -1);
+  assert.equal(compareSemver("v0.7.7", "0.7.7"), 0);
+  assert.equal(compareSemver("0.8.0", "0.7.7"), 1);
+  assert.equal(compareSemver("bad", "0.7.7"), null);
+
+  const diag = formatDiagnostics({
+    version: VERSION,
+    mode: "bridge",
+    port: 8765,
+    nodeVersion: "v22.14.0",
+    platform: "win32",
+    arch: "x64",
+    uptimeS: 125,
+    memoryMB: 52,
+    rooms: [
+      { user: "secret_streamer_handle", live: true, state: "connected" },
+      { user: "another_private_name", live: false, state: "offline" },
+    ],
+    keys: { eulerConfigured: true, tiktoolsConfigured: false },
+    signing: { busy: false, connectsDay: 4 },
+    lastError: "",
+  });
+  assert.match(diag, /Frills PC Helper diagnostics/);
+  assert.match(diag, /Version: v0\.7\.7 \(bridge\)/);
+  assert.match(diag, /Uptime: 2m 5s/);
+  assert.match(diag, /Active rooms: 2 \(live: 1, offline: 1, error: 0\)/);
+  assert.match(diag, /Signing keys: Euler set · TikTools none/);
+  assert.ok(!diag.includes("secret_streamer_handle"), "diagnostics never leak TikTok handles");
+  assert.ok(!diag.includes("another_private_name"), "diagnostics never leak offline handles");
+
+  // checkHelperUpdate rejects unsafe non-https URLs and never throws on network error
+  const errCheck = await checkHelperUpdate({
+    currentVersion: "0.7.7",
+    versionUrl: "https://frills.valwidgets.live/helper-version.json",
+    fetchImpl: async () => { throw new Error("offline"); },
+  });
+  assert.equal(errCheck.ok, false);
+  assert.equal(errCheck.updateAvailable, false);
+
+  const newerCheck = await checkHelperUpdate({
+    currentVersion: "0.7.7",
+    versionUrl: "https://frills.valwidgets.live/helper-version.json",
+    fetchImpl: async () => ({
+      ok: true,
+      json: async () => ({
+        version: "0.7.8",
+        downloadUrl: "javascript:alert(1)",
+        guideUrl: "https://frills.valwidgets.live/guides/tiktok/#pc-helper",
+        sizeMb: "87.4",
+      }),
+    }),
+  });
+  assert.equal(newerCheck.ok, true);
+  assert.equal(newerCheck.updateAvailable, true);
+  assert.equal(newerCheck.latestVersion, "0.7.8");
+  assert.equal(newerCheck.downloadUrl, "https://frills.valwidgets.live/downloads/Frills-Helper.exe", "unsafe downloadUrl falls back to safe default");
+
+  // Live local helper: /local/status exposes diagnostic metadata, /local/update-check is same-origin only & cached
+  let fetchCalls = 0;
+  const { factory } = scripted();
+  helper = createHelper({
+    distDir: "",
+    factory,
+    bridgeOrigins: ["https://frills.valwidgets.live"],
+    versionUrl: "https://frills.valwidgets.live/helper-version.json",
+    updateCheckFetch: async () => {
+      fetchCalls += 1;
+      return {
+        ok: true,
+        json: async () => ({
+          version: "0.8.0",
+          downloadUrl: "https://frills.valwidgets.live/downloads/Frills-Helper.exe",
+          guideUrl: "https://frills.valwidgets.live/guides/tiktok/#pc-helper",
+          sizeMb: "88.0",
+        }),
+      };
+    },
+    idleStopMs: 80,
+  });
+  port = await helper.listen(0);
+
+  assert.equal((await raw("/local/update-check", { Origin: "https://frills.valwidgets.live" })).status, 403, "/local/update-check blocks external origins");
+  const u1 = JSON.parse((await raw("/local/update-check")).body);
+  const u2 = JSON.parse((await raw("/local/update-check")).body);
+  assert.equal(u1.ok, true);
+  assert.equal(u1.updateAvailable, true);
+  assert.equal(u1.latestVersion, "0.8.0");
+  assert.deepEqual(u2, u1);
+  assert.equal(fetchCalls, 1, "update check result is cached in memory");
+
+  const st = JSON.parse((await raw("/local/status")).body);
+  assert.equal(st.version, VERSION);
+  assert.equal(st.mode, "bridge");
+  assert.equal(st.nodeVersion, process.version);
+  assert.equal(st.platform, process.platform);
+  assert.equal(st.arch, process.arch);
+  assert.equal(typeof st.uptimeS, "number");
+  assert.equal(typeof st.lastError, "string");
+
+  const dash = (await raw("/helper/")).body;
+  assert.match(dash, /id="copy-diag-btn"/);
+  assert.match(dash, /id="update-banner" hidden/);
+  assert.match(dash, /\/local\/update-check/);
+  await helper.close();
 });

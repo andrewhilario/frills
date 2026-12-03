@@ -35,6 +35,9 @@ export function mountSource(host, { feeds, pace, channel = "", twitch = "", plat
   const plusRelay = plusRelayForPage();
   let helper = null; // null until checked; then whether TikTok chat can come from somewhere (the helper on this PC, or the relay)
   let found = null; // where it can come from: { kind: "helper" | "relay", base }
+  let probing = false; // prevents overlapping local PC Helper re-checks from focus + visibilitychange
+  let lastAutoProbeAt = 0; // debounces background tab-return checks
+  let checkNote = ""; // inline honest status after clicking "Check for PC Helper"
   let turn = 0;
   let silence = 0; // the timer that says "nothing has arrived yet" // a click that is still waiting on the helper check gives way to a newer one
   const listeners = new Set();
@@ -165,6 +168,15 @@ export function mountSource(host, { feeds, pace, channel = "", twitch = "", plat
       );
       helperBtn.querySelector(".btn__arrow")?.setAttribute("aria-hidden", "true");
       actions.append(helperBtn);
+
+      const recheckBtn = el("button", {
+        type: "button",
+        className: "btn btn--outline btn--sm source__relay-recheck",
+        textContent: probing ? "Checking…" : "Check for PC Helper",
+      });
+      recheckBtn.disabled = probing;
+      recheckBtn.addEventListener("click", () => recheckHelper({ userInitiated: true }));
+      actions.append(recheckBtn);
     }
     if ((level === "full" || level === "low") && platforms.includes("twitch") && current !== "twitch") {
       const switchBtn = el("button", { type: "button", className: "btn btn--outline btn--sm source__relay-btn", textContent: "Switch to Twitch" });
@@ -187,6 +199,11 @@ export function mountSource(host, { feeds, pace, channel = "", twitch = "", plat
       el("p", { className: "source__relay-body", textContent: bodyText }),
       actions,
     );
+    if (checkNote) {
+      const msg = el("p", { className: "source__relay-check-msg", textContent: checkNote });
+      msg.setAttribute("role", "status");
+      relayNote.append(msg);
+    }
   };
 
   const setStatus = (state, text) => {
@@ -214,11 +231,73 @@ export function mountSource(host, { feeds, pace, channel = "", twitch = "", plat
   /** Asks the helper whether it is there. */
   async function ensureHelper() {
     if (helper === true) return true;
+    lastAutoProbeAt = Date.now();
     found = await probeTikTokSource(relay);
     helper = Boolean(found);
     showHelperNote();
     onFound?.(found);
     return helper;
+  }
+
+  /**
+   * Re-probes the optional local PC Helper (and live shared relay rooms) when the user clicks
+   * "Check for PC Helper" or returns to the editor tab after opening Frills-Helper.exe.
+   */
+  async function recheckHelper({ userInitiated = false } = {}) {
+    if (!usesTikTok()) return false;
+    if (!userInitiated && conn) return false;
+    if (found?.plus) return false;
+    if (probing) return false;
+    const now = Date.now();
+    if (!userInitiated && now - lastAutoProbeAt < 3000) return false;
+    probing = true;
+    lastAutoProbeAt = now;
+    let detected = false;
+    let dirty = userInitiated;
+    if (userInitiated) {
+      checkNote = "";
+      showHelperNote();
+    }
+    try {
+      const fresh = await probeTikTokSource(relay);
+      if (!usesTikTok()) return false;
+      const isLocalBridge = fresh?.kind === "helper" && fresh?.bridge;
+      const wasLocalBridge = found?.kind === "helper" && found?.bridge;
+      if (isLocalBridge) {
+        detected = true;
+        found = fresh;
+        helper = true;
+        checkNote = "";
+        if (!wasLocalBridge) {
+          dirty = true;
+          onFound?.(fresh);
+          if (!conn && (status.dataset.state === "limited" || status.dataset.state === "error" || userInitiated)) {
+            setStatus("connected", "PC Helper active on this PC — press Connect to preview live.");
+          }
+        }
+        return true;
+      }
+      if (fresh) {
+        found = fresh;
+        helper = true;
+        dirty = true;
+        if (wasLocalBridge && fresh.kind === "relay") {
+          checkNote = "";
+          onFound?.(fresh);
+        }
+      }
+      if (userInitiated) {
+        checkNote = "PC Helper not detected yet — open Frills-Helper.exe first.";
+        dirty = true;
+      }
+      return false;
+    } finally {
+      probing = false;
+      if (dirty && usesTikTok()) showHelperNote();
+      if (userInitiated && !detected) {
+        relayNote.querySelector(".source__relay-recheck")?.focus();
+      }
+    }
   }
 
   /** Syncs the Step 2 banner whenever a real Connect discovers the local PC Helper, Plus server, or fallback relay. */
@@ -382,6 +461,7 @@ export function mountSource(host, { feeds, pace, channel = "", twitch = "", plat
     input2.removeAttribute("aria-invalid");
     label.textContent = COPY[firstKey()].label;
     input.maxLength = COPY[firstKey()].max;
+    checkNote = "";
     setStatus("idle", "");
     showHelperNote();
     stopPractice();
@@ -414,6 +494,13 @@ export function mountSource(host, { feeds, pace, channel = "", twitch = "", plat
   startPractice();
   if (usesTikTok()) ensureHelper();
   if (autoconnect && channel) connectNow();
+
+  const onTabReturn = () => {
+    if (document.visibilityState === "hidden") return;
+    recheckHelper({ userInitiated: false });
+  };
+  document.addEventListener("visibilitychange", onTabReturn);
+  window.addEventListener("focus", onTabReturn);
 
   return {
     get connected() { return Boolean(conn); },

@@ -370,6 +370,24 @@ writeFileSync(
   join(dist, "robots.txt"),
   `User-agent: *\nAllow: /\nDisallow: /overlay/\nDisallow: /o/\n\n# AI training crawlers: please stay out. Search and assistant crawlers are welcome.\n${site.trainingCrawlers.map((c) => `User-agent: ${c}`).join("\n")}\nDisallow: /\n\nSitemap: ${site.url}/sitemap.xml\n`,
 );
+if (site.helperVersion || site.helperUrl) {
+  writeFileSync(
+    join(dist, "helper-version.json"),
+    JSON.stringify(
+      {
+        version: site.helperVersion || "",
+        downloadUrl: site.helperUrl || "",
+        sha256Url: helperShaUrl || "",
+        sourceUrl: helperSourceZipUrl,
+        guideUrl: `${site.url}/guides/tiktok/#pc-helper`,
+        sha256: site.helperSha256 || "",
+        sizeMb: site.helperSizeMb || "",
+      },
+      null,
+      2,
+    ) + "\n",
+  );
+}
 
 // The page can only run its own files, talk to Twitch's chat server, and show pictures from three places: Twitch's emotes, and TikTok's
 // picture servers for chatters' profile pictures (the three families TikTok uses for them). Nothing else is allowed.
@@ -384,7 +402,7 @@ const actionsCsp = csp.replace("connect-src 'self'", "connect-src 'self' ws://12
 const actionsOverlayCsp = actionsCsp.replace("frame-ancestors 'none'", "frame-ancestors 'self'");
 writeFileSync(
   join(dist, "_headers"),
-  `/*\n  Content-Security-Policy: ${csp}\n  X-Content-Type-Options: nosniff\n  Referrer-Policy: strict-origin-when-cross-origin\n  Strict-Transport-Security: max-age=31536000\n  Permissions-Policy: camera=(), microphone=(), geolocation=(), interest-cohort=()\n\n/assets/*\n  Cache-Control: public, max-age=31536000, immutable\n\n/fonts/*\n  Cache-Control: public, max-age=31536000, immutable\n\n/actions/*\n  ! Content-Security-Policy\n  Content-Security-Policy: ${actionsCsp}\n\n/overlay/*\n  X-Robots-Tag: noindex, nofollow\n  Cache-Control: no-store\n  ! Content-Security-Policy\n  Content-Security-Policy: ${csp.replace("frame-ancestors 'none'", "frame-ancestors 'self'")}\n\n/overlay/actions/*\n  X-Robots-Tag: noindex, nofollow\n  Cache-Control: no-store\n  ! Content-Security-Policy\n  Content-Security-Policy: ${actionsOverlayCsp}\n\n/o/*\n  X-Robots-Tag: noindex, nofollow\n  Cache-Control: no-store\n\n/matcha/*\n  X-Robots-Tag: noindex, nofollow\n\n/matcha/actions/*\n  X-Robots-Tag: noindex, nofollow\n  ! Content-Security-Policy\n  Content-Security-Policy: ${actionsCsp}\n\n/check/*\n  X-Robots-Tag: noindex, nofollow\n  Cache-Control: no-store\n\n/admin/*\n  X-Robots-Tag: noindex, nofollow\n  Cache-Control: no-store\n`,
+  `/*\n  Content-Security-Policy: ${csp}\n  X-Content-Type-Options: nosniff\n  Referrer-Policy: strict-origin-when-cross-origin\n  Strict-Transport-Security: max-age=31536000\n  Permissions-Policy: camera=(), microphone=(), geolocation=(), interest-cohort=()\n\n/assets/*\n  Cache-Control: public, max-age=31536000, immutable\n\n/fonts/*\n  Cache-Control: public, max-age=31536000, immutable\n\n/helper-version.json\n  Cache-Control: public, max-age=300\n\n/actions/*\n  ! Content-Security-Policy\n  Content-Security-Policy: ${actionsCsp}\n\n/overlay/*\n  X-Robots-Tag: noindex, nofollow\n  Cache-Control: no-store\n  ! Content-Security-Policy\n  Content-Security-Policy: ${csp.replace("frame-ancestors 'none'", "frame-ancestors 'self'")}\n\n/overlay/actions/*\n  X-Robots-Tag: noindex, nofollow\n  Cache-Control: no-store\n  ! Content-Security-Policy\n  Content-Security-Policy: ${actionsOverlayCsp}\n\n/o/*\n  X-Robots-Tag: noindex, nofollow\n  Cache-Control: no-store\n\n/matcha/*\n  X-Robots-Tag: noindex, nofollow\n\n/matcha/actions/*\n  X-Robots-Tag: noindex, nofollow\n  ! Content-Security-Policy\n  Content-Security-Policy: ${actionsCsp}\n\n/check/*\n  X-Robots-Tag: noindex, nofollow\n  Cache-Control: no-store\n\n/admin/*\n  X-Robots-Tag: noindex, nofollow\n  Cache-Control: no-store\n`,
 );
 
 // ── Report ────────────────────────────────────────────────────────────────────────────────────────────────────────────
