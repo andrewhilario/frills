@@ -567,6 +567,7 @@ test("editor: shows honest low and full daily LIVE room warnings from /tiktok/pi
   assert.match(await text(".source__relay"), /Free TikTok LIVE rooms running low \(19 of 100 left\)/);
   assert.match(await text(".source__relay"), /free Frills relay \(beta\)/);
   assert.match(await text(".source__relay"), /Live preview in the editor is paused/);
+  assert.equal(await page.evaluate(`Boolean(document.querySelector('.source__relay a.source__relay-cta[href="/guides/tiktok/#pc-helper"]'))`), true, "low rooms surfaces a 1-click PC Helper button");
 
   // Clicking Connect in editor on a real TikTok handle does NOT burn a room slot and explains why clearly
   await type("#source-channel", "pond.pal");
@@ -586,6 +587,7 @@ test("editor: shows honest low and full daily LIVE room warnings from /tiktok/pi
   await page.goto(base + "/editor/", { settle: 700 });
   await page.waitFor(`!document.querySelector(".source__relay").hidden && document.querySelector(".source__relay").dataset.level === "full"`);
   assert.match(await text(".source__relay"), /Daily TikTok LIVE room limit reached \(100\/100\)/);
+  assert.equal(await page.evaluate(`Boolean(document.querySelector('.source__relay a.source__relay-cta[href="/guides/tiktok/#pc-helper"]'))`), true, "full rooms surfaces the primary PC Helper CTA button");
   assert.equal(await page.evaluate(`Boolean(document.querySelector('.source__relay a[href="/status/"]'))`), true);
   assert.deepEqual(page.problems, [], page.problems.join(" | "));
 });

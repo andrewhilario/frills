@@ -62,6 +62,8 @@ const nudgeShown = async () => {
   await sleep(300); // (the region answer un-hides it a moment after the page loads)
   return page.evaluate(`(() => { const n = document.querySelector("#svc-relay .status-card__plus"); return Boolean(n) && !n.hidden && getComputedStyle(n).display !== "none"; })()`);
 };
+const helperNudgeShown = () =>
+  page.evaluate(`(() => { const n = document.getElementById("relay-helper-nudge"); return Boolean(n) && getComputedStyle(n).display !== "none"; })()`);
 const text = (id) => page.evaluate(`document.getElementById(${JSON.stringify(id)}).textContent.replace(/\\s+/g, " ").trim()`);
 const level = (id) => page.evaluate(`document.getElementById(${JSON.stringify(id)}).dataset.level ?? ""`);
 
@@ -83,6 +85,8 @@ test("status: free spots plenty but every daily room used says plainly that the 
   assert.match(await text("explain-title"), /Free spots and daily LIVE rooms are two different limits/);
   assert.match(await page.evaluate(`document.querySelector("#svc-relay .status-card__fine").textContent`), /needs both a free spot and a daily room/);
   assert.equal(await nudgeShown(), true, "in a region where Plus is sold, a full relay points to the Plus server right on its card");
+  assert.equal(await helperNudgeShown(), true, "a full relay surfaces the free PC Helper right on its card");
+  assert.equal(await page.evaluate(`Boolean(document.querySelector('#relay-helper-nudge a[href="/guides/tiktok/#pc-helper"]'))`), true);
 });
 
 test("status: rooms running low names how many are left and warns that rooms and spots are separate", { skip }, async () => {
@@ -93,6 +97,7 @@ test("status: rooms running low names how many are left and warns that rooms and
   assert.equal(await text("relay-rooms"), "14 of 100 left (86 used in 24h)");
   assert.equal(await text("relay-spots"), "43 of 56 free", "spots are plain when rooms are not the problem");
   assert.match(await text("status-headline"), /daily rooms are running low/);
+  assert.equal(await helperNudgeShown(), true, "low daily rooms also surface the free PC Helper button");
 });
 
 test("status: the rooms line says whose count it is when the relay says so, and says nothing extra for an older relay", { skip }, async () => {
@@ -121,9 +126,11 @@ test("status: every spot used (rooms left) says new LIVEs wait in line; plenty o
   assert.equal(await text("status-headline"), "All systems operational");
   assert.match(await text("status-sub"), /^New TikTok LIVEs can connect\./);
   assert.equal(await nudgeShown(), false, "on a good day the Plus nudge stays out of the way, even where Plus is sold");
+  assert.equal(await helperNudgeShown(), false, "on a good day the PC Helper callout stays tucked out of the way");
 
   await openStatus({ free: relay({ free: 43, rooms: { used: 100, cap: 100, remaining: 0, available: 0, exhausted: false, resetAt: null } }), eligible: false });
   assert.equal(await nudgeShown(), false, "and a full relay shows no Plus nudge in a region where Plus is not sold");
+  assert.equal(await helperNudgeShown(), true, "a full relay STILL surfaces the free PC Helper in regions where Plus is not sold");
 });
 
 test("status: the Frills Plus card shows where Plus is sold and stays hidden where it is not", { skip }, async () => {

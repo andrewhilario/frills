@@ -456,6 +456,18 @@
 .status-verdict[data-level="full"], .status-verdict[data-level="down"] { background: var(--color-accent-3-tint); }
 .status-card__fine { margin: 0; font-size: var(--text-sm); color: var(--color-ink-2); }
 .status-card__fine strong { color: var(--color-ink); }
+.status-card__helper {
+  display: none;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-xs);
+  justify-items: start;
+  padding: var(--space-sm) var(--space-md);
+  border: var(--rule-thick) solid var(--color-mint-deep);
+  border-radius: var(--radius-sm);
+  background: var(--color-mint-tint);
+}
+.status-card[data-pressure="on"] .status-card__helper { display: grid; }
+.status-card__helper-btn { min-height: 44px; white-space: nowrap; }
 .status-card__plus { display: none; padding: var(--space-sm) var(--space-md); border: 2px dashed var(--color-ink); border-radius: var(--radius-sm); background: var(--color-paper-2); }
 .status-card[data-pressure="on"] .status-card__plus { display: block; }
 

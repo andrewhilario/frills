@@ -153,6 +153,19 @@ export function mountSource(host, { feeds, pace, channel = "", twitch = "", plat
           : `The free Frills relay (beta) shares ${r.cap} LIVE rooms per 24h. ${r.editorBlocked ? "Live preview in the editor is paused — test with frills_demo here, and your copied link connects live in OBS." : "When it is full you wait in line or for daily slots to roll over."}`;
 
     const actions = el("div", { className: "source__relay-actions" });
+    if (level === "full" || level === "low") {
+      const helperBtn = el(
+        "a",
+        {
+          className: level === "full" ? "btn btn--sm source__relay-cta" : "btn btn--soft btn--sm source__relay-cta",
+          href: "/guides/tiktok/#pc-helper",
+        },
+        "Get free PC Helper ",
+        el("span", { className: "btn__arrow", textContent: "→" }),
+      );
+      helperBtn.querySelector(".btn__arrow")?.setAttribute("aria-hidden", "true");
+      actions.append(helperBtn);
+    }
     if ((level === "full" || level === "low") && platforms.includes("twitch") && current !== "twitch") {
       const switchBtn = el("button", { type: "button", className: "btn btn--outline btn--sm source__relay-btn", textContent: "Switch to Twitch" });
       switchBtn.addEventListener("click", () => {
@@ -162,7 +175,9 @@ export function mountSource(host, { feeds, pace, channel = "", twitch = "", plat
       });
       actions.append(switchBtn);
     }
-    actions.append(el("a", { className: "source__relay-link", href: "/guides/tiktok/#pc-helper", textContent: level === "ok" ? "Optional PC Helper" : "PC Helper (unlimited)" }));
+    if (level === "ok") {
+      actions.append(el("a", { className: "source__relay-link", href: "/guides/tiktok/#pc-helper", textContent: "Optional PC Helper" }));
+    }
     actions.append(el("a", { className: "source__relay-link", href: "/guides/tiktok/#relay-limits", textContent: level === "full" ? "Why this happens" : "Daily limit" }));
     if (level === "full") {
       actions.append(el("a", { className: "source__relay-link", href: "/status/", textContent: "Server status" }));

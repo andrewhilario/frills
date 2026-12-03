@@ -259,10 +259,11 @@ body[data-editor-mode="advanced"] .ed-adv-link { display: none !important; }
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 0 var(--space-sm);
+  gap: var(--space-xs) var(--space-sm);
   margin-top: var(--space-3xs);
 }
-.source__relay-btn { min-height: 44px; margin-block: var(--space-3xs); white-space: nowrap; }
+.source__relay-cta,
+.source__relay-btn { min-height: 44px; white-space: nowrap; }
 .source__relay-link {
   display: inline-flex;
   align-items: center;
