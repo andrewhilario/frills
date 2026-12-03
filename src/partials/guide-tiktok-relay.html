@@ -17,7 +17,7 @@
       <ul>
         <li><strong>Unlimited daily TikTok LIVE rooms &amp; no queue.</strong> Your PC connects straight to TikTok using your own internet connection instead of sharing one server with hundreds of streamers.</li>
         <li><strong>Live editor preview works again.</strong> You can connect and test your real TikTok LIVE chat directly inside any Frills editor without touching shared relay slots.</li>
-        <li><strong>Zero link changes.</strong> Keep using your exact <code>frills.valwidgets.live/overlay/…</code> links in OBS or TikTok LIVE Studio. They detect the PC Helper automatically when it is running, and fall back to the shared relay when you close it.</li>
+        <li><strong>Zero link changes.</strong> Keep using your exact <code>frills.valwidgets.live/overlay/…</code> links in OBS or TikTok LIVE Studio. They detect the PC Helper automatically when it is running, and fall back to the shared relay whenever you stop it.</li>
         <li><strong>Tiny footprint — built not to hurt your FPS.</strong> Runs as <strong>1 small background process</strong> (about 40–80 MB RAM, under 1% CPU, <strong>0% GPU</strong>) with no bundled browser. For comparison, Electron-based desktop tools often use 300–600 MB RAM across several processes.</li>
         <li><strong>Read-only &amp; private.</strong> No TikTok login, no password, no cookies, and zero chat history written to disk. It listens only on <code>127.0.0.1:8765</code> and refuses every website except <code>frills.valwidgets.live</code>.</li>
         <li><strong>Optional own API key.</strong> Works out of the box with no key; if free community signing is busy at peak hours, the local dashboard at <code>http://127.0.0.1:8765/helper/</code> lets you paste your own free Euler or TikTools key (saved only on your PC, never sent to Frills).</li>
@@ -26,8 +26,8 @@
       <h3 class="subtitle">Windows SmartScreen warning — why it happens &amp; how to stay safe</h3>
       <p class="note note--warm"><strong>Being cautious with downloads is smart.</strong> Because <code>Frills-Helper.exe</code> is a standalone unsigned Windows program, Windows SmartScreen may show <em>“Windows protected your PC”</em> the first time you open it. That warning triggers automatically on <strong>any</strong> independent Windows program that hasn’t paid for an expensive commercial code-signing certificate yet — it means Windows does not recognize the publisher yet, <strong>not</strong> that a virus was found.</p>
       <ul>
-        <li><strong>You never have to run an unsigned <code>.exe</code> if you don’t want to.</strong> The entire helper is open source (<code>AGPL-3.0</code>) so you or anyone you trust can read the code on GitHub first, verify the SHA-256 checksum below, and run it directly with Node.js instead — or stick to the free browser relay or Twitch with zero downloads.</li>
-        <li><strong>Zero admin rights &amp; zero hidden background services.</strong> It never asks for administrator permission, never touches system files, never auto-installs anything, and stops completely the moment you close its window.</li>
+        <li><strong>You never have to run an unsigned <code>.exe</code> if you don’t want to.</strong> The entire helper is open source (<code>AGPL-3.0</code>) so you or anyone you trust can read the source code first, verify the SHA-256 checksum below, and run it directly with Node.js instead — or stick to the free browser relay or Twitch with zero downloads.</li>
+        <li><strong>Zero admin rights &amp; zero startup installs.</strong> It never asks for administrator permission, never touches system files, never adds itself to Windows startup, and stops completely in one click from <strong>Stop PC Helper</strong> on your local dashboard (or when you restart your PC).</li>
       </ul>
 
       <h3 class="subtitle">Download &amp; run it</h3>

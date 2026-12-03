@@ -7,7 +7,7 @@ import http from "node:http";
 import { EventEmitter } from "node:events";
 import { existsSync } from "node:fs";
 import { join } from "node:path";
-import { createHelper, VERSION } from "../helper/server.mjs";
+import { buildWorkerArgs, createHelper, VERSION } from "../helper/server.mjs";
 import { checkHelperUpdate, compareSemver, formatDiagnostics } from "../helper/local-bridge.mjs";
 
 const dist = join(import.meta.dirname, "..", "dist");
@@ -113,7 +113,7 @@ test("it answers a ping, serves the built site with its security headers, and sa
   await start(scripted().factory);
   const ping = await raw("/tiktok/ping");
   assert.equal(ping.status, 200);
-  assert.deepEqual(JSON.parse(ping.body), { ok: true, name: "frills-helper", version: "0.7.7", features: ["chat", "alerts", "info", "roles", "status", "viewers"] });
+  assert.deepEqual(JSON.parse(ping.body), { ok: true, name: "frills-helper", version: "0.7.8", features: ["chat", "alerts", "info", "roles", "status", "viewers"] });
   const editor = await raw("/editor/");
   assert.equal(editor.status, 200);
   assert.match(editor.body, /Connect your chat/);
@@ -755,7 +755,7 @@ test("v0.7.7 polish: compareSemver, zero-PII formatDiagnostics, quiet /local/upd
     lastError: "",
   });
   assert.match(diag, /Frills PC Helper diagnostics/);
-  assert.match(diag, /Version: v0\.7\.7 \(bridge\)/);
+  assert.match(diag, /Version: v0\.7\.8 \(bridge\)/);
   assert.match(diag, /Uptime: 2m 5s/);
   assert.match(diag, /Active rooms: 2 \(live: 1, offline: 1, error: 0\)/);
   assert.match(diag, /Signing keys: Euler set · TikTools none/);
@@ -835,5 +835,67 @@ test("v0.7.7 polish: compareSemver, zero-PII formatDiagnostics, quiet /local/upd
   assert.match(dash, /id="copy-diag-btn"/);
   assert.match(dash, /id="update-banner" hidden/);
   assert.match(dash, /\/local\/update-check/);
+  await helper.close();
+});
+
+test("v0.7.8 background mode: buildWorkerArgs, safe same-origin POST /local/shutdown, and Stop PC Helper dashboard button", async () => {
+  // 1. buildWorkerArgs handles both SEA argv layouts and plain Node
+  assert.deepEqual(
+    buildWorkerArgs({ sea: true, argv: ["C:\\Frills-Helper.exe", "C:\\Frills-Helper.exe", "--port=18778", "--no-wait", "--no-open"] }),
+    ["--port=18778", "--background-worker", "--no-open"],
+  );
+  assert.deepEqual(
+    buildWorkerArgs({ sea: true, argv: ["C:\\Frills-Helper.exe", "--port=18778", "--background"] }),
+    ["--port=18778", "--background-worker", "--no-open"],
+  );
+  assert.deepEqual(
+    buildWorkerArgs({ sea: false, argv: ["node", "helper/server.mjs", "--bridge", "--background", "--port=18778", "--no-wait"] }),
+    ["helper/server.mjs", "--bridge", "--port=18778", "--background-worker", "--no-open"],
+  );
+
+  // 2. POST /local/shutdown enforces method, same-origin, and X-Frills-Local header before calling onShutdown
+  let shutdownCalled = 0;
+  const { factory } = scripted();
+  helper = createHelper({
+    distDir: "",
+    factory,
+    bridgeOrigins: ["https://frills.valwidgets.live"],
+    onShutdown: () => { shutdownCalled += 1; },
+    idleStopMs: 80,
+  });
+  everyHelper.push(helper);
+  port = await helper.listen(0);
+
+  const reqShutdown = (method, headers = {}) => new Promise((resolve, reject) => {
+    const req = http.request({ host: "127.0.0.1", port, path: "/local/shutdown", method, headers }, (res) => {
+      let body = "";
+      res.on("data", (c) => { body += c; });
+      res.on("end", () => resolve({ status: res.statusCode, body }));
+    });
+    req.on("error", reject);
+    req.end();
+  });
+
+  assert.equal((await reqShutdown("GET", { "X-Frills-Local": "1" })).status, 405, "GET is refused");
+  assert.equal((await reqShutdown("POST", { Origin: "https://frills.valwidgets.live", "X-Frills-Local": "1" })).status, 403, "external Frills origin cannot shut down local helper");
+  assert.equal((await reqShutdown("POST", { Origin: "https://evil.example", "X-Frills-Local": "1" })).status, 403, "untrusted origin cannot shut down local helper");
+  assert.equal((await reqShutdown("OPTIONS", { Origin: "https://frills.valwidgets.live" })).status, 403, "OPTIONS preflight is refused");
+  const missingHeader = await reqShutdown("POST", { Origin: `http://127.0.0.1:${port}` });
+  assert.equal(missingHeader.status, 403, "missing X-Frills-Local header is refused against CSRF forms");
+  assert.equal(JSON.parse(missingHeader.body).error, "local_header_required");
+  assert.equal(shutdownCalled, 0, "onShutdown was not called on rejected requests");
+
+  const dash = (await raw("/helper/")).body;
+  assert.match(dash, /id="stop-btn"/);
+  assert.match(dash, /Stop PC Helper/);
+  assert.match(dash, /\/local\/shutdown/);
+  assert.match(dash, /X-Frills-Local/);
+  assert.match(dash, /safely close the command window and this browser tab/);
+
+  const okStop = await reqShutdown("POST", { Origin: `http://127.0.0.1:${port}`, "X-Frills-Local": "1" });
+  assert.equal(okStop.status, 200);
+  assert.deepEqual(JSON.parse(okStop.body), { ok: true, stopping: true });
+  await sleep(250);
+  assert.equal(shutdownCalled, 1, "onShutdown fired cleanly after response finished");
   await helper.close();
 });

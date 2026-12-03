@@ -30,7 +30,7 @@ import { handleProStatus } from "../worker/region.mjs";
 import { handleDevPass, handleTts } from "../worker/tts.mjs";
 import { validTicketSecret, verifyRelayTicket } from "../worker/relay-ticket.mjs";
 
-export const VERSION = "0.7.7";
+export const VERSION = "0.7.8";
 /** What this program can do, so a page can tell an old one ("chat" only) from one that sends alerts. */
 const FEATURES = ["chat", "alerts", "info", "roles", "status", "viewers"];
 const OVERLAY_ID = /^[a-z0-9-]{1,24}$/;
@@ -209,7 +209,7 @@ export async function tikToolsFactory(user, { apiKey, mode = "direct", signServe
  * answers pages on those other addresses (the website), has `slots` spots and a line for them, limits how many streams (and how many
  * different accounts) one visitor address can hold open, and serves no site of its own unless a folder is given.
  */
-export function createHelper({ distDir, factory = realFactory, tikToolsFactory: ttFactory = tikToolsFactory, apiKey = "", apiKeys = null, eulerCap = EULER_DEFAULT_CAP, eulerReserve = 0, eulerRoomCap = EULER_DEFAULT_ROOM_CAP, eulerRoomReserve = 0, eulerEditorRoomCutoff = 0, allowEulerRoomIdFallback = false, tikToolsKey = "", tikToolsMode = "direct", tikToolsUrl = TIKTOOLS_DEFAULT_URL, provider = "auto", bridgeOrigins = DEFAULT_BRIDGE_ORIGINS, siteUrl = DEFAULT_SITE_URL, versionUrl = "", updateCheckFetch = null, configPath = "", log = () => {}, demoPace, relay = null, ...tuning } = {}) {
+export function createHelper({ distDir, factory = realFactory, tikToolsFactory: ttFactory = tikToolsFactory, apiKey = "", apiKeys = null, eulerCap = EULER_DEFAULT_CAP, eulerReserve = 0, eulerRoomCap = EULER_DEFAULT_ROOM_CAP, eulerRoomReserve = 0, eulerEditorRoomCutoff = 0, allowEulerRoomIdFallback = false, tikToolsKey = "", tikToolsMode = "direct", tikToolsUrl = TIKTOOLS_DEFAULT_URL, provider = "auto", bridgeOrigins = DEFAULT_BRIDGE_ORIGINS, siteUrl = DEFAULT_SITE_URL, versionUrl = "", updateCheckFetch = null, configPath = "", onShutdown = null, log = () => {}, demoPace, relay = null, ...tuning } = {}) {
   const singleKey = String(apiKey ?? "").trim().split(",")[0].trim()
     || (Array.isArray(apiKeys) ? apiKeys.map((k) => String(k ?? "").trim()).find(Boolean) ?? "" : "");
   let ttKey = String(tikToolsKey ?? "").trim();
@@ -604,6 +604,15 @@ export function createHelper({ distDir, factory = realFactory, tikToolsFactory: 
       hub.clearBusy();
       if (configPath) writeLocalConfig(configPath, { eulerApiKey: nextEuler, tikToolsApiKey: nextTt });
       return json(res, 200, { ok: true, keys: { eulerConfigured: signing.hasKeys(), tiktoolsConfigured: Boolean(ttKey) } });
+    } else if (!relay && url.pathname === "/local/shutdown") {
+      if (req.method !== "POST") return text(res, 405, "Use POST.", { Allow: "POST" });
+      if (String(req.headers["x-frills-local"] ?? "") !== "1") {
+        return json(res, 403, { ok: false, error: "local_header_required" });
+      }
+      log("stop requested from local dashboard");
+      const canStop = typeof onShutdown === "function";
+      if (canStop) res.on("finish", () => setTimeout(() => onShutdown(), 150));
+      return json(res, 200, { ok: true, stopping: canStop });
     } else if (!relay && req.method === "GET" && url.pathname === "/api/account/me") {
       json(res, 200, { ok: true, signedIn: false });
     } else if (!relay && req.method === "GET" && url.pathname === "/api/cloud-overlays") {
@@ -758,7 +767,7 @@ function ownerState(key) {
 function openInBrowser(url) {
   const [command, args] = process.platform === "win32" ? ["cmd", ["/c", "start", "", url]] : process.platform === "darwin" ? ["open", [url]] : ["xdg-open", [url]];
   try {
-    spawn(command, args, { stdio: "ignore", detached: true }).unref();
+    spawn(command, args, { stdio: "ignore", detached: true, windowsHide: true }).unref();
   } catch { /* the address is printed anyway */ }
 }
 
@@ -871,19 +880,31 @@ async function probeExistingHelper(port) {
     const timer = setTimeout(() => ctrl.abort(), 1500);
     try {
       const r = await fetch(`http://127.0.0.1:${port}/tiktok/ping`, { signal: ctrl.signal });
-      if (!r.ok) return false;
+      if (!r.ok) return null;
       const body = await r.json();
-      return Boolean(body?.ok);
+      if (!body?.ok || body?.name !== "frills-helper") return null;
+      return { ok: true, version: String(body.version ?? "") };
     } finally {
       clearTimeout(timer);
     }
   } catch {
-    return false;
+    return null;
   }
 }
 
-/** Keeps a double-clicked standalone console window readable on error before closing. */
-function waitBeforeExit(code, { pauseMs = 0 } = {}) {
+/** Builds argv for the detached console-less background worker in both Node SEA and plain Node. */
+export function buildWorkerArgs({ sea = false, argv = process.argv } = {}) {
+  const raw = sea ? argv.slice(1) : argv.slice(2);
+  const forwarded = raw.filter((arg, idx) => {
+    if (sea && idx === 0 && !String(arg).startsWith("-")) return false;
+    return !["--background", "--background-worker", "--foreground", "--no-wait", "--no-open"].includes(arg);
+  });
+  const prefix = sea ? [] : [argv[1]].filter(Boolean);
+  return [...prefix, ...forwarded, "--background-worker", "--no-open"];
+}
+
+/** Keeps a double-clicked standalone console window readable before closing. */
+function waitBeforeExit(code, { pauseMs = 0, prompt = "\nPress Enter to close this window…" } = {}) {
   if (pauseMs > 0) {
     setTimeout(() => process.exit(code), pauseMs);
     return;
@@ -892,9 +913,111 @@ function waitBeforeExit(code, { pauseMs = 0 } = {}) {
     process.exit(code);
     return;
   }
-  console.log("\nPress Enter to close this window…");
+  console.log(prompt);
   process.stdin.resume();
   process.stdin.once("data", () => process.exit(code));
+}
+
+/**
+ * Friendly safe-to-close CMD launcher for standalone PC Helper mode:
+ * spawns a detached console-less worker, waits until 127.0.0.1:<port> answers, opens /helper/,
+ * and tells the user they can safely close BOTH the CMD window and the browser tab.
+ */
+async function launchDetachedBridge({ wanted, shouldOpen, noWait, sea }) {
+  const base = `http://127.0.0.1:${wanted}`;
+  const dash = `${base}/helper/`;
+  const finish = (code, prompt) => {
+    if (noWait || !process.stdin.isTTY) process.exit(code);
+    waitBeforeExit(code, { prompt });
+  };
+
+  const existing = await probeExistingHelper(wanted);
+  if (existing) {
+    if (process.stdout.isTTY) {
+      process.stdout.write(`\x1b]0;Frills PC Helper v${existing.version || VERSION} (already running in background — safe to close)\x07`);
+    }
+    console.log(`
+Frills PC Helper${existing.version ? ` v${existing.version}` : ""} is already running in the background on ${base}.
+
+  Local dashboard & Stop button:         ${dash}
+  Open Frills normally in your browser:  ${DEFAULT_SITE_URL}/editor/
+
+You can safely close this command window AND the browser tab — it keeps running.
+To stop Frills PC Helper completely, click "Stop PC Helper" on the dashboard page.
+`);
+    if (shouldOpen) openInBrowser(dash);
+    finish(0, "\nYou can safely close (X) this window or press Enter…");
+    return;
+  }
+
+  console.log(`\nStarting Frills PC Helper v${VERSION} in the background…`);
+  let spawnErr = null;
+  let childExited = false;
+  let childCode = null;
+  let child;
+  try {
+    child = spawn(process.execPath, buildWorkerArgs({ sea }), {
+      detached: true,
+      windowsHide: true,
+      stdio: "ignore",
+      env: { ...process.env, FRILLS_NO_OPEN: "1" },
+    });
+    child.once("error", (err) => { spawnErr = err; });
+    child.once("exit", (code) => { childExited = true; childCode = code; });
+    child.unref();
+  } catch (err) {
+    spawnErr = err;
+  }
+
+  const deadline = Date.now() + 10000;
+  let ready = null;
+  while (!spawnErr && !childExited && Date.now() < deadline) {
+    ready = await probeExistingHelper(wanted);
+    if (ready) break;
+    await new Promise((r) => setTimeout(r, 150));
+  }
+  if (!ready && !spawnErr) ready = await probeExistingHelper(wanted);
+
+  if (ready) {
+    if (process.stdout.isTTY) {
+      process.stdout.write(`\x1b]0;Frills PC Helper v${VERSION} (running in background — safe to close)\x07`);
+    }
+    console.log(`
+Frills PC Helper v${VERSION} is now running in the background on ${base}.
+
+  Local dashboard & Stop button:         ${dash}
+  Open Frills normally in your browser:  ${DEFAULT_SITE_URL}/editor/
+
+Every TikTok editor and OBS / TikTok LIVE Studio overlay link on ${DEFAULT_SITE_URL}
+now connects straight through this PC (unlimited daily LIVE rooms).
+
+SAFE TO CLOSE:
+  • You can safely close this command window (click X or press Enter).
+  • You can also close the browser tab at ${dash}.
+  • Frills PC Helper stays running quietly in the background while you stream.
+
+HOW TO STOP IT LATER:
+  • Open ${dash} (or double-click Frills-Helper.exe again)
+    and click "Stop PC Helper".
+
+Reads public TikTok chat only — no login, no password, no cookies, nothing sent to Frills.
+`);
+    if (shouldOpen) openInBrowser(dash);
+    finish(0, "\nYou can safely close (X) this window or press Enter — the helper keeps running in the background…");
+    return;
+  }
+
+  console.error(`\nCould not start Frills PC Helper on 127.0.0.1:${wanted}.`);
+  if (spawnErr) {
+    console.error(`Error: ${spawnErr.message}`);
+  } else if (childExited) {
+    console.error(`Background process exited early (code ${childCode ?? "unknown"}). Port ${wanted} may already be used by another program.`);
+    console.error(`Close that program, or run on a different port with --port=8766.`);
+  } else {
+    console.error(`Timed out waiting for ${base}. Port ${wanted} may be used by another program or blocked by a firewall.`);
+    console.error(`Try running on a different port with --port=8766.`);
+  }
+  finish(1, "\nPress Enter to close this window…");
 }
 
 export async function startBridge(opts = {}) {
@@ -903,14 +1026,28 @@ export async function startBridge(opts = {}) {
 
 async function main({ bridge: forceBridge = false, sea = false } = {}) {
   const bridge = forceBridge || process.argv.includes("--bridge") || process.env.FRILLS_BRIDGE === "1";
+  const isBackgroundWorker = process.argv.includes("--background-worker");
+  const isForeground = process.argv.includes("--foreground");
+  const shouldOpen = !process.argv.includes("--no-open") && !process.env.FRILLS_NO_OPEN;
+  const noWait = process.argv.includes("--no-wait") || process.env.FRILLS_NO_WAIT === "1";
+  const portArg = process.argv.find((a) => a.startsWith("--port="));
+  const wanted = Number(portArg?.slice(7) ?? process.env.PORT ?? 8765);
+
+  if (bridge && !isBackgroundWorker && !isForeground && (sea || process.argv.includes("--background"))) {
+    return launchDetachedBridge({ wanted, shouldOpen, noWait, sea });
+  }
+
+  if (isBackgroundWorker) {
+    process.stdout?.on?.("error", () => {});
+    process.stderr?.on?.("error", () => {});
+  }
+
   const metaUrl = typeof import.meta?.url === "string" ? import.meta.url : "";
   const distDir = bridge ? "" : (metaUrl ? fileURLToPath(new URL("../dist", metaUrl)) : "");
   if (!bridge && (!distDir || !existsSync(join(distDir, "index.html")))) {
     console.error("The site hasn't been built yet. Run: npm run tiktok   (or run with --bridge for local bridge mode)");
     process.exit(1);
   }
-  const portArg = process.argv.find((a) => a.startsWith("--port="));
-  const wanted = Number(portArg?.slice(7) ?? process.env.PORT ?? 8765);
   const configPath = defaultLocalConfigPath(process.env);
   const saved = readLocalConfig(configPath);
   const euler = parseEulerConfig(process.env);
@@ -918,32 +1055,42 @@ async function main({ bridge: forceBridge = false, sea = false } = {}) {
   const effectiveEulerKey = euler.key || saved.eulerApiKey;
   const effectiveTtKey = tiktools.apiKey || saved.tikToolsApiKey;
   const bridgeOrigins = (process.env.FRILLS_BRIDGE_ORIGINS ?? DEFAULT_BRIDGE_ORIGINS.join(",")).split(",").map((o) => o.trim()).filter(Boolean);
-  const helper = createHelper({ distDir, apiKey: effectiveEulerKey, eulerCap: euler.cap, eulerReserve: euler.reserve, eulerRoomCap: euler.roomCap, eulerRoomReserve: euler.roomReserve, allowEulerRoomIdFallback: euler.allowEulerRoomIdFallback, tikToolsKey: effectiveTtKey, tikToolsMode: tiktools.mode, tikToolsUrl: tiktools.signServerUrl, provider: tiktools.provider, bridgeOrigins, configPath, log: say });
-  const shouldOpen = !process.argv.includes("--no-open") && !process.env.FRILLS_NO_OPEN;
+  let helper = null;
+  let stopping = false;
+  const stop = async () => {
+    if (stopping) return;
+    stopping = true;
+    if (!isBackgroundWorker) console.log("\nStopping Frills PC Helper…");
+    if (helper) await helper.close();
+    process.exit(0);
+  };
+  helper = createHelper({ distDir, apiKey: effectiveEulerKey, eulerCap: euler.cap, eulerReserve: euler.reserve, eulerRoomCap: euler.roomCap, eulerRoomReserve: euler.roomReserve, allowEulerRoomIdFallback: euler.allowEulerRoomIdFallback, tikToolsKey: effectiveTtKey, tikToolsMode: tiktools.mode, tikToolsUrl: tiktools.signServerUrl, provider: tiktools.provider, bridgeOrigins, configPath, onShutdown: stop, log: isBackgroundWorker ? () => {} : say });
   let port;
   try {
     port = await helper.listen(wanted);
   } catch (error) {
+    if (isBackgroundWorker) process.exit(1);
     if (error.code === "EADDRINUSE") {
       if (bridge && await probeExistingHelper(wanted)) {
         const dash = `http://127.0.0.1:${wanted}/helper/`;
         console.log(`\nFrills PC Helper is already running on 127.0.0.1:${wanted}.`);
         console.log(`Opened your local dashboard: ${dash}\n`);
         if (shouldOpen) openInBrowser(dash);
-        return sea ? waitBeforeExit(0, { pauseMs: 2500 }) : process.exit(0);
+        return sea && !noWait ? waitBeforeExit(0, { pauseMs: 2500 }) : process.exit(0);
       }
       console.error(`Port ${wanted} is already in use by another program.\nClose that program, or run on a different port with --port=8766.`);
     } else {
       console.error(`Couldn't start: ${error.message}`);
     }
-    return sea ? waitBeforeExit(1) : process.exit(1);
-  }
-  if (bridge && process.stdout.isTTY) {
-    process.stdout.write("\x1b]0;Frills PC Helper (running — keep open while streaming)\x07");
+    return sea && !noWait ? waitBeforeExit(1) : process.exit(1);
   }
   import("tiktok-live-connector").catch(() => {}); // warm up connector so first LIVE connects immediately
-  const base = `http://127.0.0.1:${port}`;
-  console.log(bridge ? `
+  if (!isBackgroundWorker) {
+    if (bridge && process.stdout.isTTY) {
+      process.stdout.write("\x1b]0;Frills PC Helper (foreground mode — press Ctrl+C to stop)\x07");
+    }
+    const base = `http://127.0.0.1:${port}`;
+    console.log(bridge ? `
 Frills PC Helper ${VERSION} is running on ${base}.
 
   Local dashboard & optional key setup:  ${base}/helper/
@@ -953,7 +1100,7 @@ Every TikTok editor and OBS / TikTok LIVE Studio overlay link on ${DEFAULT_SITE_
 now connects straight through this PC (unlimited daily LIVE rooms).
 
 You can minimize this window while you stream.
-Close this window (or press Ctrl+C) to stop the helper completely.
+Close this window (or press Ctrl+C, or click "Stop PC Helper" on the dashboard) to stop it.
 Reads public TikTok chat only — no login, no password, no cookies, nothing sent to Frills.
 ` : `
 Frills helper ${VERSION} is running.
@@ -966,15 +1113,8 @@ Leave this window open while you stream. Press Ctrl+C to stop.
 It reads public TikTok chat only, with no TikTok login. TikTok and its signing service (Euler Stream)
 can see your internet address and which account you watch, like any viewer. Nothing goes to Frills.
 `);
-  if (shouldOpen) openInBrowser(bridge ? `${base}/helper/` : `${base}/editor/`);
-  let stopping = false;
-  const stop = async () => {
-    if (stopping) return;
-    stopping = true;
-    console.log("\nStopping Frills PC Helper…");
-    await helper.close();
-    process.exit(0);
-  };
+    if (shouldOpen) openInBrowser(bridge ? `${base}/helper/` : `${base}/editor/`);
+  }
   process.on("SIGINT", stop);
   process.on("SIGTERM", stop);
   return helper;

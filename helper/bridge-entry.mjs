@@ -3,12 +3,18 @@
 
 import { startBridge } from "./server.mjs";
 
+const quiet = process.argv.includes("--background-worker");
+if (quiet) {
+  process.stdout?.on?.("error", () => {});
+  process.stderr?.on?.("error", () => {});
+}
+
 process.on("uncaughtException", (err) => {
-  console.error("\nFrills PC Helper encountered an unexpected error:", err?.message || err);
+  if (!quiet) console.error("\nFrills PC Helper encountered an unexpected error:", err?.message || err);
 });
 
 process.on("unhandledRejection", (reason) => {
-  console.error("\nFrills PC Helper unhandled error:", reason?.message || reason);
+  if (!quiet) console.error("\nFrills PC Helper unhandled error:", reason?.message || reason);
 });
 
 startBridge({ sea: true });

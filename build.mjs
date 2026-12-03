@@ -191,14 +191,14 @@ const helperBridgeGet = site.helperUrl
         </li>
         <li>
           <div>
-            <h4 class="subtitle">Keep the small helper window open</h4>
-            <p>A local status page opens at <code>http://127.0.0.1:8765/helper/</code> showing live RAM usage and connected rooms. You can minimize the window while you stream, and close it when you finish to stop it completely.</p>
+            <h4 class="subtitle">Safely close the command window and browser tab</h4>
+            <p>A local status page opens at <code>http://127.0.0.1:8765/helper/</code> showing live RAM usage and connected rooms. You can safely close both the command window and that browser tab — the helper stays running quietly in the background while you stream. To stop it completely later, open <code>http://127.0.0.1:8765/helper/</code> (or double-click <code>Frills-Helper.exe</code> again) and click <strong>Stop PC Helper</strong>.</p>
           </div>
         </li>
         <li>
           <div>
             <h4 class="subtitle">Use Frills normally — zero link changes</h4>
-            <p>Open any Frills editor or launch OBS / TikTok LIVE Studio. Your existing overlay links detect the PC Helper automatically and switch back to the shared free relay whenever you close it.</p>
+            <p>Open any Frills editor or launch OBS / TikTok LIVE Studio. Your existing overlay links detect the PC Helper automatically and switch back to the shared free relay whenever you stop it.</p>
           </div>
         </li>
       </ol>

@@ -28,7 +28,7 @@ const xmlEsc = (s) =>
     .replace(/"/g, "&quot;")
     .replace(/'/g, "&apos;");
 
-/** Converts semver `"0.7.7"` into a 4-part Microsoft Store MSIX version `"0.7.7.0"`. */
+/** Converts semver `"0.7.8"` into a 4-part Microsoft Store MSIX version `"0.7.8.0"`. */
 export function toMsixVersion(version = VERSION) {
   const parts = String(version ?? "0.1.0")
     .trim()
