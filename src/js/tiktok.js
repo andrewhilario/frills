@@ -243,7 +243,19 @@ export function connectTikTok({ user, base = "", ticket = "", refreshTicket = nu
       try { data = JSON.parse(e.data); } catch { return; } // a damaged event is skipped, never fatal
       fn(data);
     });
-    listen("status", (s) => say(String(s.state ?? ""), typeof s.detail === "string" ? s.detail : "", s.fatal === true, { position: Number(s.position) || 0, total: Number(s.total) || 0 }));
+    listen("status", (s) => {
+      const fatal = s.fatal === true;
+      say(String(s.state ?? ""), typeof s.detail === "string" ? s.detail : "", fatal, { position: Number(s.position) || 0, total: Number(s.total) || 0 });
+      if (s.done === true || (fatal && s.state === "offline")) {
+        // Relay stopped waiting after a long offline window: close cleanly so EventSource does not reopen the stale room 3s later.
+        stopped = true;
+        clearTimeout(again);
+        clearInterval(watcher);
+        globalThis.removeEventListener?.("online", online);
+        try { source?.close(); } catch { /* already closed */ }
+        source = null;
+      }
+    });
     listen("chat", (raw) => { const m = acceptMessage(raw); if (m && onMessage) onMessage(m); });
     listen("alert", (raw) => { const a = acceptAlert(raw); if (a && onAlert) onAlert(a); });
     // What the account itself says (LIVE or not, followers, viewers), passed on as it came: the pages that use it check it with acceptInfo (info.js).

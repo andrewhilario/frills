@@ -238,12 +238,35 @@ export class Room {
     }
   }
 
-  setStatus(state, detail = "", fatal = false) {
+  setStatus(state, detail = "", fatal = false, extra = null) {
     const now = this.status;
-    if (state === now.state && detail === now.detail && fatal === now.fatal) return; // nothing new to tell anyone
-    this.status = { state, detail, fatal };
+    const done = Boolean(extra?.done);
+    if (state === now.state && detail === now.detail && fatal === now.fatal && Boolean(now.done) === done) return; // nothing new to tell anyone
+    this.status = { state, detail, fatal, ...(done ? { done: true } : {}) };
     this.hub.log(`@${this.user}: ${state}${detail ? " (" + detail + ")" : ""}`);
     this.broadcast("status", this.status);
+  }
+
+  /** Effective offline give-up window (ms): shorter when only web-editor preview tabs are open (0 = never give up). */
+  offlineGiveUpLimitMs() {
+    const base = Math.max(0, Number(this.hub.opts.offlineGiveUpMs) || 0);
+    const ed = Math.max(0, Number(this.hub.opts.editorOfflineGiveUpMs) || 0);
+    if (ed > 0 && this.isEditorOnly()) return base > 0 ? Math.min(base, ed) : ed;
+    return base;
+  }
+
+  /** Stops waiting on an offline account after its give-up window; on shared relays, closes its SSE clients and removes it from the roster. */
+  giveUpOffline() {
+    const detail = "Still not live after a long wait, so Frills stopped looking. Reload this link or press Connect again when you go LIVE.";
+    if (this.hub.opts.dropOnGiveUp) {
+      this.setStatus("offline", detail, true, { done: true });
+      for (const client of [...this.clients]) {
+        try { client.close?.(); } catch { /* ignore */ }
+      }
+      this.hub.drop(this);
+    } else {
+      this.setStatus("offline", detail);
+    }
   }
 
   /** True the first time an id is seen. Messages without an id can't be told apart, so they always pass. */
@@ -637,6 +660,7 @@ export class Room {
     }
     this.lastError = "";
     this.nextTryAt = 0;
+    this.offlineSince = 0;
     const tookMs = Math.max(0, Date.now() - began);
     this.connectMs = tookMs;
     const resolvedRoomId = String(conn.roomId ?? conn.state?.roomId ?? "").trim();
@@ -713,36 +737,43 @@ export class Room {
       if (c.chat || c.gift || c.follow || c.share) this.hub.log(`@${this.user}: ${c.chat} chat, ${c.gift} gifts, ${c.follow} follows and ${c.share} shares in the last minute`);
       this.counts = { chat: 0, gift: 0, follow: 0, share: 0 };
     }, 60000);
-    const { offlineWaitMs, offlineGiveUpMs, offlineSlowSteps, backoffMs } = this.hub.opts;
+    const { offlineWaitMs, offlineSlowSteps, backoffMs } = this.hub.opts;
     let attempt = 0;
-    this.offlineSince = 0; // when this wait for a LIVE began; tracked on the Room so smart eviction can yield stale offline rooms
+    this.offlineSince = 0; // when this wait for a LIVE began; only cleared on a real connect so transient 403/rate-limit glitches cannot reset the give-up clock
     let quiet = false; // while waiting for a LIVE to start, keep saying so instead of flickering to "connecting" at every look
     while (!this.stopped) {
       if (!quiet) this.setStatus(attempt === 0 ? "connecting" : "reconnecting");
       const how = await this.once();
       if (this.stopped || how.kind === "stopped") break;
-      if (how.wasConnected) attempt = 0;
-      if (how.kind !== "offline") this.offlineSince = 0;
+      if (how.wasConnected) {
+        attempt = 0;
+        if (how.kind === "offline") this.offlineSince = this.liveEndedAt || Date.now();
+      }
       quiet = how.kind === "offline" || how.kind === "limited" || how.kind === "room_limited";
+      const giveUpMs = this.offlineGiveUpLimitMs();
       if (how.kind === "fatal") {
         this.lastError = how.reason || how.detail || "Fatal error";
         this.setStatus("error", how.detail, true);
         break;
       } else if (how.kind === "offline") {
         this.lastError = "";
-        this.offlineSince ||= Date.now();
+        this.offlineSince ||= this.liveEndedAt || Date.now();
         const waited = Date.now() - this.offlineSince;
-        if (offlineGiveUpMs > 0 && waited >= offlineGiveUpMs) {
-          // Stop looking. A page that connects again (or the person pressing Connect) starts the wait afresh.
-          this.setStatus("offline", "Still not live after a long wait, so Frills stopped looking. Press Disconnect, then Connect again when you go LIVE.");
+        if (giveUpMs > 0 && waited >= giveUpMs) {
+          this.giveUpOffline();
           break;
         }
         // The longer an account stays offline, the less often it is looked at: a page that stays open all night costs a few requests, not hundreds,
         // and it still finds the next LIVE by itself, which a relay that gave up could not do (an overlay in OBS has no button to press).
         let every = offlineWaitMs;
         for (const [after, wait] of offlineSlowSteps) if (waited >= after) every = wait;
+        const sleepMs = giveUpMs > 0 ? Math.min(every, Math.max(10, giveUpMs - waited)) : every;
         this.setStatus("offline", every > offlineWaitMs ? `Not live yet. Looking again every ${lengthOf(every)}. Opening this link again looks right away.` : how.detail ?? "");
-        await this.sleep(every);
+        await this.sleep(sleepMs);
+      } else if (this.offlineSince > 0 && giveUpMs > 0 && Date.now() - this.offlineSince >= giveUpMs) {
+        // Already known offline past the give-up window — do not let transient 403s or rate limits keep the stale room alive forever.
+        this.giveUpOffline();
+        break;
       } else if (how.kind === "tiktok_busy") {
         this.lastError = how.reason || how.detail || "TikTok API cooldown";
         this.setStatus("limited", how.detail ?? "");
@@ -851,7 +882,7 @@ function summarizeOverlays(clients) {
 
 export class Hub {
   constructor(opts = {}) {
-    this.opts = { factory: null, apiKey: "", maxRooms: 3, queue: false, queueGraceMs: 20000, idleStopMs: 30000, offlineIdleStopMs: null, offlineWaitMs: 20000, limitedWaitMs: 60000, limitedMaxMs: 600000, connectAtOnce: 5, offlineGiveUpMs: 0, offlineSlowSteps: [], wakeGapMs: 30000, backoffMs: [3000, 6000, 12000, 30000, 60000], silentMs: 300000, silentMaxMs: 1800000, roomIdCacheMs: 600000, directGapMs: 0, directBurst: 3, tiktokWaitMs: 30000, tiktokMaxMs: 180000, smartEvict: false, offlineEvictAfterMs: 120000, signPerMinute: 0, signBurst: 5, priorityUsers: [], ...opts };
+    this.opts = { factory: null, apiKey: "", maxRooms: 3, queue: false, queueGraceMs: 20000, idleStopMs: 30000, offlineIdleStopMs: null, offlineWaitMs: 20000, limitedWaitMs: 60000, limitedMaxMs: 600000, connectAtOnce: 5, offlineGiveUpMs: 0, editorOfflineGiveUpMs: 0, dropOnGiveUp: false, offlineSlowSteps: [], wakeGapMs: 30000, backoffMs: [3000, 6000, 12000, 30000, 60000], silentMs: 300000, silentMaxMs: 1800000, roomIdCacheMs: 600000, directGapMs: 0, directBurst: 3, tiktokWaitMs: 30000, tiktokMaxMs: 180000, smartEvict: false, offlineEvictAfterMs: 120000, signPerMinute: 0, signBurst: 5, priorityUsers: [], ...opts };
     this.log = opts.log ?? (() => {});
     this.rooms = new Map();
     this.waiting = new Map(); // accounts in line for a spot, oldest first

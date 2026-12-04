@@ -435,12 +435,14 @@ test("the relay writes how long each connection to TikTok took", async () => {
   await helper.close();
 });
 
-test("the shared relay enforces leak-shield and scale defaults: slower offline backoff, 2h offline cap, smart eviction, and 5m silence threshold", () => {
+test("the shared relay enforces leak-shield and scale defaults: slower offline backoff, 2h offline cap, 30m editor-only cap, auto-drop on give-up, smart eviction, and 5m silence threshold", () => {
   const relay = createHelper({ relay: { origins: ["https://site.test"], slots: 3, maxPerIp: 5, trustProxy: false }, factory: async () => ({}) });
-  const { offlineWaitMs, offlineGiveUpMs, offlineSlowSteps, idleStopMs, offlineIdleStopMs, silentMs, wakeGapMs, smartEvict, offlineEvictAfterMs, signBurst } = relay.hub.opts;
+  const { offlineWaitMs, offlineGiveUpMs, editorOfflineGiveUpMs, dropOnGiveUp, offlineSlowSteps, idleStopMs, offlineIdleStopMs, silentMs, wakeGapMs, smartEvict, offlineEvictAfterMs, signBurst } = relay.hub.opts;
   assert.equal(offlineWaitMs, 45000, "every 45 seconds at first to save quota while still catching Go LIVE quickly");
   assert.deepEqual(offlineSlowSteps, [[600000, 120000], [1800000, 300000], [3600000, 600000]], "2m after 10m, 5m after 30m, 10m after 1h");
   assert.equal(offlineGiveUpMs, 7200000, "stops polling after 2 hours continuously offline until reopened");
+  assert.equal(editorOfflineGiveUpMs, 1800000, "drops abandoned editor-only tabs after 30 minutes offline");
+  assert.equal(dropOnGiveUp, true, "shared relay removes timed-out offline rooms from the roster and frees the slot");
   assert.equal(idleStopMs, 300000, "keeps live rooms warm 5 minutes on refresh");
   assert.equal(offlineIdleStopMs, 45000, "drops abandoned offline rooms after 45 seconds");
   assert.equal(silentMs, 300000, "waits 5 minutes of complete silence before reconnecting");
@@ -897,5 +899,70 @@ test("v0.7.8 background mode: buildWorkerArgs, safe same-origin POST /local/shut
   assert.deepEqual(JSON.parse(okStop.body), { ok: true, stopping: true });
   await sleep(250);
   assert.equal(shutdownCalled, 1, "onShutdown fired cleanly after response finished");
+  await helper.close();
+});
+
+test("shared relay removes ended accounts after offlineGiveUpMs even across transient 403/network blips, and drops editor-only tabs faster", async () => {
+  class UserOfflineError extends Error {}
+  let tries = 0;
+  const factory = async () => {
+    const c = new EventEmitter();
+    c.disconnect = () => {};
+    c.connect = async () => {
+      tries += 1;
+      // Interleave transient non-offline errors between offline checks — these must NEVER reset offlineSince!
+      if (tries % 2 === 0) throw new Error("transient network glitch");
+      throw new UserOfflineError("not live");
+    };
+    return c;
+  };
+  helper = createHelper({
+    relay: { origins: ["https://site.test"], slots: 3, maxPerIp: 10, trustProxy: false },
+    factory,
+    offlineWaitMs: 25,
+    backoffMs: [25],
+    offlineGiveUpMs: 600,
+    editorOfflineGiveUpMs: 120,
+    dropOnGiveUp: true,
+    idleStopMs: 5000,
+    offlineIdleStopMs: 5000,
+    beatMs: 5000,
+  });
+  everyHelper.push(helper);
+  port = await helper.listen(0);
+
+  // 1. Editor-only tab (e.g. alerts-editor) hits shorter editorOfflineGiveUpMs, receives fatal+done status, closes SSE, and disappears from hub.rooms/roster
+  const edClosed = new Promise((resolve) => {
+    const req = http.get({ host: "127.0.0.1", port, path: "/tiktok/stream?user=musstofa_&overlay=alerts-editor", headers: { Origin: "https://site.test" } }, (res) => {
+      let buf = "";
+      res.on("data", (c) => { buf += c.toString("utf8"); });
+      res.on("end", () => resolve({ status: res.statusCode, body: buf }));
+    });
+    req.on("error", () => resolve({ status: 0, body: "" }));
+  });
+  const edRes = await edClosed;
+  assert.equal(edRes.status, 200);
+  assert.match(edRes.body, /"state":"offline"/);
+  assert.match(edRes.body, /"fatal":true/);
+  assert.match(edRes.body, /"done":true/);
+  assert.equal(helper.hub.rooms.has("musstofa_"), false, "ended editor-only account is removed from hub.rooms");
+  assert.equal(helper.hub.roster().accounts.some((a) => a.user === "musstofa_"), false, "removed from Owner Live Roster too");
+
+  // 2. Real OBS overlay (overlay=alerts) still drops cleanly at offlineGiveUpMs even when transient errors occur mid-wait
+  tries = 0;
+  const ovClosed = new Promise((resolve) => {
+    const req = http.get({ host: "127.0.0.1", port, path: "/tiktok/stream?user=uncleone&overlay=alerts", headers: { Origin: "https://site.test" } }, (res) => {
+      let buf = "";
+      res.on("data", (c) => { buf += c.toString("utf8"); });
+      res.on("end", () => resolve({ status: res.statusCode, body: buf }));
+    });
+    req.on("error", () => resolve({ status: 0, body: "" }));
+  });
+  // Wait 200ms (> editorOfflineGiveUpMs 120ms, < offlineGiveUpMs 600ms): OBS overlay must still be waiting
+  await sleep(200);
+  assert.equal(helper.hub.rooms.has("uncleone"), true, "real OBS overlay waits longer than editor-only timeout");
+  const ovRes = await ovClosed;
+  assert.match(ovRes.body, /"fatal":true/);
+  assert.equal(helper.hub.rooms.has("uncleone"), false, "real OBS overlay is removed once offlineGiveUpMs expires despite transient blips");
   await helper.close();
 });

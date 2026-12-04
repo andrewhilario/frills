@@ -686,3 +686,27 @@ test("overlayFromPath tags live overlays and editors cleanly and connectTikTok s
   assert.equal(parsed.searchParams.get("overlay"), "jar");
   assert.equal(parsed.searchParams.get("events"), "gift");
 });
+
+test("connectTikTok closes EventSource and stops reconnecting when the relay stops looking (offline fatal/done)", () => {
+  const opened = [];
+  const statuses = [];
+  connectTikTok({
+    user: "pond.pal",
+    base: "https://relay.example",
+    eventSourceFactory: () => {
+      const s = fakeEventSource();
+      opened.push(s);
+      return s;
+    },
+    onStatus: (s) => statuses.push(s),
+  });
+  assert.equal(opened.length, 1);
+  opened[0].send("status", { state: "offline", detail: "Still not live after a long wait.", fatal: true, done: true });
+  assert.equal(opened[0].closed, true, "EventSource is closed immediately when relay gives up");
+  assert.equal(statuses.at(-1).state, "offline");
+  assert.equal(statuses.at(-1).fatal, true);
+  // Subsequent onerror after server closes the stream must NOT reopen a new EventSource
+  opened[0].readyState = 2;
+  opened[0].onerror?.();
+  assert.equal(opened.length, 1, "no reconnect attempt after offline give-up");
+});

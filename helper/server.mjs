@@ -256,6 +256,8 @@ export function createHelper({ distDir, factory = realFactory, tikToolsFactory: 
         offlineIdleStopMs: 45000,
         offlineWaitMs: 45000,
         offlineGiveUpMs: 7200000,
+        editorOfflineGiveUpMs: 1800000,
+        dropOnGiveUp: true,
         offlineSlowSteps: [[600000, 120000], [1800000, 300000], [3600000, 600000]],
         wakeGapMs: 60000,
         silentMs: 300000,
@@ -696,7 +698,13 @@ export function createHelper({ distDir, factory = realFactory, tikToolsFactory: 
     res.write("retry: 3000\n\n");
     const events = new Set((url.searchParams.get("events") ?? "").split(",").filter((kind) => ALERT_KINDS.includes(kind)));
     const overlay = cleanOverlayTag(url.searchParams.get("overlay"));
-    const client = { events, overlay, send: (event, data) => res.write(`event: ${event}\ndata: ${JSON.stringify(data)}\n\n`) };
+    let closeStream = () => {};
+    const client = {
+      events,
+      overlay,
+      send: (event, data) => res.write(`event: ${event}\ndata: ${JSON.stringify(data)}\n\n`),
+      close: () => closeStream(),
+    };
     const room = hub.subscribe(user, client);
     if (!room) {
       res.end(); // too many accounts at once: the page has been told why
@@ -718,6 +726,7 @@ export function createHelper({ distDir, factory = realFactory, tikToolsFactory: 
       if (relay) log(`@${user}: a page left (${label}), ${room.activeClientCount()} open`);
     };
     const record = { user, page, end() { release(); res.end(); } };
+    closeStream = () => record.end();
     if (held) {
       if (!open.has(who)) open.set(who, held);
       held.add(record);
