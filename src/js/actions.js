@@ -37,12 +37,12 @@ export const COMMAND_ROLES = [
 ];
 
 export const ACTION_TYPES = [
-  ["obs.clip", "OBS · Save clip (Replay Buffer)"],
-  ["obs.replay", "OBS · Instant replay cam"],
-  ["obs.scene", "OBS · Switch scene"],
-  ["obs.source", "OBS · Show / hide source"],
+  ["obs.clip", "OBS / Streamlabs · Save clip (Replay Buffer)"],
+  ["obs.replay", "OBS / Streamlabs · Instant replay cam"],
+  ["obs.scene", "OBS / Streamlabs · Switch scene"],
+  ["obs.source", "OBS / Streamlabs · Show / hide source"],
   ["obs.filter", "OBS · Toggle filter"],
-  ["obs.mute", "OBS · Mute / unmute audio"],
+  ["obs.mute", "OBS / Streamlabs · Mute / unmute audio"],
   ["obs.media", "OBS · Play media source"],
   ["obs.text", "OBS · Update text source"],
   ["obs.hotkey", "OBS · Trigger hotkey"],
@@ -515,6 +515,7 @@ export const ACTIONS = defineWidget({
     obsPort: 4455,
     obsAutoStart: true,
     replaySource: "Frills Replay Cam",
+    replayFrame: "full",
     vtsPort: 8001,
     showToasts: true,
     toastSeconds: 4,
@@ -525,6 +526,7 @@ export const ACTIONS = defineWidget({
     { section: "actions", ...number("obsPort", "OBS / Streamlabs port", 1, 65535), hidden: true },
     { section: "actions", ...toggle("obsAutoStart", "Auto-start Replay Buffer when connected"), hidden: true },
     { section: "actions", ...text("replaySource", "Default OBS Replay Cam source name", 60), hidden: true },
+    { section: "actions", ...selectOf("replayFrame", "Replay outline", [["full", "Full-screen frame"], ["pip", "Corner PiP frame"], ["none", "Badge only"]], "Draws a live broadcast border around the replay while it plays.") },
     { section: "actions", ...number("vtsPort", "VTube Studio API port", 1, 65535), hidden: true },
     { section: "actions", ...toggle("showToasts", "Show on-screen toast when an action fires") },
     { section: "actions", ...range("toastSeconds", "Toast duration", 2, 10, 1, " s") },
@@ -612,6 +614,8 @@ export function matchTrigger(rule, payload, { channel = "", likesMap = null } = 
  */
 export function createObsStepExecutor(obs, {
   defaultReplaySource = () => "Frills Replay Cam",
+  replayLayout = () => "pip",
+  replaySaveDelayMs = 1500,
   previewFallback = false,
   onReplayStart = () => {},
   onReplayEnd = () => {},
@@ -620,6 +624,8 @@ export function createObsStepExecutor(obs, {
   cancelSchedule = (id) => clearTimeout(id),
 } = {}) {
   const timers = new Set();
+  const sleepResolvers = new Set();
+  let runGen = 0;
   const trackTimer = (fn, ms) => {
     const id = schedule(() => {
       timers.delete(id);
@@ -628,7 +634,14 @@ export function createObsStepExecutor(obs, {
     timers.add(id);
     return id;
   };
-  const sleepCancelable = (ms) => new Promise((resolve) => { trackTimer(resolve, ms); });
+  const sleepCancelable = (ms) => new Promise((resolve) => {
+    const done = () => {
+      sleepResolvers.delete(done);
+      resolve();
+    };
+    sleepResolvers.add(done);
+    trackTimer(done, Math.max(0, Number(ms) || 0));
+  });
 
   async function resolveSceneItem(sceneName, sourceName) {
     let scene = sceneName;
@@ -649,6 +662,7 @@ export function createObsStepExecutor(obs, {
 
   return {
     async run(step, ctx) {
+      const myGen = runGen;
       const appLabel = obs?.kind === "slobs" ? "Streamlabs Desktop" : "OBS";
       if (!obs?.connected) {
         if (previewFallback) {
@@ -658,10 +672,11 @@ export function createObsStepExecutor(obs, {
             return { ok: true, simulated: true, detail: `Simulated clip (connect ${appLabel} to save real clips)` };
           }
           if (step.type === "obs.replay") {
-            onReplayStart({ badge: step.badge || "REPLAY", who: ctx.who, label: ctx.label });
-            await sleepCancelable(Math.min(4000, (step.maxSec || 20) * 1000));
-            onReplayEnd();
-            return { ok: true, simulated: true, detail: "Simulated replay cam (connect OBS to play real clips)" };
+            const previewMs = Math.min(4000, (step.maxSec || 20) * 1000);
+            onReplayStart({ badge: step.badge || "REPLAY", who: ctx.who, label: ctx.label, durationSec: previewMs / 1000 });
+            await sleepCancelable(previewMs);
+            if (myGen === runGen) onReplayEnd();
+            return { ok: true, simulated: true, detail: `Simulated replay cam (connect ${appLabel} to play real clips)` };
           }
           onToast({ title: ctx.ruleName || "Action (preview)", text: `${step.type.replace("obs.", `${appLabel} `)} · ${ctx.who}`, fx: "sparkles" });
           return { ok: true, simulated: true, detail: `Simulated ${step.type} (connect ${appLabel} to run live)` };
@@ -678,6 +693,43 @@ export function createObsStepExecutor(obs, {
       }
 
       if (step.type === "obs.replay") {
+        const maxSec = clampInt(step.maxSec, 5, 60, 20);
+        if (obs?.kind === "slobs") {
+          if (step.saveFirst !== false) {
+            await obs.call("SaveReplayBuffer");
+            if (replaySaveDelayMs > 0) {
+              await sleepCancelable(replaySaveDelayMs);
+              if (myGen !== runGen) return { ok: false, detail: "Replay cancelled" };
+            }
+          }
+          const configuredDefault = cleanStr(defaultReplaySource(), 60);
+          const requested = cleanStr(step.source, 60);
+          const candidates = [];
+          if (requested && requested !== "Frills Replay Cam") candidates.push(requested);
+          if (configuredDefault && configuredDefault !== "Frills Replay Cam" && !candidates.includes(configuredDefault)) candidates.push(configuredDefault);
+          if (!candidates.includes("Instant Replay")) candidates.push("Instant Replay");
+          if (requested && !candidates.includes(requested)) candidates.push(requested);
+
+          let resolved = null;
+          let resolvedName = candidates[0] || "Instant Replay";
+          for (const name of candidates) {
+            try {
+              resolved = await resolveSceneItem("", name);
+              resolvedName = name;
+              break;
+            } catch { /* try next candidate */ }
+          }
+          if (!resolved) {
+            throw new Error(`Source “${candidates[0] || "Instant Replay"}” was not found. In Streamlabs Desktop, add Sources → + → Instant Replay (hidden) to this scene.`);
+          }
+          await obs.call("SetSceneItemEnabled", { sceneName: resolved.sceneName, sceneItemId: resolved.sceneItemId, sceneItemEnabled: true });
+          onReplayStart({ badge: step.badge || "REPLAY", who: ctx.who, label: ctx.label, durationSec: maxSec });
+          await sleepCancelable(maxSec * 1000);
+          await obs.call("SetSceneItemEnabled", { sceneName: resolved.sceneName, sceneItemId: resolved.sceneItemId, sceneItemEnabled: false }).catch(() => {});
+          if (myGen === runGen) onReplayEnd();
+          return { ok: true, detail: `Played replay in ${resolvedName} (Streamlabs)` };
+        }
+
         let savedPath = "";
         if (step.saveFirst !== false) {
           const waitSaved = obs.waitForEvent("ReplayBufferSaved", () => true, 8000);
@@ -692,7 +744,20 @@ export function createObsStepExecutor(obs, {
         if (!savedPath) throw new Error("OBS returned no saved replay path. Is Replay Buffer running?");
 
         const sourceName = step.source || defaultReplaySource() || "Frills Replay Cam";
-        const { sceneName, sceneItemId } = await resolveSceneItem("", sourceName);
+        let sceneName = "";
+        let sceneItemId = null;
+        try {
+          ({ sceneName, sceneItemId } = await resolveSceneItem("", sourceName));
+        } catch (err) {
+          if (typeof obs.ensureReplayCam === "function") {
+            const ensured = await obs.ensureReplayCam({ sourceName, layout: replayLayout() === "full" ? "full" : "pip" });
+            sceneName = ensured.sceneName;
+            sceneItemId = ensured.sceneItemId;
+          } else {
+            throw err;
+          }
+        }
+        if (myGen !== runGen) return { ok: false, detail: "Replay cancelled" };
         await obs.call("SetInputSettings", {
           inputName: sourceName,
           inputSettings: {
@@ -704,12 +769,12 @@ export function createObsStepExecutor(obs, {
           },
           overlay: true,
         });
-        const waitEnded = obs.waitForEvent("MediaInputPlaybackEnded", (d) => d?.inputName === sourceName, (step.maxSec || 20) * 1000).catch(() => null);
+        const waitEnded = obs.waitForEvent("MediaInputPlaybackEnded", (d) => d?.inputName === sourceName, maxSec * 1000).catch(() => null);
         await obs.call("SetSceneItemEnabled", { sceneName, sceneItemId, sceneItemEnabled: true });
-        onReplayStart({ badge: step.badge || "REPLAY", who: ctx.who, label: ctx.label });
+        onReplayStart({ badge: step.badge || "REPLAY", who: ctx.who, label: ctx.label, durationSec: maxSec });
         await waitEnded;
         await obs.call("SetSceneItemEnabled", { sceneName, sceneItemId, sceneItemEnabled: false }).catch(() => {});
-        onReplayEnd();
+        if (myGen === runGen) onReplayEnd();
         return { ok: true, detail: `Played replay in ${sourceName}` };
       }
 
@@ -804,8 +869,11 @@ export function createObsStepExecutor(obs, {
       return { ok: false, detail: `Unknown OBS step ${step.type}` };
     },
     clear() {
+      runGen += 1;
       for (const id of timers) cancelSchedule(id);
       timers.clear();
+      for (const resolve of [...sleepResolvers]) resolve();
+      sleepResolvers.clear();
       onReplayEnd();
     },
   };

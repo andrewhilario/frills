@@ -22,7 +22,7 @@ export const SIMPLE_KEYS = Object.freeze({
   timer: ["layout", "startMinutes", "giftRules", "perDiamonds"],
   songs: ["show", "layout", "command"],
   tts: ["pet", "decoColor", "decoTint", "decoTint2", "engine", "voice", "trigger", "command"],
-  actions: [],
+  actions: ["replayFrame"],
 });
 
 export function readEditorMode() {

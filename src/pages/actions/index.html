@@ -63,7 +63,7 @@
         <span class="step-card__num" aria-hidden="true">2</span>
         <h2 class="step-card__title" id="s2">Connect OBS, Streamlabs &amp; VTube Studio</h2>
       </div>
-      <p class="ctl__hint"><strong>OBS Studio (28+) &amp; Streamlabs Desktop supported—not TikTok LIVE Studio.</strong> Pick your streaming app below: OBS Studio uses built-in WebSocket (port <code>4455</code>); Streamlabs Desktop uses Remote Control (<strong>Settings → Mobile → click QR code → Show Details</strong>, port <code>59650</code>) for automatic <code>!clip</code>, scene switching, source show/hide, and mic mute.</p>
+      <p class="ctl__hint"><strong>OBS Studio (28+) &amp; Streamlabs Desktop supported—not TikTok LIVE Studio.</strong> Pick your streaming app below: OBS Studio uses built-in WebSocket (port <code>4455</code>); Streamlabs Desktop uses Remote Control (<strong>Settings → Mobile → click QR code → Show Details</strong>, port <code>59650</code>) for automatic <code>!clip</code>, <code>!replay</code> (with Streamlabs’s Instant Replay source), scene switching, source show/hide, and mic mute.</p>
       <div class="act-obs">
         <div class="act-grid">
           <label class="act-field">
@@ -119,7 +119,17 @@
               </label>
             </div>
             <button class="btn btn--soft btn--sm" type="button" id="obs-make-replay">Create Replay Cam</button>
+            <p class="ctl__hint">Creates the hidden OBS Media Source once so <code>!replay</code> plays clips live inside the replay outline.</p>
             <p class="source__status" id="obs-replay-msg" role="status"></p>
+          </div>
+          <div class="act-obs__sub" id="slobs-replay-sub" hidden>
+            <div class="act-grid">
+              <label class="act-field">
+                <span class="act-field__label">Streamlabs Instant Replay source</span>
+                <input type="text" id="slobs-replay-name" maxlength="60" value="Instant Replay" placeholder="Instant Replay" list="obs-sources-dl" autocomplete="off" spellcheck="false">
+              </label>
+            </div>
+            <p class="ctl__hint">In Streamlabs Desktop, add <strong>Sources → + → Instant Replay</strong>, place it on your scene, and hide it (eye icon). Frills saves the clip, shows it with the replay outline, then hides it again.</p>
           </div>
         </div>
 

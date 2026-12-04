@@ -145,6 +145,8 @@ startWidgetEditor({
     const obsConnectBtn = $("obs-connect");
     const obsToolsEl = $("obs-tools");
     const obsReplaySub = $("obs-replay-sub");
+    const slobsReplaySub = $("slobs-replay-sub");
+    const slobsReplayInput = $("slobs-replay-name");
     const obsRbText = $("obs-rb-text");
     const obsRbStartBtn = $("obs-start-rb");
     const obsReplayMsg = $("obs-replay-msg");
@@ -236,9 +238,7 @@ startWidgetEditor({
               : "Replay Buffer is off in OBS Settings → Output → Replay Buffer.";
             obsRbStartBtn.hidden = true;
           } else if (info.replayBufferActive) {
-            obsRbText.textContent = activeObsApp === "slobs"
-              ? "Replay Buffer is running and ready for automatic !clip."
-              : "Replay Buffer is running and ready for !clip & !replay.";
+            obsRbText.textContent = "Replay Buffer is running and ready for !clip & !replay.";
             obsRbStartBtn.hidden = true;
           } else {
             obsRbText.textContent = activeObsApp === "slobs"
@@ -251,7 +251,8 @@ startWidgetEditor({
     };
 
     const obsExecutor = createObsStepExecutor(obs, {
-      defaultReplaySource: () => current.replaySource || "Frills Replay Cam",
+      defaultReplaySource: () => current.replaySource || (activeObsApp === "slobs" ? "Instant Replay" : "Frills Replay Cam"),
+      replayLayout: () => (obsReplayLayout?.value === "full" || current.replayFrame === "full" ? "full" : "pip"),
       previewFallback: true,
       onReplayStart: (info) => view.showReplay(info),
       onReplayEnd: () => view.hideReplay(),
@@ -362,7 +363,11 @@ startWidgetEditor({
       }
       if (obsAutoStartInput) obsAutoStartInput.checked = current.obsAutoStart !== false;
       if (obsReplayInput) obsReplayInput.value = current.replaySource || "Frills Replay Cam";
+      if (slobsReplayInput) {
+        slobsReplayInput.value = (current.replaySource && current.replaySource !== "Frills Replay Cam") ? current.replaySource : "Instant Replay";
+      }
       if (obsReplaySub) obsReplaySub.hidden = isSlobs;
+      if (slobsReplaySub) slobsReplaySub.hidden = !isSlobs;
       if (obsRefreshBtn) obsRefreshBtn.textContent = isSlobs ? "Refresh Streamlabs lists" : "Refresh OBS lists";
       if (obsConnectBtn) obsConnectBtn.textContent = studioConnectLabel(activeClient().connected);
       if (obsToolsEl) obsToolsEl.hidden = !activeClient().connected;
@@ -418,6 +423,11 @@ startWidgetEditor({
     });
     obsReplayInput?.addEventListener("input", () => {
       current.replaySource = obsReplayInput.value.trim().slice(0, 60) || "Frills Replay Cam";
+      ctx.refresh();
+      ctx.save();
+    });
+    slobsReplayInput?.addEventListener("input", () => {
+      current.replaySource = slobsReplayInput.value.trim().slice(0, 60) || "Instant Replay";
       ctx.refresh();
       ctx.save();
     });
@@ -1475,7 +1485,7 @@ startWidgetEditor({
             const replayRule = rules.find((r) => r.steps.some((s) => s.type === "obs.replay"));
             if (replayRule) engine.runRule(replayRule.id, { who: "Mochi Bun", label: "!replay" });
             else {
-              view.showReplay({ badge: "REPLAY", who: "Mochi Bun", label: "!replay" });
+              view.showReplay({ badge: "REPLAY", who: "Mochi Bun", label: "!replay", durationSec: 3.5 });
               setTimeout(() => view.hideReplay(), 3500);
             }
           },

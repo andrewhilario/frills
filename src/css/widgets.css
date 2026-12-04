@@ -1393,14 +1393,72 @@
 
 /* ── OBS & Stream Actions ──────────────────────────────────────────────────────────────────────────────────────────── */
 .actions {
-  position: absolute; inset: 0; display: flex; flex-direction: column; align-items: flex-start; justify-content: flex-start;
-  gap: 0.55em; padding: 3%; overflow: hidden; pointer-events: none;
+  position: absolute; inset: 0; container-type: size; display: flex; flex-direction: column; align-items: flex-start; justify-content: flex-start;
+  gap: 0.55em; padding: 3.8%; overflow: hidden; pointer-events: none; box-sizing: border-box;
   font-family: var(--a-font, sans-serif); font-size: var(--a-size, 26px); letter-spacing: var(--a-letter, 0px);
 }
 .actions[data-align="center"] { align-items: center; text-align: center; }
 .actions[data-align="right"] { align-items: flex-end; text-align: right; }
+.actions__frame {
+  --rframe-b: max(3px, var(--a-border, 3px));
+  position: absolute; inset: 1.5%; z-index: 0; box-sizing: border-box; pointer-events: none;
+  border: var(--rframe-b) solid var(--a-pop, #ff4f73);
+  border-radius: var(--a-radius, 18px);
+  background: transparent;
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.42), 0 0 20px rgba(255, 79, 115, 0.45), inset 0 0 22px rgba(255, 79, 115, 0.22);
+  animation: actions-frame-in 280ms cubic-bezier(0.2, 1, 0.3, 1) both;
+}
+@supports (color: color-mix(in srgb, red 50%, transparent)) {
+  .actions__frame {
+    box-shadow:
+      0 0 0 1px rgba(0, 0, 0, 0.42),
+      0 0 22px color-mix(in srgb, var(--a-pop, #ff4f73) 58%, transparent),
+      inset 0 0 26px color-mix(in srgb, var(--a-pop, #ff4f73) 24%, transparent);
+  }
+}
+.actions__frame[hidden] { display: none; }
+.actions__corner {
+  position: absolute; width: clamp(14px, 1.3em, 34px); height: clamp(14px, 1.3em, 34px);
+  border: calc(var(--rframe-b, 3px) + 1px) solid var(--a-accent, #fc0); box-sizing: border-box; pointer-events: none;
+  filter: drop-shadow(0 1px 4px rgba(0, 0, 0, 0.55));
+}
+.actions__corner--tl { top: calc(var(--rframe-b, 3px) * -1); left: calc(var(--rframe-b, 3px) * -1); border-right: 0; border-bottom: 0; border-top-left-radius: var(--a-radius, 18px); }
+.actions__corner--tr { top: calc(var(--rframe-b, 3px) * -1); right: calc(var(--rframe-b, 3px) * -1); border-left: 0; border-bottom: 0; border-top-right-radius: var(--a-radius, 18px); }
+.actions__corner--bl { bottom: calc(var(--rframe-b, 3px) * -1); left: calc(var(--rframe-b, 3px) * -1); border-right: 0; border-top: 0; border-bottom-left-radius: var(--a-radius, 18px); }
+.actions__corner--br { bottom: calc(var(--rframe-b, 3px) * -1); right: calc(var(--rframe-b, 3px) * -1); border-left: 0; border-top: 0; border-bottom-right-radius: var(--a-radius, 18px); }
+.actions__progress {
+  position: absolute; left: clamp(12px, 1.2em, 32px); right: clamp(12px, 1.2em, 32px); bottom: 0.42em;
+  height: clamp(3px, 0.2em, 6px); border-radius: 999px; overflow: hidden;
+  background: rgba(0, 0, 0, 0.36);
+}
+.actions__progress-bar {
+  display: block; width: 100%; height: 100%; border-radius: inherit;
+  background: var(--a-accent, #fc0);
+  transform-origin: 0 50%; transform: scaleX(1);
+}
+.actions__progress-bar--run { animation: actions-progress var(--replay-ms, 20000ms) linear forwards; }
+.actions[data-rframe="pip"] .actions__frame {
+  inset: auto; right: 3.5vmin; bottom: 3.5vmin; width: 36%; height: 36%;
+  border-radius: calc(var(--a-radius, 18px) * 0.65);
+}
+.actions[data-rframe="pip"] .actions__corner--tl { border-top-left-radius: calc(var(--a-radius, 18px) * 0.65); }
+.actions[data-rframe="pip"] .actions__corner--tr { border-top-right-radius: calc(var(--a-radius, 18px) * 0.65); }
+.actions[data-rframe="pip"] .actions__corner--bl { border-bottom-left-radius: calc(var(--a-radius, 18px) * 0.65); }
+.actions[data-rframe="pip"] .actions__corner--br { border-bottom-right-radius: calc(var(--a-radius, 18px) * 0.65); }
+.actions[data-rframe="pip"] .actions__replay {
+  position: absolute; right: 3.5vmin; bottom: calc(3.5vmin + 36% + 0.42em);
+  max-width: calc(100% - 7vmin);
+}
+@supports (width: 1cqmin) {
+  .actions[data-rframe="pip"] .actions__frame { right: 3.5cqmin; bottom: 3.5cqmin; }
+  .actions[data-rframe="pip"] .actions__replay {
+    right: 3.5cqmin; bottom: calc(3.5cqmin + 36% + 0.42em);
+    max-width: calc(100% - 7cqmin);
+  }
+}
 .actions__replay {
-  display: inline-flex; align-items: center; gap: 0.45em; padding: 0.28em 0.85em;
+  position: relative; z-index: 2; display: inline-flex; align-items: center; gap: 0.45em; padding: 0.28em 0.85em;
+  max-width: 100%; box-sizing: border-box;
   background: var(--a-bg, #161b22); color: var(--a-text, #fff);
   border: var(--a-border, 2px) solid var(--a-pop, #ff4f73); border-radius: var(--a-radius, 20px);
   box-shadow: var(--a-shadow, 0 10px 26px rgba(0, 0, 0, 0.35)); animation: w-pop 320ms both;
@@ -1410,9 +1468,9 @@
   width: 0.52em; height: 0.52em; border-radius: 50%; background: #ff3b5c; flex: none;
   box-shadow: 0 0 0 0 rgba(255, 59, 92, 0.7); animation: actions-pulse 1.2s ease-out infinite;
 }
-.actions__rbadge { font-weight: 900; letter-spacing: 0.08em; text-transform: uppercase; font-size: 0.85em; }
-.actions__rwho { font-size: 0.72em; opacity: 0.88; font-weight: 700; }
-.actions__stack { display: flex; flex-direction: column; align-items: inherit; gap: 0.45em; max-width: 92%; }
+.actions__rbadge { flex: none; white-space: nowrap; font-weight: 900; letter-spacing: 0.08em; text-transform: uppercase; font-size: 0.85em; }
+.actions__rwho { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 0.72em; opacity: 0.88; font-weight: 700; }
+.actions__stack { position: relative; z-index: 1; display: flex; flex-direction: column; align-items: inherit; gap: 0.45em; max-width: 92%; }
 .actions__toast {
   position: relative; display: flex; align-items: center; padding: 0.42em 0.9em;
   background: var(--a-bg, #fff); color: var(--a-text, #1f2430);
@@ -1443,13 +1501,21 @@
   from { opacity: 1; transform: translate(-50%, -50%) scale(1) rotate(var(--sr, -6deg)); }
   to { opacity: 0; transform: translate(-50%, -26%) scale(0.78) rotate(calc(var(--sr, -6deg) - 18deg)); }
 }
+@keyframes actions-frame-in {
+  from { opacity: 0; transform: scale(0.985); }
+  to { opacity: 1; transform: scale(1); }
+}
+@keyframes actions-progress {
+  from { transform: scaleX(1); }
+  to { transform: scaleX(0); }
+}
 @keyframes actions-pulse {
   0% { box-shadow: 0 0 0 0 rgba(255, 59, 92, 0.7); }
   70% { box-shadow: 0 0 0 0.55em rgba(255, 59, 92, 0); }
   100% { box-shadow: 0 0 0 0 rgba(255, 59, 92, 0); }
 }
 @media (prefers-reduced-motion: reduce) {
-  .actions__replay, .actions__toast, .actions__dot, .actions__sticky, .actions__sticky--out { animation: none; transition: none; }
+  .actions__frame, .actions__progress-bar--run, .actions__replay, .actions__toast, .actions__dot, .actions__sticky, .actions__sticky--out { animation: none; transition: none; }
 }
 
 /* ── Gift Gallery Rotator (TikTok LIVE) ────────────────────────────────────────────────────────────────────────────── */

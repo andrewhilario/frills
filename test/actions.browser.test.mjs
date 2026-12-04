@@ -618,7 +618,18 @@ test("Streamlabs Desktop: connect via SockJS Remote Control API, auto-start Repl
           if (res === "TcpServerService" && method === "auth") {
             sendRpc({ jsonrpc: "2.0", id, result: args[0] === token });
           } else if (res === "ScenesService" && method === "getScenes") {
-            sendRpc({ jsonrpc: "2.0", id, result: [{ id: "sc1", name: "Bawowant", nodes: [{ id: "n1", sceneId: "sc1", sceneItemId: "i1", sourceId: "s1", sceneNodeType: "item", name: "Model", visible: true }] }] });
+            sendRpc({
+              jsonrpc: "2.0",
+              id,
+              result: [{
+                id: "sc1",
+                name: "Bawowant",
+                nodes: [
+                  { id: "n1", sceneId: "sc1", sceneItemId: "i1", sourceId: "s1", sceneNodeType: "item", name: "Model", visible: true },
+                  { id: "n2", sceneId: "sc1", sceneItemId: "i2", sourceId: "s2", sceneNodeType: "item", name: "Instant Replay", visible: false },
+                ],
+              }],
+            });
           } else if (res === "ScenesService" && method === "activeScene") {
             sendRpc({ jsonrpc: "2.0", id, result: { id: "sc1", name: "Bawowant" } });
           } else if (res === "AudioService" && method === "getSources") {
@@ -652,11 +663,19 @@ test("Streamlabs Desktop: connect via SockJS Remote Control API, auto-start Repl
     await page.evaluate(`(() => { const s = document.getElementById("obs-app"); s.value = "slobs"; s.dispatchEvent(new Event("change", { bubbles: true })); })()`);
     assert.equal(await page.evaluate(`document.getElementById("obs-port").value`), "59650", "defaults to Streamlabs port 59650");
     assert.equal(await page.evaluate(`document.getElementById("obs-replay-sub").hidden`), true, "OBS-only Replay Cam creator hidden on Streamlabs");
+    assert.equal(await page.evaluate(`document.getElementById("slobs-replay-sub").hidden`), false, "Streamlabs Instant Replay helper shown on Streamlabs");
     await type("#obs-port", String(slobsPort));
     await type("#obs-pass", token);
     await click("#obs-connect");
     await until(async () => /Connected to Streamlabs Desktop/.test(await page.evaluate(`document.getElementById("obs-status").textContent`)));
     assert.ok(rpcCalls.some(([r, m]) => r === "StreamingService" && m === "startReplayBuffer"), "auto-started Streamlabs Replay Buffer");
+
+    // Verify Replay outline renders in preview on Test !replay (Full-screen & Corner PiP)
+    await click('button[data-test="replay"]');
+    await until(async () => (await page.evaluate(`!document.querySelector(".actions__frame").hidden && !document.querySelector(".actions__replay").hidden`)), 5000);
+    assert.equal(await page.evaluate(`document.querySelector(".actions").dataset.rframe`), "full", "default replay outline is full-screen broadcast frame");
+    await click('button[data-test="clear"]');
+    await until(async () => (await page.evaluate(`document.querySelector(".actions__frame").hidden && document.querySelector(".actions__replay").hidden`)), 4000);
 
     // Generate live overlay link -> obsApp=slobs in query, token strictly in #obsPass hash
     await type("#source-channel", "ainz");
@@ -667,7 +686,7 @@ test("Streamlabs Desktop: connect via SockJS Remote Control API, auto-start Repl
     assert.equal(parsed.searchParams.has("obsPass"), false);
     assert.equal(new URLSearchParams(parsed.hash.slice(1)).get("obsPass"), token);
 
-    // Open overlay in headless Chrome and fire !clip from TikTok chat -> triggers StreamingService.saveReplay automatically!
+    // Open overlay in headless Chrome and fire !clip + !replay from TikTok chat
     const savesBefore = rpcCalls.filter(([r, m]) => r === "StreamingService" && m === "saveReplay").length;
     await page.goto(parsed.href.replace(parsed.origin, base), { settle: 800 });
     await until(() => made.length >= 1 && rpcCalls.filter(([r, m]) => r === "TcpServerService" && m === "auth").length >= 2);
@@ -679,6 +698,14 @@ test("Streamlabs Desktop: connect via SockJS Remote Control API, auto-start Repl
       userIdentity: { isModeratorOfAnchor: true },
     });
     await until(() => rpcCalls.filter(([r, m]) => r === "StreamingService" && m === "saveReplay").length > savesBefore);
+    made[made.length - 1].emit("chat", {
+      common: { msgId: "slobs-replay-1" },
+      user: { id: "u1", displayId: "mod_pal", nickname: "Mod Pal" },
+      content: "!replay",
+      userIdentity: { isModeratorOfAnchor: true },
+    });
+    await until(() => rpcCalls.some(([r, m, a]) => r.includes('"i2"') && m === "setVisibility" && a[0] === true), 6000);
+    await until(async () => (await page.evaluate(`!document.querySelector(".actions__frame").hidden && !document.querySelector(".actions__replay").hidden`)), 4000);
     assert.deepEqual(page.problems, [], page.problems.join(" | "));
   } finally {
     for (const s of sockets) s.destroy();

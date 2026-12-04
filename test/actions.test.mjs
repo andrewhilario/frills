@@ -242,12 +242,34 @@ test("createObsStepExecutor runs instant Replay Cam end-to-end and auto-reverts 
     cancelSchedule: () => {},
   });
 
-  // 1. Instant Replay Cam
+  // 1. Instant Replay Cam (including auto-create fallback when Replay Cam doesn't exist yet)
   const r = await exec.run({ type: "obs.replay", source: "Frills Replay Cam", speed: 75, saveFirst: true, maxSec: 20, badge: "SLOW-MO" }, { who: "Ann", label: "!replay" });
   assert.equal(r.ok, true);
   assert.deepEqual(replayEvents, [["start", "SLOW-MO"], ["end"]]);
   assert.ok(calls.some(([t, d]) => t === "SetInputSettings" && d.inputSettings.local_file === "C:/Clips/last.mp4" && d.inputSettings.speed_percent === 75));
   assert.ok(calls.some(([t, d]) => t === "SetSceneItemEnabled" && d.sceneItemId === 7 && d.sceneItemEnabled === true));
+
+  let autoEnsured = null;
+  const autoObs = {
+    connected: true,
+    async call(type, data = {}) {
+      if (type === "GetCurrentProgramScene") return { currentProgramSceneName: "Main" };
+      if (type === "GetSceneItemId" || type === "CreateSceneItem") throw new Error("No source named Frills Replay Cam");
+      return {};
+    },
+    async ensureReplayCam(opts) {
+      autoEnsured = opts;
+      return { sceneName: "Main", sourceName: opts.sourceName, sceneItemId: 55, created: true };
+    },
+    waitForEvent(type) {
+      if (type === "ReplayBufferSaved") return Promise.resolve({ savedReplayPath: "C:/Clips/auto.mp4" });
+      return Promise.resolve({ inputName: "Frills Replay Cam" });
+    },
+  };
+  const autoExec = createObsStepExecutor(autoObs, { replayLayout: () => "full" });
+  const autoRes = await autoExec.run({ type: "obs.replay", source: "Frills Replay Cam", speed: 100, saveFirst: true, maxSec: 15, badge: "REPLAY" }, { who: "Mod", label: "!replay" });
+  assert.equal(autoRes.ok, true);
+  assert.deepEqual(autoEnsured, { sourceName: "Frills Replay Cam", layout: "full" }, "OBS auto-creates missing Replay Cam on first !replay");
   assert.ok(calls.some(([t, d]) => t === "SetSceneItemEnabled" && d.sceneItemId === 7 && d.sceneItemEnabled === false));
 
   // 2. Timed scene switch + mute auto-revert
@@ -495,11 +517,12 @@ test("SlobsClient speaks SockJS JSON-RPC, authenticates, resolves PROMISE emitte
   assert.equal(cleanSlobsPort("0"), 59650);
   assert.equal(cleanSlobsPort("59700"), 59700);
 
-  // URL round-trip preserves obsApp=slobs and port 59650
-  const slobsSettings = ACTIONS.sanitize({ ...ACTIONS.defaults, obsApp: "slobs", obsPort: 59650 });
+  // URL round-trip preserves obsApp=slobs, port 59650, and replayFrame
+  const slobsSettings = ACTIONS.sanitize({ ...ACTIONS.defaults, obsApp: "slobs", obsPort: 59650, replayFrame: "pip" });
   const slobsUrl = new URL(ACTIONS.url("https://frills.example/overlay/actions/", { channel: "ainz", settings: slobsSettings }));
   assert.equal(slobsUrl.searchParams.get("obsApp"), "slobs");
   assert.equal(slobsUrl.searchParams.get("obsPort"), "59650");
+  assert.equal(slobsUrl.searchParams.get("replayFrame"), "pip");
   assert.deepEqual(ACTIONS.sanitize(ACTIONS.fromParams(slobsUrl.searchParams)), slobsSettings);
 
   // Missing token fails fast with auth-error
@@ -512,6 +535,7 @@ test("SlobsClient speaks SockJS JSON-RPC, authenticates, resolves PROMISE emitte
   let replayStatus = "offline";
   let muted = false;
   let itemVisible = false;
+  let replayItemVisible = false;
 
   class FakeSlobsWS {
     constructor(url) {
@@ -550,7 +574,10 @@ test("SlobsClient speaks SockJS JSON-RPC, authenticates, resolves PROMISE emitte
             {
               id: "scene_1",
               name: "Bawowant",
-              nodes: [{ id: "node_1", sceneId: "scene_1", sceneItemId: "item_1", sourceId: "src_cam", sceneNodeType: "item", name: "Model", visible: itemVisible }],
+              nodes: [
+                { id: "node_1", sceneId: "scene_1", sceneItemId: "item_1", sourceId: "src_cam", sceneNodeType: "item", name: "Model", visible: itemVisible },
+                { id: "node_2", sceneId: "scene_1", sceneItemId: "item_2", sourceId: "src_replay", sceneNodeType: "item", name: "Instant Replay", visible: replayItemVisible },
+              ],
             },
             { id: "scene_2", name: "Wiwim", nodes: [] },
           ],
@@ -571,7 +598,8 @@ test("SlobsClient speaks SockJS JSON-RPC, authenticates, resolves PROMISE emitte
       } else if (resource === "StreamingService" && method === "saveReplay") {
         this._sendSock({ jsonrpc: "2.0", id, result: null });
       } else if (resource.startsWith("SceneItem[") && method === "setVisibility") {
-        itemVisible = Boolean(args[0]);
+        if (resource.includes('"item_2"')) replayItemVisible = Boolean(args[0]);
+        else itemVisible = Boolean(args[0]);
         this._sendSock({ jsonrpc: "2.0", id, result: null });
       } else if (resource === 'AudioSource["mic_1"]' && method === "setMuted") {
         muted = Boolean(args[0]);
@@ -606,12 +634,27 @@ test("SlobsClient speaks SockJS JSON-RPC, authenticates, resolves PROMISE emitte
   assert.equal((await slobs.call("GetReplayBufferStatus")).outputActive, true);
 
   const toasts = [];
-  const exec = createObsStepExecutor(slobs, { onToast: (t) => toasts.push(t) });
+  const slobsReplays = [];
+  const exec = createObsStepExecutor(slobs, {
+    replaySaveDelayMs: 5,
+    onToast: (t) => toasts.push(t),
+    onReplayStart: (i) => slobsReplays.push(["start", i.badge, i.durationSec, replayItemVisible]),
+    onReplayEnd: () => slobsReplays.push(["end", replayItemVisible]),
+    schedule: (fn) => { queueMicrotask(fn); return 1; },
+    cancelSchedule: () => {},
+  });
   const clipRes = await exec.run({ type: "obs.clip", toast: "Clip saved · {name}" }, { who: "Ainz" });
   assert.equal(clipRes.ok, true);
   assert.match(clipRes.detail, /Streamlabs/);
   assert.equal(toasts[0].text, "Clip saved · Ainz");
   assert.ok(rpcCalls.some(([r, m]) => r === "StreamingService" && m === "saveReplay"));
+
+  // Streamlabs !replay falls back automatically from default "Frills Replay Cam" to Streamlabs's built-in "Instant Replay" source
+  const replayRes = await exec.run({ type: "obs.replay", source: "Frills Replay Cam", saveFirst: true, maxSec: 12, badge: "REPLAY" }, { who: "Ainz", label: "!replay" });
+  assert.equal(replayRes.ok, true);
+  assert.match(replayRes.detail, /Instant Replay.*Streamlabs/);
+  assert.deepEqual(slobsReplays, [["start", "REPLAY", 12, true], ["end", false]]);
+  assert.equal(replayItemVisible, false, "Instant Replay source hidden again after playback");
 
   await exec.run({ type: "obs.scene", scene: "Wiwim", duration: 0 }, { who: "Ainz" });
   assert.ok(rpcCalls.some(([r, m, a]) => r === "ScenesService" && m === "makeSceneActive" && a[0] === "scene_2"));

@@ -124,7 +124,8 @@ if (!demo && needsVts) {
 }
 
 const obsExecutor = createObsStepExecutor(obs, {
-  defaultReplaySource: () => settings.replaySource || "Frills Replay Cam",
+  defaultReplaySource: () => settings.replaySource || (isSlobs ? "Instant Replay" : "Frills Replay Cam"),
+  replayLayout: () => (settings.replayFrame === "full" ? "full" : "pip"),
   previewFallback: demo,
   onReplayStart: (info) => view.showReplay(info),
   onReplayEnd: () => view.hideReplay(),
@@ -177,7 +178,7 @@ if (demo) {
       if (step % 2 === 0) {
         view.showToast({ title: "Clip saved", text: "Pond Pal · !clip", fx: "sparkles", ms: 3200 });
       } else {
-        view.showReplay({ badge: "REPLAY", who: "Mochi Bun", label: "Galaxy" });
+        view.showReplay({ badge: "REPLAY", who: "Mochi Bun", label: "Galaxy", durationSec: 3.2 });
         setTimeout(() => view.hideReplay(), 3200);
       }
       step += 1;

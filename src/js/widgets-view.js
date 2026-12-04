@@ -1762,7 +1762,19 @@ function parseSlicesFallback() {
  */
 export function createActionsView(host) {
   const root = el("div", { className: "actions" });
+  root.dataset.rframe = "full";
   host.append(root);
+
+  const replayFrame = el("div", { className: "actions__frame", hidden: true });
+  replayFrame.setAttribute("aria-hidden", "true");
+  const cornerTL = el("span", { className: "actions__corner actions__corner--tl" });
+  const cornerTR = el("span", { className: "actions__corner actions__corner--tr" });
+  const cornerBL = el("span", { className: "actions__corner actions__corner--bl" });
+  const cornerBR = el("span", { className: "actions__corner actions__corner--br" });
+  const progressRail = el("span", { className: "actions__progress" });
+  const progressBar = el("span", { className: "actions__progress-bar" });
+  progressRail.append(progressBar);
+  replayFrame.append(cornerTL, cornerTR, cornerBL, cornerBR, progressRail);
 
   const replayBar = el("div", { className: "actions__replay", hidden: true });
   replayBar.setAttribute("aria-live", "polite");
@@ -1775,7 +1787,7 @@ export function createActionsView(host) {
   const stack = el("div", { className: "actions__stack" });
   const stickyLayer = el("div", { className: "actions__stickies" });
   stickyLayer.setAttribute("aria-hidden", "true");
-  root.append(replayBar, stack, stickyLayer);
+  root.append(replayFrame, replayBar, stack, stickyLayer);
 
   let settings = null;
   const timers = new Set();
@@ -1799,15 +1811,33 @@ export function createActionsView(host) {
     apply(next) {
       settings = next;
       applyLook(root, next);
+      const frameMode = ["full", "pip", "none"].includes(next?.replayFrame) ? next.replayFrame : "full";
+      root.dataset.rframe = frameMode;
+      if (root.dataset.replaying === "true") {
+        replayFrame.hidden = frameMode === "none";
+      }
     },
-    showReplay({ badge = "REPLAY", who = "", label = "" } = {}) {
+    showReplay({ badge = "REPLAY", who = "", label = "", durationSec = 0 } = {}) {
       replayBadge.textContent = String(badge || "REPLAY");
       replayWho.textContent = who ? `${who}${label ? ` · ${label}` : ""}` : "";
       replayWho.hidden = !replayWho.textContent;
+      root.dataset.replaying = "true";
       replayBar.hidden = false;
+      const frameMode = root.dataset.rframe || "full";
+      replayFrame.hidden = frameMode === "none";
+      progressBar.classList.remove("actions__progress-bar--run");
+      if (durationSec > 0 && frameMode !== "none") {
+        const durMs = Math.max(1000, Math.round(Number(durationSec) * 1000));
+        progressBar.style.setProperty("--replay-ms", `${durMs}ms`);
+        void progressBar.offsetWidth;
+        progressBar.classList.add("actions__progress-bar--run");
+      }
     },
     hideReplay() {
+      delete root.dataset.replaying;
       replayBar.hidden = true;
+      replayFrame.hidden = true;
+      progressBar.classList.remove("actions__progress-bar--run");
     },
     showSticky({ base64 = "", maxNotes = 0, size = 22, manual = false } = {}) {
       const clean = String(base64 || "").replace(/[^A-Za-z0-9+/=]/g, "");
@@ -1900,7 +1930,10 @@ export function createActionsView(host) {
     clear() {
       for (const tid of timers) clearTimeout(tid);
       timers.clear();
+      delete root.dataset.replaying;
       replayBar.hidden = true;
+      replayFrame.hidden = true;
+      progressBar.classList.remove("actions__progress-bar--run");
       stack.replaceChildren();
       activeStickies.length = 0;
       autoStickies.length = 0;

@@ -460,7 +460,7 @@ export class SlobsClient {
       return {};
     }
 
-    throw new Error(`“${requestType}” needs OBS Studio. Streamlabs Desktop supports !clip (Save Replay), scene switches, show/hide source, and audio mute.`);
+    throw new Error(`“${requestType}” needs OBS Studio. Streamlabs Desktop supports !clip, !replay (Instant Replay source), scene switches, show/hide source, and audio mute.`);
   }
 
   waitForEvent(eventType, predicate = () => true, timeoutMs = 15000) {
@@ -521,7 +521,7 @@ export class SlobsClient {
   }
 
   async ensureReplayCam() {
-    throw new Error("1-click Replay Cam creation is OBS Studio only. In Streamlabs Desktop, !clip saves clips directly to your Replay folder.");
+    throw new Error("1-click Replay Cam creation is OBS Studio only. In Streamlabs Desktop, add Sources → + → Instant Replay (hidden) to your scene and Frills will show it on !replay.");
   }
 
   close() {
