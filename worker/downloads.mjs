@@ -1,4 +1,5 @@
 // Serves public standalone Frills PC Helper downloads from Cloudflare R2 (`env.DOWNLOADS`).
+// The helper's source code is not published (no source archive is served).
 // Strictly whitelisted filenames (zero path traversal), free & unauthenticated, with Range + HEAD support and anonymous download counting.
 
 import { countHelperDownload } from "./stats.mjs";
@@ -17,12 +18,6 @@ const FILES = Object.freeze({
     metric: "sha256",
     contentType: "text/plain; charset=utf-8",
     disposition: 'inline; filename="Frills-Helper.exe.sha256"',
-  },
-  "/downloads/Frills-Helper-source.zip": {
-    key: "Frills-Helper-source.zip",
-    metric: "source_repo",
-    contentType: "application/zip",
-    disposition: 'attachment; filename="Frills-Helper-source.zip"',
   },
 });
 

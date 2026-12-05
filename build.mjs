@@ -161,23 +161,13 @@ const helperMetaParts = [
   "Windows 10/11 (64-bit)",
   site.helperVersion ? `v${site.helperVersion}` : "",
   site.helperSizeMb ? `${site.helperSizeMb} MB` : "",
-  "Free &amp; open source (AGPL-3.0)",
+  "Free",
 ].filter(Boolean);
 const helperShaUrl = site.helperUrl ? `${site.helperUrl}.sha256` : "";
-const helperSourceZipUrl = `${site.url}/downloads/Frills-Helper-source.zip`;
-const helperSourceBtn = site.repoUrl
-  ? `<a class="btn btn--soft" href="${esc(site.repoUrl)}/tree/frills-plus/helper" target="_blank" rel="noopener" data-helper-track="source_repo">Inspect source code</a>`
-  : `<a class="btn btn--soft" href="${esc(helperSourceZipUrl)}" download>Download source (.zip)</a>`;
-const helperSourceFallback = site.repoUrl
-  ? `<p><strong>Prefer not to run an unsigned <code>.exe</code>?</strong> If you have Node.js 22+ installed, you can inspect and run the exact same open-source code from <a href="${esc(site.repoUrl)}" target="_blank" rel="noopener">GitHub</a>:</p>
-      <pre class="linkbox">npm run tiktok:setup\nnpm run helper:bridge</pre>`
-  : `<p><strong>Prefer not to run an unsigned <code>.exe</code>?</strong> If you have Node.js 22+ installed, unzip <a href="${esc(helperSourceZipUrl)}" download>Frills-Helper-source.zip</a> and run the exact same open-source code directly:</p>
-      <pre class="linkbox">npm install --ignore-scripts\nnode server.mjs --bridge</pre>`;
 const helperBridgeGet = site.helperUrl
   ? `<div class="helper-dl">
         <div class="helper-dl__actions">
           <a class="btn" href="${esc(site.helperUrl)}" download>Download PC Helper <span class="btn__arrow" aria-hidden="true">→</span></a>
-          ${helperSourceBtn}
         </div>
         <p class="helper-dl__meta">${helperMetaParts.join(" · ")}</p>
         ${site.helperSha256 ? `<div class="helper-dl__hash"><span class="helper-dl__hash-val"><strong>SHA-256:</strong> <code>${esc(site.helperSha256)}</code></span><a class="helper-dl__sha-link" href="${esc(helperShaUrl)}" rel="noopener">(.sha256 file)</a></div>` : ""}
@@ -201,9 +191,8 @@ const helperBridgeGet = site.helperUrl
             <p>Open any Frills editor or launch OBS / TikTok LIVE Studio. Your existing overlay links detect the PC Helper automatically and switch back to the shared free relay whenever you stop it.</p>
           </div>
         </li>
-      </ol>
-      ${helperSourceFallback}`
-  : `<p>A 1-click Windows installer is coming next — we will put the download button right here as soon as it is ready. If you already have Node.js 22+ installed and want to run the open-source helper from source today:</p>\n      <pre class="linkbox">npm run tiktok:setup\nnpm run helper:bridge</pre>\n      <p>It opens a local status page at <code>http://127.0.0.1:8765/helper/</code>, and every Frills editor and OBS link on this site starts using your PC automatically.</p>`;
+      </ol>`
+  : `<p>A 1-click Windows installer is coming next — we will put the download button right here as soon as it is ready.</p>`;
 // relay the pages talk about the relay only; the helper on a PC is only described when there is no relay.
 const relayOn = Boolean(site.relayUrl);
 const copy = {
@@ -378,7 +367,6 @@ if (site.helperVersion || site.helperUrl) {
         version: site.helperVersion || "",
         downloadUrl: site.helperUrl || "",
         sha256Url: helperShaUrl || "",
-        sourceUrl: helperSourceZipUrl,
         guideUrl: `${site.url}/guides/tiktok/#pc-helper`,
         sha256: site.helperSha256 || "",
         sizeMb: site.helperSizeMb || "",

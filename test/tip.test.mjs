@@ -2,7 +2,7 @@
 
 import test from "node:test";
 import assert from "node:assert/strict";
-import { DELAY_MS, KEY, MAX_SHOWS, PAGES, QUIET_DAYS, mayShow, readMemory, writeMemory } from "../src/js/tip.js";
+import { DELAY_MS, KEY, MAX_SHOWS, PAGES, QUIET_DAYS, mayShow, readMemory, scrolledEnough, writeMemory } from "../src/js/tip.js";
 
 const DAY = 86400000;
 const NOW = 1_800_000_000_000;
@@ -50,4 +50,11 @@ test("what the browser remembers is one small note, read safely and changed one 
   const blocked = { getItem() { throw new Error("blocked"); }, setItem() { throw new Error("blocked"); } };
   assert.deepEqual(readMemory(blocked), { shown: 0, closedAt: 0, done: false });
   assert.doesNotThrow(() => writeMemory(blocked, { shown: 1 }), "blocked storage is not an error");
+});
+
+test("on a phone-sized screen it waits for a scroll past the first screen, so it never covers the page's own buttons", () => {
+  assert.equal(scrolledEnough({ width: 1280, height: 800, scrollY: 0 }), true, "a wide screen has room at once");
+  assert.equal(scrolledEnough({ width: 375, height: 812, scrollY: 0 }), false, "a phone at the top: wait");
+  assert.equal(scrolledEnough({ width: 375, height: 812, scrollY: 200 }), false);
+  assert.equal(scrolledEnough({ width: 375, height: 812, scrollY: 600 }), true, "past most of the first screen");
 });

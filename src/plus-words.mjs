@@ -2,6 +2,8 @@
 // (PLUS_ACCOUNTS=1) the pages stop saying "no accounts" and say what an account keeps, what a payment is, where the words of an AI voice go, how to cancel and how to delete. Used by build.mjs.
 // Every claim below is about what the code does: the tables are in worker/schema.sql, the cookie in worker/account-routes.mjs, the mailer in worker/mailer.mjs, the voice route in worker/tts.mjs.
 
+import { PLUS_REGIONS_SHORT, PLUS_REGIONS_TEXT } from "./js/plus-regions.js";
+
 const NOT_AFFILIATED_OFF = "Frills isn’t affiliated with, endorsed by or sponsored by Twitch, TikTok or OBS. Those names belong to their owners.";
 const NOT_AFFILIATED_ON = "Frills isn’t affiliated with, endorsed by or sponsored by Twitch, TikTok, OBS, Polar, Resend, OpenAI, Google or Groq. Those names belong to their owners.";
 
@@ -23,6 +25,7 @@ export function plusWords({ on = false, promoBanner = "" } = {}) {
       overlaysCard: "",
       statusPlusCard: "",
       statusRelayNudge: "",
+      regionsText: "",
       ideasIntro: "Frills is free today. If we ever add a paid plan, it would be for extras that cost money to run, and we would say so up front. These are ideas, not promises: nothing here is for sale or promised for a date. Tap the ones you would use. Each tap is counted anonymously (no account, nothing that identifies you), so we build what people want.",
       ttsAi: "",
       ttsAboutItem: "",
@@ -119,7 +122,7 @@ export function plusWords({ on = false, promoBanner = "" } = {}) {
           <li><strong>Automatic fallback.</strong> If the dedicated server is ever unreachable, your link switches to the free relay by itself.</li>
           <li><strong>And the rest of Plus:</strong> one link for your whole scene, AI pet voices, cloud backup and unlimited Actions. Everything else on Frills stays free.</li>
         </ul>
-        <p class="plus-card__meta">14-day full refund · Cancel in two clicks · Sold in the US, Canada, the UK, Ireland, the EU and EFTA countries, Australia and New Zealand</p>
+        <p class="plus-card__meta">14-day full refund · Cancel in two clicks · Sold in ${PLUS_REGIONS_SHORT} (<a href="/plus/#where">see where</a>)</p>
         <div class="plus-card__actions">
           <a class="btn btn--sm" href="/plus/">See Frills Plus <span class="btn__arrow" aria-hidden="true">→</span></a>
         </div>
@@ -127,7 +130,8 @@ export function plusWords({ on = false, promoBanner = "" } = {}) {
 `,
     ideasIntro: "Frills is free today, and what is free stays free. Frills Plus is a paid extra for things that cost money to run (AI voices for the talking pet are the first), and we say so up front. The ideas below are still ideas, not promises: nothing here is for sale or promised for a date. Tap the ones you would use. Each tap is counted anonymously (no account, nothing that identifies you), so we build what people want.",
     ttsAi: ", and Frills Plus adds AI voices",
-    ttsAboutItem: `\n        <li>AI voices are part of <a href="/plus/">Frills Plus</a>. They run through Frills, which checks that your account has Plus and that you are in a country where it is sold (the US, Canada, the UK, Ireland, the EU and EFTA countries, Australia and New Zealand), and falls back to your browser voice if not.</li>`,
+    regionsText: PLUS_REGIONS_TEXT, // (the /plus/ page's "where it is sold" sentence)
+    ttsAboutItem: `\n        <li>AI voices are part of <a href="/plus/">Frills Plus</a>. They run through Frills, which checks that your account has Plus and that you are in a country where it is sold (<a href="/plus/#where">${PLUS_REGIONS_SHORT}</a>), and falls back to your browser voice if not.</li>`,
     accountsLabel: "accounts needed",
     accountsNote: "For anything free. Your settings live in your browser and in your link.",
   };

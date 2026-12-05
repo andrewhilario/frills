@@ -1,6 +1,6 @@
       <h2 class="title">How it works</h2>
       <p>TikTok has no official way for overlays to read chat, so Frills reads your LIVE’s public chat for you, the way a viewer would, without logging in to TikTok. A free relay we run does the reading and passes your chat to your overlay. You install nothing, and your overlay link works in your streaming app on any PC.</p>
-      <p>The relay is a small shared beta with two limits: a cap on concurrent spots (when it is full you wait in line) and a rolling <strong>24-hour limit on distinct TikTok LIVE rooms</strong>. When the daily room limit is reached, streams already live keep running, and new TikTok LIVE rooms wait for older 24-hour slots to roll over. Check <a href="/status/">Server status</a> any time to see how many daily rooms are left.</p>
+      <p>The relay is a small shared beta with two limits: a cap on concurrent spots (when it is full you wait in line) and a <strong>daily limit on distinct TikTok LIVE rooms</strong>, counted by the signing service the relay uses and reset once a day. When the daily room limit is reached, streams already live keep running, and new TikTok LIVE rooms wait until the count resets. Check <a href="/status/">Server status</a> any time to see how many daily rooms are left.</p>
 
       <h2 class="title" id="relay-limits">Daily LIVE room limit (why it can say full)</h2>
       <p class="note note--warm"><strong>Why can’t a new TikTok LIVE room connect when the relay is busy?</strong> TikTok’s unofficial signing tier limits our free shared relay to <strong>100 distinct TikTok LIVE rooms per 24 hours</strong> across everyone using Frills. Because so many streamers share one free relay, daily room slots can run out during busy hours.</p>
@@ -26,7 +26,7 @@
       <h3 class="subtitle">Windows SmartScreen warning — why it happens &amp; how to stay safe</h3>
       <p class="note note--warm"><strong>Being cautious with downloads is smart.</strong> Because <code>Frills-Helper.exe</code> is a standalone unsigned Windows program, Windows SmartScreen may show <em>“Windows protected your PC”</em> the first time you open it. That warning triggers automatically on <strong>any</strong> independent Windows program that hasn’t paid for an expensive commercial code-signing certificate yet — it means Windows does not recognize the publisher yet, <strong>not</strong> that a virus was found.</p>
       <ul>
-        <li><strong>You never have to run an unsigned <code>.exe</code> if you don’t want to.</strong> The entire helper is open source (<code>AGPL-3.0</code>) so you or anyone you trust can read the source code first, verify the SHA-256 checksum below, and run it directly with Node.js instead — or stick to the free browser relay or Twitch with zero downloads.</li>
+        <li><strong>You never have to download anything if you don’t want to.</strong> Check the SHA-256 checksum below before you open the helper, or stick to the free browser relay or Twitch with zero downloads.</li>
         <li><strong>Zero admin rights &amp; zero startup installs.</strong> It never asks for administrator permission, never touches system files, never adds itself to Windows startup, and stops completely in one click from <strong>Stop PC Helper</strong> on your local dashboard (or when you restart your PC).</li>
       </ul>
 

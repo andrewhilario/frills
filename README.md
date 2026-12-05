@@ -40,7 +40,6 @@ See [helper/README.md](helper/README.md) for architecture, environment variables
 ```bash
 npm run helper:build-exe     # packages Frills-Helper.exe (Windows 64-bit Node SEA)
 npm run helper:build-msix    # packages Frills-Helper.msix (Microsoft Store Desktop Bridge)
-npm run helper:build-source  # packages Frills-Helper-source.zip (clean open-source helper bundle)
 ```
 
 ## Project Layout

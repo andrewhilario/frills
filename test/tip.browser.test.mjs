@@ -162,6 +162,8 @@ test("?tip=show shows it at once to anyone, however much is remembered, and writ
 test("on a phone-sized screen it is a small card at the bottom that fits, with a close button for a thumb; with reduced motion it just appears", { skip }, async () => {
   await page.viewport(390, 844);
   await fresh();
+  assert.equal(await stays(2500), true, "on a phone it does not cover the first screen's buttons");
+  await page.evaluate(`window.scrollTo(0, innerHeight)`);
   await appears();
   const phone = await page.evaluate(`(() => { const r = document.querySelector(".tip").getBoundingClientRect(); return { left: Math.round(r.left), right: Math.round(innerWidth - r.right), bottom: Math.round(innerHeight - r.bottom), height: Math.round(r.height), sideways: document.documentElement.scrollWidth > document.documentElement.clientWidth, button: Math.round(document.querySelector(".tip__close").getBoundingClientRect().width) }; })()`);
   assert.ok(phone.left >= 8 && phone.right >= 8 && phone.bottom >= 8, JSON.stringify(phone));

@@ -3,7 +3,7 @@
 import { LIKERS, LikeBoard } from "./likers.js";
 import { createLikersView } from "./widgets-view.js";
 import { startWidgetEditor } from "./widget-editor.js";
-import { fakeLike, fakeLikeSource } from "./fake-alerts.js";
+import { demoLikers, fakeLike, fakeLikeSource } from "./fake-alerts.js";
 import { createSounds } from "./sounds.js";
 
 const sounds = createSounds();
@@ -18,12 +18,17 @@ startWidgetEditor({
     const view = createLikersView(host);
     let current = settings;
     const cheer = (person) => view.celebrate(person, { onStart: () => sounds.play(current.celebrateSound, { volume: 70, tier: 3 }) });
-    const board = new LikeBoard(settings, { onChange: (top) => view.render(top), onMilestone: cheer });
+    // The preview opens with a few practice likers, so there is a ranking to look at before any button is pressed. The first real like (or Clear)
+    // takes them away again, so they never mix with a real LIVE.
+    let practice = true;
+    const board = new LikeBoard(settings, { onChange: (top) => view.render(top), onMilestone: cheer, entries: demoLikers(settings.milestone) });
     view.apply(settings);
+    view.render(board.top);
+    const dropPractice = () => { if (practice) { practice = false; board.clear(); } };
     let running = null;
     return {
       apply(next) { current = next; view.apply(next); board.setSettings(next); },
-      onEvent: (event) => board.add(event),
+      onEvent: (event) => { if (event?.kind === "like") dropPractice(); board.add(event); },
       tests: {
         likes: () => board.add(fakeLike()),
         crowd: () => { running?.stop(); let left = 40; running = fakeLikeSource((e) => { board.add(e); if (--left <= 0) running?.stop(); }, () => [60, 140]); },
@@ -39,7 +44,7 @@ startWidgetEditor({
           const top = board.top[0] ?? { key: "pondpal", name: "Pond Pal", avatar: "", count: 0 };
           cheer({ ...top, count: Math.max(top.count, board.every + 7), milestone: board.every, rank: 1 });
         },
-        clear: () => { running?.stop(); board.clear(); },
+        clear: () => { running?.stop(); practice = false; board.clear(); },
       },
     };
   },

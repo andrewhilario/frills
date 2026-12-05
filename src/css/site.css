@@ -223,6 +223,7 @@
 /* Small links to the clips: on the overlays page, on the home page and at the top of each editor. */
 .tool__watch, .hero__watch { margin: 0; font-size: var(--text-sm); }
 .hero__watch { margin-top: var(--space-md); }
+.hero__proof { margin: var(--space-sm) 0 0; font-size: var(--text-sm); color: var(--color-ink-2); }
 .note { padding: var(--space-md) var(--space-lg); border-radius: var(--radius-card); background: var(--color-accent-2-tint); color: var(--color-ink); }
 .note--warm { background: var(--color-accent-tint); }
 /* Hallmark · component: PC Helper download card · genre: playful · theme: Hum (site tokens)
@@ -353,6 +354,16 @@
 /* The private Spotify test page. */
 .spotify__card { display: grid; gap: var(--space-sm); padding: var(--space-md); margin-block: var(--space-md); border: 2px solid var(--color-ink); border-radius: var(--radius-card); background: var(--color-paper-2); }
 .spotify__row { display: flex; flex-wrap: wrap; gap: var(--space-sm); align-items: center; }
+.plus-card__alt { flex-basis: 100%; margin: 0; font-size: var(--text-sm); font-weight: 650; color: var(--color-ink-2); }
+@media (min-width: 30rem) { .plus-card__alt { text-align: right; } }
+.compare-wrap { min-width: 0; max-width: 40rem; margin: 0 0 var(--space-xl); overflow-x: auto; border: 1px solid var(--color-rule-2); border-radius: var(--radius-card); background: var(--color-paper); }
+.compare { width: 100%; border-collapse: collapse; font-size: var(--text-sm); line-height: 1.4; }
+.compare th, .compare td { padding: var(--space-xs) var(--space-sm); text-align: left; vertical-align: top; border-top: 1px solid var(--color-rule-2); overflow-wrap: break-word; }
+.compare thead th { border-top: 0; background: var(--color-paper-2); font-weight: 750; }
+.compare tbody th { width: 34%; font-weight: 650; color: var(--color-ink); }
+.compare td { color: var(--color-ink-2); }
+.compare td:last-child { color: var(--color-ink); font-weight: 600; }
+@media (max-width: 30rem) { .compare th, .compare td { padding: var(--space-2xs) var(--space-xs); } }
 .spotify__row input { flex: 1 1 14rem; min-width: 0; }
 .spotify__row [hidden], .spotify__card[hidden] { display: none; } /* a button with its own display still goes when it is hidden */
 .spotify__status[data-state="error"], .ctl__hint[data-state="error"] { color: var(--color-error); font-weight: 600; }

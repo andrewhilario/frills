@@ -3,7 +3,6 @@ import assert from "node:assert/strict";
 import { handleDownloads } from "../worker/downloads.mjs";
 import { stripPeSignature } from "../scripts/build-helper-exe.mjs";
 import { renderAppxManifest, toMsixVersion } from "../scripts/build-helper-msix.mjs";
-import { buildZip } from "../scripts/build-helper-source.mjs";
 
 function fakeR2(entries) {
   return {
@@ -145,25 +144,13 @@ test("handleDownloads counts real GET + initial large Range downloads anonymousl
   assert.equal(points.length, 3);
   assert.deepEqual(points[2].blobs, ["helper_download", "sha256", "direct", ""]);
 
-  // .zip source download -> 1 source_repo event
-  const zipEnv = {
-    DOWNLOADS: fakeR2({
-      "Frills-Helper-source.zip": buildZip([["frills-helper/README.md", Buffer.from("# Frills Helper\n")]]),
-    }),
+  // the helper's source code is not published: the old source archive address is not served, and nothing is counted
+  const zipRes = await handleDownloads(new Request("https://frills.valwidgets.live/downloads/Frills-Helper-source.zip"), {
+    DOWNLOADS: fakeR2({ "Frills-Helper-source.zip": Buffer.from("PK") }),
     EVENTS: env.EVENTS,
-  };
-  const zipRes = await handleDownloads(
-    new Request("https://frills.valwidgets.live/downloads/Frills-Helper-source.zip", {
-      headers: { referer: "https://frills.valwidgets.live/guides/tiktok/" },
-    }),
-    zipEnv,
-  );
-  assert.equal(zipRes.status, 200);
-  assert.equal(zipRes.headers.get("content-type"), "application/zip");
-  const zipBytes = Buffer.from(await zipRes.arrayBuffer());
-  assert.equal(zipBytes.readUInt32LE(0), 0x04034b50, "starts with valid PKZIP local header");
-  assert.equal(points.length, 4);
-  assert.deepEqual(points[3].blobs, ["helper_download", "source_repo", "site", ""]);
+  });
+  assert.equal(zipRes.status, 404);
+  assert.equal(points.length, 3);
 
   // Failing Analytics Engine never blocks downloads
   const resilient = await handleDownloads(new Request("https://frills.valwidgets.live/downloads/Frills-Helper.exe"), {

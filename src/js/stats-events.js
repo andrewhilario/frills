@@ -115,9 +115,23 @@ export function loadOf(pathname) {
   return LOADS.includes(name) ? name : "";
 }
 
+/** A ?ref= label as one of REFS, or "" when it is not ours. Exact labels count as they are; a label that only starts like one of our channels counts as
+ * that channel ("yt1", "ytshorts", "youtube-desc" are YouTube; "tt", "tiktokbio" are TikTok), so a tag made up for one video is still not lost. */
+export function refParam(param = "") {
+  const tag = String(param || "").trim().toLowerCase().slice(0, 40);
+  if (!tag || tag === "other") return "";
+  if (REFS.includes(tag)) return tag;
+  if (/^(yt|youtube|shorts)/.test(tag)) return "youtube";
+  if (/^(tt|tiktok)/.test(tag)) return "tiktok";
+  if (/^(dc|discord)/.test(tag)) return "discord";
+  if (/^(rd|reddit)/.test(tag)) return "reddit";
+  return "";
+}
+
 /** Where a visit came from: a ?ref= label we put in a link wins, then the page it came from, in coarse groups. */
 export function refOf(referrer, host = "", param = "") {
-  if (REFS.includes(param) && param !== "other") return param;
+  const tagged = refParam(param);
+  if (tagged) return tagged;
   let from = "";
   try { from = new URL(referrer).hostname.toLowerCase(); } catch { /* no referrer */ }
   if (!from || from === String(host).toLowerCase()) return "direct";
@@ -132,7 +146,8 @@ export function refOf(referrer, host = "", param = "") {
 
 /** Where a PC Helper download came from: ?ref= wins, same-site referrer is "site", otherwise the same coarse group as refOf. */
 export function downloadSourceOf(referrer, host = "", param = "") {
-  if (REFS.includes(param) && param !== "other") return param;
+  const tagged = refParam(param);
+  if (tagged) return tagged;
   let from = "";
   try { from = new URL(referrer).hostname.toLowerCase(); } catch { /* no referrer */ }
   const own = String(host).toLowerCase().replace(/:\d+$/, "");

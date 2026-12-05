@@ -3,6 +3,7 @@
 //   - it fades in a moment after the page has loaded, in the corner, as two small lines of text (nothing dimmed, nothing in the middle)
 //   - only on the home page, the overlays page and the guides (never on an editor, an overlay, the Quick start itself or the legal pages)
 //   - it takes no focus, covers nothing, and closes with a button, "Not now" or Escape
+//   - on a phone-sized screen it waits until the visitor has scrolled past the first screen, so it never sits on top of the page's own buttons
 //   - at most once in a visit, at most twice in all, never again for 30 days once it has been closed, and never again once the Quick start has
 //     been opened from it
 // The browser remembers one small note (see KEY); nothing leaves the page.
@@ -13,6 +14,9 @@ export const PAGES = ["/", "/overlays/", "/guides/obs/", "/guides/setup/", "/gui
 export const DELAY_MS = 1200; // after the page has loaded
 export const QUIET_DAYS = 30;
 export const MAX_SHOWS = 2;
+export const NARROW_PX = 768; // below this width the card would cover the first screen's buttons, so it waits for a scroll
+/** Whether a phone-sized screen has scrolled far enough for the card to cover nothing that matters. */
+export const scrolledEnough = ({ width, height, scrollY }) => width >= NARROW_PX || scrollY >= height * 0.6;
 
 /** The note in this browser: { shown: how many times it has appeared, closedAt: when it was closed (ms), done: the Quick start was opened from it }. */
 export function readMemory(storage) {
@@ -55,6 +59,15 @@ export function initTip() {
     if (!preview && !ask()) return;
     const typing = document.activeElement?.matches?.("input, textarea, select, [contenteditable]");
     if (document.hidden || typing) { if (tries++ < 6) window.setTimeout(trigger, 3000); return; } // not now: try again in a moment, a few times at most
+    if (!preview && !scrolledEnough({ width: window.innerWidth, height: window.innerHeight, scrollY: window.scrollY })) {
+      const onScroll = () => {
+        if (!scrolledEnough({ width: window.innerWidth, height: window.innerHeight, scrollY: window.scrollY })) return;
+        window.removeEventListener("scroll", onScroll);
+        trigger();
+      };
+      window.addEventListener("scroll", onScroll, { passive: true });
+      return;
+    }
     show();
   };
   const start = () => window.setTimeout(trigger, preview ? 0 : DELAY_MS);

@@ -10,6 +10,7 @@ import { closePlusModal, openPlusModal } from "./plus-modal.js";
 import { decoColorLocked } from "./deco-palette.js";
 import { askDecoPlus } from "./deco-plus.js";
 import { countPrompt } from "./stats.js";
+import { PLUS_REGIONS_SHORT } from "./plus-regions.js";
 
 const NOTICE_COPY = {
   no_pass: "AI voices are part of Frills Plus — speaking with the free browser voice instead.",
@@ -123,7 +124,7 @@ startWidgetEditor({
         }
         if (code === "region_unavailable") {
           setStatus("lock", NOTICE_COPY[code]);
-          setPaywall(true, `AI voices unavailable in ${simCountry || "this region"}`, "Paid AI voices launch first in Tier-1 regions (US, CA, UK, EU, AU, NZ). Free browser voices continue working everywhere.");
+          setPaywall(true, `AI voices unavailable in ${simCountry || "this region"}`, `Paid AI voices are sold in ${PLUS_REGIONS_SHORT} so far (the list is on the Frills Plus page). Free browser voices continue working everywhere.`);
           return;
         }
         const msg = NOTICE_COPY[code] || `TTS notice (${code})`;
@@ -257,7 +258,7 @@ startWidgetEditor({
           setPaywall(
             true,
             `Not available in ${info.country} yet`,
-            "Cloud AI voices are limited to the US, Canada, UK, EU, Australia and New Zealand for now. The free browser voices work everywhere.",
+            `Cloud AI voices are sold in ${PLUS_REGIONS_SHORT} so far, and not here yet. The free browser voices work everywhere.`,
             false,
           );
           return;

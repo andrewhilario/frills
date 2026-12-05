@@ -40,14 +40,22 @@ function saveEditorMode(mode) {
   } catch { /* storage blocked */ }
 }
 
-/**
- * Mounts the Simple / Advanced segmented switch near the top of `.panel`, applies `data-editor-mode`
- * on `document.body`, and returns `{ mode(), setMode(m), markControls(entries), addAdvancePrompt(anchor) }`.
- */
-export function mountEditorMode({ kind = "", panel = document.querySelector(".panel"), onChange = null } = {}) {
-  let current = readEditorMode();
-  const simpleSet = new Set(SIMPLE_KEYS[kind] ?? []);
+const HINTS = {
+  simple: "Quick setup: pick a look, adjust the essentials, and copy your link. Switch to Advanced anytime for every color, font & slider.",
+  advanced: "Showing every color, font, animation and fine-tuning control. Switch back to Simple setup anytime for just the essentials.",
+};
 
+/** The switch as the page already drew it (src/partials/ed-mode.html, so the page does not jump when this script runs), or null. */
+function adoptBar(panel) {
+  const bar = panel?.querySelector(".ed-mode");
+  const btnSimple = bar?.querySelector('.ed-mode__btn[data-mode="simple"]');
+  const btnAdv = bar?.querySelector('.ed-mode__btn[data-mode="advanced"]');
+  const hint = bar?.querySelector(".ed-mode__hint");
+  return btnSimple && btnAdv && hint ? { bar, btnSimple, btnAdv, hint } : null;
+}
+
+/** Draws the switch when the page has none (and puts it after the intro, or the "watch the setup" line). */
+function buildBar(panel) {
   const bar = document.createElement("div");
   bar.className = "ed-mode";
   bar.setAttribute("role", "region");
@@ -85,13 +93,23 @@ export function mountEditorMode({ kind = "", panel = document.querySelector(".pa
     else panel.prepend(bar);
   }
 
+  return { bar, btnSimple, btnAdv, hint };
+}
+
+/**
+ * Mounts the Simple / Advanced segmented switch near the top of `.panel`, applies `data-editor-mode`
+ * on `document.body`, and returns `{ mode(), setMode(m), markControls(entries), addAdvancePrompt(anchor) }`.
+ */
+export function mountEditorMode({ kind = "", panel = document.querySelector(".panel"), onChange = null } = {}) {
+  let current = readEditorMode();
+  const simpleSet = new Set(SIMPLE_KEYS[kind] ?? []);
+  const { btnSimple, btnAdv, hint } = adoptBar(panel) ?? buildBar(panel);
+
   const sync = () => {
     document.body.dataset.editorMode = current;
     btnSimple.setAttribute("aria-pressed", String(current === "simple"));
     btnAdv.setAttribute("aria-pressed", String(current === "advanced"));
-    hint.textContent = current === "simple"
-      ? "Quick setup: pick a look, adjust the essentials, and copy your link. Switch to Advanced anytime for every color, font & slider."
-      : "Showing all colors, fonts, animations, and fine-tuning controls.";
+    hint.textContent = HINTS[current];
     onChange?.(current);
   };
 

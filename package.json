@@ -16,7 +16,6 @@
     "helper:bridge": "node helper/server.mjs --bridge",
     "helper:build-exe": "node scripts/build-helper-exe.mjs",
     "helper:build-msix": "node scripts/build-helper-msix.mjs",
-    "helper:build-source": "node scripts/build-helper-source.mjs",
     "relay": "node helper/keep.mjs",
     "tiktok:setup": "cd helper && npm install --ignore-scripts --no-audit --no-fund",
     "test": "node scripts/test.mjs",

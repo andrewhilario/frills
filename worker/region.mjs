@@ -3,17 +3,10 @@
 
 import { resolveCredential } from "./plus-credential.mjs";
 import { isCompPlus, plusActive } from "./accounts.mjs";
+import { NEVER_PLUS_COUNTRIES, PLUS_COUNTRIES } from "../src/js/plus-regions.js";
 
-export const DEFAULT_PRO_COUNTRIES = new Set([
-  // North America & Oceania
-  "US", "CA", "AU", "NZ",
-  // UK & Ireland
-  "GB", "IE",
-  // EU-27 + EFTA
-  "AT", "BE", "BG", "HR", "CY", "CZ", "DK", "EE", "FI", "FR",
-  "DE", "GR", "HU", "IS", "IT", "LV", "LI", "LT", "LU", "MT",
-  "NL", "NO", "PL", "PT", "RO", "SK", "SI", "ES", "SE", "CH",
-]);
+// The list lives in src/js/plus-regions.js so the pages that name the countries say the same thing. The Philippines is never on it.
+export const DEFAULT_PRO_COUNTRIES = new Set(PLUS_COUNTRIES);
 
 export const json = (status, body, extra = {}) =>
   new Response(JSON.stringify(body), {
@@ -53,7 +46,8 @@ export function regionOf(request, env) {
 export function allowedCountries(env) {
   const raw = String(env?.PRO_COUNTRIES ?? "").trim();
   if (!raw) return DEFAULT_PRO_COUNTRIES;
-  return new Set(raw.split(",").map((c) => c.trim().toUpperCase()).filter((c) => /^[A-Z]{2}$/.test(c)));
+  // (an override can narrow or widen the list, but never sells where the owner said no: see NEVER_PLUS_COUNTRIES)
+  return new Set(raw.split(",").map((c) => c.trim().toUpperCase()).filter((c) => /^[A-Z]{2}$/.test(c) && !NEVER_PLUS_COUNTRIES.includes(c)));
 }
 
 const IPV4 = /^(?:\d{1,3}\.){3}\d{1,3}$/;

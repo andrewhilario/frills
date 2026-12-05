@@ -60,6 +60,11 @@ test("a page is grouped, an editor is named, an overlay is told apart, the platf
   assert.equal(refOf("https://example.org/", host, "ad2"), "ad2", "a ?ref= label we put in a link wins");
   assert.equal(refOf("https://www.tiktok.com/", host, "bio"), "bio");
   assert.equal(refOf("https://www.tiktok.com/", host, "evil"), "tiktok", "a label that is not ours is ignored");
+  for (const tag of ["yt1", "YT2", "ytshorts", "youtube-desc", "shorts"]) assert.equal(refOf("", host, tag), "youtube", `?ref=${tag} counts as YouTube`);
+  for (const tag of ["tt", "tiktokbio", "TikTok"]) assert.equal(refOf("", host, tag), "tiktok", `?ref=${tag} counts as TikTok`);
+  assert.equal(refOf("", host, "discord-server"), "discord");
+  assert.equal(refOf("", host, "other"), "direct", "other is never a label we put in a link");
+  assert.equal(downloadSourceOf("", host, "yt9"), "youtube");
   assert.equal(downloadSourceOf("https://frills.example/guides/tiktok/", host), "site");
   assert.equal(downloadSourceOf("", host), "direct");
   assert.equal(downloadSourceOf("https://www.youtube.com/watch?v=1", host), "youtube");

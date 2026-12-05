@@ -3,7 +3,7 @@
   "title": "Frills Plus: what you get, cancelling and refunds | Frills",
   "description": "Frills stays free. Frills Plus ($5.99/mo) adds a 1-Link Master Scene for OBS & TikTok, 1-click theme sync, AI pet voices & PNGTuber uploads, and cloud backup.",
   "path": "/plus/",
-  "updated": "2026-11-24",
+  "updated": "2026-12-05",
   "published": "2026-11-15",
   "css": "page",
   "js": "account",
@@ -26,6 +26,27 @@
     </header>
 
     <div class="article__body">
+      <h2 class="subtitle" id="compare">Free and Frills Plus side by side</h2>
+      <div class="compare-wrap">
+        <table class="compare">
+          <caption class="visually-hidden">What free Frills and Frills Plus each include</caption>
+          <thead>
+            <tr><th scope="col">What</th><th scope="col">Free</th><th scope="col">Frills Plus</th></tr>
+          </thead>
+          <tbody>
+            <tr><th scope="row">Every overlay and look</th><td>Yes, no account</td><td>Yes</td></tr>
+            <tr><th scope="row">TikTok connection</th><td>The shared free relay</td><td>Your own 24/7 connection, with the free one as backup</td></tr>
+            <tr><th scope="row">One link for a whole scene</th><td>No</td><td>Yes, 16:9 or 9:16</td></tr>
+            <tr><th scope="row">Totals after a crash</th><td>Only in that browser source</td><td>Backed up to your account</td></tr>
+            <tr><th scope="row">Talking Pet voices</th><td>Browser voices</td><td>150,000 AI voice characters a month</td></tr>
+            <tr><th scope="row">Control from your phone</th><td>No</td><td>Yes</td></tr>
+            <tr><th scope="row">Actions and sticky notes</th><td>10 of each</td><td>Unlimited</td></tr>
+            <tr><th scope="row">Gift jar colors</th><td>5 colors</td><td>Any color</td></tr>
+            <tr><th scope="row">Price</th><td>Free</td><td>$5.99 a month<span data-yearly-only hidden> or {{plusYearlyPrice}} a year</span></td></tr>
+          </tbody>
+        </table>
+      </div>
+
       <section class="plus-card" aria-labelledby="plus-plan-title">
         <div class="plus-card__top">
           <div class="acct-card__head">
@@ -33,18 +54,19 @@
             <span class="acct-badge" data-tone="soon">Monthly</span>
           </div>
           <p class="plus-card__price">$5.99 <span class="plus-card__per">/ month</span></p>
+          <p class="plus-card__alt" data-yearly-only hidden>or {{plusYearlyPrice}} a year, about two months free</p>
         </div>
         <p class="plus-card__meta">Renews monthly until cancelled · 14-day full refund · Sold via Polar</p>{{{plusPromoBanner}}}
         <ul class="plus-card__list">
           <li><strong>One link for your whole scene.</strong> Combine chat, alerts, gift jar, goals, timer, top gifters and talking pet into one OBS or TikTok LIVE Studio source (16:9 or 9:16), and rearrange it any time without touching OBS.</li>
-          <li><strong>Change your look in one click.</strong> Save up to 50 permanent <code>/o/…</code> links, then switch every open OBS source to a new theme without pasting a link again.</li>
           <li><strong>Your totals survive a crash.</strong> Subathon timers, gift jars, goal bars and the weekly, monthly and all-time top gifters and likers back themselves up, so an OBS crash or PC restart never wipes them.</li>
+          <li><strong>Natural AI voices and your own mascot.</strong> 150,000 AI voice characters a month (about 3,000 messages) and custom idle, talking and excited mascot pictures on <a href="/tts/">Talking Pet</a>, plus golden ★ VIP spotlights with your own GIFs and sounds for big cheers and sub bombs in <a href="/alerts/">Alerts</a>.</li>
+          <li><strong>Change your look in one click.</strong> Save up to 50 permanent <code>/o/…</code> links, then switch every open OBS source to a new theme without pasting a link again.</li>
           <li><strong>Control it from your phone.</strong> Start, pause or add time to your <a href="/timer/">Subathon Timer</a>, fire test alerts, speak <a href="/tts/">Talking Pet</a> lines, fill <a href="/jar/">Gift Jars</a> and bump <a href="/goal/">Goal Bars</a> from your <a href="/account/">account page</a>, and download a post-stream MVP recap picture (9:16 or 16:9).</li>
           <li><strong>Collector Stream Outlines &amp; Freeform Box Resizing.</strong> Drag and resize every cutout, card, banner, or nameplate to exact pixels on <a href="/outline/">Stream Outline</a>, plus unlock 4 collector vector frames (Cyber Tactical HUD, Celestial Filigree, Scrapbook Washi, Plush Ribbon), custom backdrop wallpapers behind transparent cutouts, orbiting/twinkling border animations, 10-row Gift Rewards &amp; Commands boards, rotating socials, custom corner mascot uploads, 4K transparent PNG exports, and full-screen Master Scene framing.</li>
           <li><strong>Your own jar color.</strong> Pick any color for your <a href="/jar/">Gift jar</a>, its glow and the rising liquid, on all 14 jars. Five jar colors stay free.</li>
           <li><strong>Paint your mascots.</strong> Repaint the mascots on your chat, your <a href="/tts/">Talking Pet</a> and your <a href="/outline/">Stream Outline</a> in eight ready-made palettes, or pick two colors of your own. The eyes, faces and outlines stay as drawn, and the mascots' own colors stay free.</li>
           <li><strong>No limits on Actions.</strong> Go past 10 free rules and 10 free automatic pastel sticky notes in <a href="/actions/">Actions</a>: unlimited automatic named viewer stickers in custom shapes (pastel note, heart, star, chibi paw, dreamy cloud), plus VTube Studio hotkeys, props, expressions, zoom/flip and tints, set off by TikTok gifts, Twitch bits and subs, or chat commands.</li>
-          <li><strong>Natural AI voices and your own mascot.</strong> 150,000 AI voice characters a month (about 3,000 messages) and custom idle, talking and excited mascot pictures on <a href="/tts/">Talking Pet</a>, plus golden ★ VIP spotlights with your own GIFs and sounds for big cheers and sub bombs in <a href="/alerts/">Alerts</a>.</li>
           <li><strong>Your own TikTok connection.</strong> A dedicated 24/7 cloud connection that falls back to the free one, so you never miss a paid alert. Twitch needs no key.</li>
           <li><strong>Free Frills stays free.</strong> Everything that is free today stays free, with no account. Frills Plus does not take any free feature away, and it falls back cleanly if it ends.</li>
         </ul>
@@ -67,7 +89,6 @@
         </form>
         <p class="form__status" id="plus-card-status" role="status" aria-live="polite" hidden></p>
       </section>
-
 
       <h2 class="subtitle" id="how-to-use">Step-by-step setup guide</h2>
       <p>Already subscribed? The page <a href="/guides/plus/">How to use Frills Plus, step by step</a> puts these steps in order, starting with your first five minutes.</p>
@@ -149,7 +170,7 @@
       <h2 class="subtitle">Price and billing</h2>
       <p>Frills Plus is $5.99 a month; the final total including any local sales tax or VAT is shown on the checkout page before you pay. It renews every month until you cancel. You sign in with an email link first, so the payment is tied to your account and not to a key you could lose.</p>
       <p data-yearly-only hidden>You can also pay once a year: {{plusYearlyPrice}} a year, which is about two months free. It is the same Frills Plus, with the same 150,000 AI voice characters every month, and it renews every year until you cancel. Choose <strong>Yearly</strong> on the plan card once you are signed in. If you pay monthly now and want to switch, cancel on the <a href="/account/">account page</a> and choose Yearly when your paid month ends.</p>
-      <p>Frills Plus is sold through Polar, which acts as Merchant of Record, takes the payment, charges any sales tax or VAT and sends your receipt. For now it is sold in the United States, Canada, the United Kingdom, Ireland, the European Union and EFTA countries, Australia and New Zealand. The free browser voices and free overlays work everywhere.</p>
+      <p id="where">Frills Plus is sold through Polar, which acts as Merchant of Record, takes the payment, charges any sales tax or VAT and sends your receipt. It is sold in {{plusRegionsText}}. The free browser voices and free overlays work everywhere.</p>
 
       <h2 class="subtitle">Cancelling</h2>
       <p>Sign in on the <a href="/account/">account page</a> and press <strong>Manage or cancel</strong>. It opens your billing portal at Polar, where you can also change your card and see your receipts. If you cancel, Frills Plus stays on until the end of the period you already paid for, then stops and does not charge you again. You do not have to write to us.</p>

@@ -6,7 +6,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { localDatabase } from "../scripts/lib/d1-sqlite.mjs";
 import { COOKIE, handleAccount } from "../worker/account-routes.mjs";
-import { checkProRegion, sameSecret, handleProStatus, regionOf } from "../worker/region.mjs";
+import { DEFAULT_PRO_COUNTRIES, checkProRegion, sameSecret, handleProStatus, regionOf } from "../worker/region.mjs";
 import { handleDevPass, handleTts, handleVoiceSample, handleCohost, sanitizeCohostReply } from "../worker/tts.mjs";
 import { handleAdmin } from "../worker/admin.mjs";
 import worker from "../worker/index.mjs";
@@ -45,6 +45,16 @@ test("region lock allows Tier-1 countries, localhost DEV, PRO_COUNTRIES override
   assert.equal(checkProRegion(reqWithCf(`${SITE}/`, {}, "GB"), {}).eligible, true);
   assert.equal(checkProRegion(reqWithCf(`${SITE}/`, {}, "PH"), {}).eligible, false);
   assert.equal(checkProRegion(reqWithCf(`${SITE}/`, {}, "BR"), {}).eligible, false);
+  // the second wave (5 Dec 2026): territories of the first markets, East Asia, the Gulf and Israel, and part of Latin America
+  for (const c of ["PR", "JE", "RE", "MC", "JP", "KR", "SG", "HK", "TW", "AE", "SA", "IL", "MX", "CL"]) {
+    assert.equal(checkProRegion(reqWithCf(`${SITE}/`, {}, c), {}).eligible, true, `${c} is open`);
+  }
+  // still closed: the Philippines (never), and markets not opened yet
+  for (const c of ["PH", "ID", "MY", "TH", "VN", "IN", "BR", "AR", "TR", "NG", "RU", "XX"]) {
+    assert.equal(checkProRegion(reqWithCf(`${SITE}/`, {}, c), {}).eligible, false, `${c} is closed`);
+  }
+  assert.equal(DEFAULT_PRO_COUNTRIES.size, 75);
+  assert.equal(DEFAULT_PRO_COUNTRIES.has("PH"), false);
 
   // Local dev works globally without Cloudflare cf.country
   assert.deepEqual(checkProRegion(new Request("http://localhost:8765/api/pro/status"), {}), { eligible: true, country: "DEV", reason: "local_dev" });
@@ -78,8 +88,9 @@ test("region lock allows Tier-1 countries, localhost DEV, PRO_COUNTRIES override
   assert.equal(checkProRegion(reqWithCf(`${SITE}/`, { headers: { "cf-connecting-ip": "2001:4455:907a:e001::1" } }, "PH"), allowEnv).eligible, false);
   assert.equal(checkProRegion(reqWithCf(`${SITE}/`, { headers: { "cf-connecting-ip": "198.51.100.99", "x-forwarded-for": "198.51.100.42" } }, "PH"), allowEnv).eligible, false);
 
-  // PRO_COUNTRIES override restricts or expands list dynamically
-  assert.equal(checkProRegion(reqWithCf(`${SITE}/`, {}, "PH"), { PRO_COUNTRIES: "PH,SG" }).eligible, true);
+  // PRO_COUNTRIES override restricts or expands list dynamically, but never sells in the Philippines (the owner's rule)
+  assert.equal(checkProRegion(reqWithCf(`${SITE}/`, {}, "SG"), { PRO_COUNTRIES: "PH,SG" }).eligible, true);
+  assert.equal(checkProRegion(reqWithCf(`${SITE}/`, {}, "PH"), { PRO_COUNTRIES: "PH,SG" }).eligible, false, "PH stays off even when an override lists it");
   assert.equal(checkProRegion(reqWithCf(`${SITE}/`, {}, "US"), { PRO_COUNTRIES: "PH,SG" }).eligible, false);
 
   // The status answer says nothing about a payment address: buying is on the account page, where the payment is tied to an account

@@ -28,7 +28,7 @@ const assetOf = (html, kind) => (new RegExp(`${kind === "css" ? 'href="(/assets/
 
 test("the pages we expect are all there", () => {
   const urls = pages.map((p) => p.url).sort();
-  const base = ["/","/404.html","/actions/","/admin/","/admin/office/","/admin/stats/","/alerts/","/changelog/","/check/","/counter/","/editor/","/feedback/","/gallery/","/gifters/","/gifts/","/goal/","/guides/alerts/","/guides/both/","/guides/live-studio/","/guides/not-showing/","/guides/obs/","/guides/setup/","/guides/sizes/","/guides/songs/","/guides/test/","/guides/tiktok/","/jar/","/labels/","/likers/","/looks/","/looks/bunny-cloud/","/looks/frog-pond/","/looks/hamster-burrow/","/looks/neko-cafe/","/matcha/","/matcha/actions/","/matcha/alerts/","/matcha/counter/","/matcha/gallery/","/matcha/gifters/","/matcha/gifts/","/matcha/goal/","/matcha/jar/","/matcha/labels/","/matcha/likers/","/matcha/outline/","/matcha/songs/","/matcha/timer/","/matcha/tts/","/matcha/wheel/","/outline/","/overlay/","/overlay/actions/","/overlay/alerts/","/overlay/counter/","/overlay/gallery/","/overlay/gifters/","/overlay/gifts/","/overlay/goal/","/overlay/jar/","/overlay/labels/","/overlay/likers/","/overlay/outline/","/overlay/songs/","/overlay/timer/","/overlay/tts/","/overlay/wheel/","/overlays/","/overlays/faq/","/privacy/","/songs/","/spotify/","/spotify/callback/","/start/","/status/","/timer/","/tts/","/twitch/","/twitch/callback/","/wheel/"];
+  const base = ["/","/404.html","/actions/","/admin/","/admin/office/","/admin/stats/","/alerts/","/changelog/","/check/","/counter/","/editor/","/feedback/","/gallery/","/gifters/","/gifts/","/goal/","/guides/","/guides/alerts/","/guides/both/","/guides/live-studio/","/guides/not-showing/","/guides/obs/","/guides/setup/","/guides/sizes/","/guides/songs/","/guides/test/","/guides/tiktok/","/jar/","/labels/","/likers/","/looks/","/looks/bunny-cloud/","/looks/frog-pond/","/looks/hamster-burrow/","/looks/neko-cafe/","/matcha/","/matcha/actions/","/matcha/alerts/","/matcha/counter/","/matcha/gallery/","/matcha/gifters/","/matcha/gifts/","/matcha/goal/","/matcha/jar/","/matcha/labels/","/matcha/likers/","/matcha/outline/","/matcha/songs/","/matcha/timer/","/matcha/tts/","/matcha/wheel/","/outline/","/overlay/","/overlay/actions/","/overlay/alerts/","/overlay/counter/","/overlay/gallery/","/overlay/gifters/","/overlay/gifts/","/overlay/goal/","/overlay/jar/","/overlay/labels/","/overlay/likers/","/overlay/outline/","/overlay/songs/","/overlay/timer/","/overlay/tts/","/overlay/wheel/","/overlays/","/overlays/faq/","/privacy/","/songs/","/spotify/","/spotify/callback/","/start/","/status/","/timer/","/tts/","/twitch/","/twitch/callback/","/wheel/"];
   const expected = site.plusAccounts ? [...base, "/account/", "/account/verify/", "/guides/plus/", "/o/", "/plus/"].sort() : base;
   assert.deepEqual(urls, expected);
 });
@@ -132,7 +132,7 @@ test("the security headers are in place", () => {
 test("the only outside addresses are Twitch, the site itself, Tally and the standards", () => {
   const relayHost = site.relayUrl ? new URL(site.relayUrl).host : "no-relay.invalid";
   const plusRelayHost = site.plusRelayUrl ? new URL(site.plusRelayUrl).host : "no-plus-relay.invalid";
-  const allowed = [new RegExp(`^${relayHost.replace(/\./g, "\\.")}$`), new RegExp(`^${plusRelayHost.replace(/\./g, "\\.")}$`), /^static-cdn\.jtvnw\.net$/, /^irc-ws\.chat\.twitch\.tv$/, /^eventsub\.wss\.twitch\.tv$/, /^api\.twitch\.tv$/, /^id\.twitch\.tv$/, /^accounts\.spotify\.com$/, /^api\.spotify\.com$/, /^www\.spotify\.com$/,/^developer\.spotify\.com$/, /^i\.scdn\.co$/, ...(site.repoUrl ? [/^github\.com$/] : []), new RegExp(`^${new URL(site.url).host.replace(/\./g, "\\.")}$`), new RegExp(`^${new URL(site.tally.url).host.replace(/\./g, "\\.")}$`), /^schema\.org$/, /^www\.w3\.org$/, /^www\.sitemaps\.org$/];
+  const allowed = [new RegExp(`^${relayHost.replace(/\./g, "\\.")}$`), new RegExp(`^${plusRelayHost.replace(/\./g, "\\.")}$`), /^static-cdn\.jtvnw\.net$/, /^irc-ws\.chat\.twitch\.tv$/, /^eventsub\.wss\.twitch\.tv$/, /^api\.twitch\.tv$/, /^id\.twitch\.tv$/, /^accounts\.spotify\.com$/, /^api\.spotify\.com$/, /^www\.spotify\.com$/,/^developer\.spotify\.com$/, /^i\.scdn\.co$/, ...(site.repoUrl ? [/^github\.com$/] : []), new RegExp(`^${new URL(site.url).host.replace(/\./g, "\\.")}$`), new RegExp(`^${new URL(site.tally.url).host.replace(/\./g, "\\.")}$`), /^schema\.org$/, /^www\.w3\.org$/, /^www\.sitemaps\.org$/, /^www\.youtube\.com$/, /^www\.tiktok\.com$/]; // (YouTube and TikTok: plain footer links to the Frills channels, never loaded by a page)
   for (const file of files.filter((f) => /\.(html|js|css|xml|txt)$/.test(f) && !f.startsWith("fonts/licenses/"))) {
     const isActionsJs = /^assets\/actions(?:Overlay)?-[^/]+\.js$/.test(file);
     for (const m of read(file).matchAll(/(https?|wss?):\/\/([a-z0-9.-]+(?::\d+)?)/gi)) {
@@ -349,7 +349,7 @@ test("the Quick start page is there, is found from the home page and the footer,
 });
 
 // ── search and AI-assistant basics (the SEO and GEO audit of 1 November 2026, SEO-GEO-AUDIT-2026-11-01.md) ──────────────────────────────────────────────────────────
-const titleOf = (html) => (/<title>([^<]*)<\/title>/.exec(html) ?? [])[1];
+const titleOf = (html) => ((/<title>([^<]*)<\/title>/.exec(html) ?? [])[1] ?? "").replace(/&amp;/g, "&"); // as a search result shows it: "&amp;" is one "&"
 const ldOf = (html) => [...html.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g)].map((m) => JSON.parse(m[1].replace(/\\u003c/g, "<")));
 
 test("every indexable page has a title that Google shows whole (25 to 60 characters)", () => {
@@ -471,6 +471,6 @@ test("static helper-version.json matches site.config.json and carries short-live
   assert.equal(meta.sha256, site.helperSha256);
   assert.equal(meta.sizeMb, site.helperSizeMb);
   assert.equal(meta.guideUrl, `${site.url}/guides/tiktok/#pc-helper`);
-  assert.equal(meta.sourceUrl, `${site.url}/downloads/Frills-Helper-source.zip`);
+  assert.equal(meta.sourceUrl, undefined, "the helper's source code is not published");
   assert.match(read("_headers"), /\/helper-version\.json\n  Cache-Control: public, max-age=300/);
 });
