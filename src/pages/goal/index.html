@@ -15,7 +15,7 @@
   "jsonld": ["webapp"]
 }
 -->
-<main class="workspace" id="main">
+<main class="workspace" id="main" data-client="{{twitchClientId}}" data-ticker="{{tickerJs}}">
   <section class="preview" id="preview" data-back="dark" aria-label="Live preview of your goal">
     <div class="preview__bar">
       <span class="preview__tag">Preview</span>
@@ -67,6 +67,7 @@
       </div>
       <div id="source"></div>
       <p class="ctl__hint" id="relay-note" role="status"></p>
+      {{>followbox}}
     </section>
 
     <section class="step-card" aria-labelledby="s4">

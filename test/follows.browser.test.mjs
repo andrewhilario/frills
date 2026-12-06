@@ -399,3 +399,34 @@ test("the follows page with channel points ticked and allowed: a redeemed reward
     await page.evaluate(`localStorage.removeItem("frills:twitch:login"); localStorage.removeItem("frills:twitch:points")`);
   }
 });
+
+test("the goal and the actions pages: Twitch has the follow box, ticking it puts the code in the link, and a follower in the box counts for a follow goal", { skip }, async () => {
+  for (const path of ["goal", "actions"]) {
+    await page.goto(`${base}/${path}/?platform=twitch`, { settle: 500 });
+    await page.evaluate(`localStorage.clear()`); // an earlier test ticked the box
+    await page.goto(`${base}/${path}/?platform=twitch`, { settle: 800 });
+    const visible = (sel) => page.evaluate(`(() => { const n = document.querySelector(${JSON.stringify(sel)}); return Boolean(n) && !n.hidden && n.offsetParent !== null; })()`);
+    assert.equal(await visible(".followbox"), true, `${path}: the follow box shows on Twitch`);
+    await page.evaluate(`(() => { const i = document.getElementById("source-channel"); i.value = "pond_cafe"; i.dispatchEvent(new Event("input", { bubbles: true })); })()`);
+    const link = () => page.evaluate(`document.getElementById("link").value`);
+    assert.ok(!(await link()).includes("follows="), `${path}: off to begin with`);
+    await page.evaluate(`document.getElementById("follows-on").click()`);
+    const code = await page.evaluate(`JSON.parse(localStorage.getItem("frills:twitch:bridge")).code`);
+    assert.match(code, /^[A-Za-z0-9_-]{16}$/);
+    assert.equal(new URL(await link()).searchParams.get("follows"), code, `${path}: the code is in the link`);
+    await page.evaluate(`[...document.querySelectorAll("#source .chip")].find((b) => b.textContent.trim() === "TikTok").click()`);
+    assert.equal(await visible(".followbox"), false, `${path}: TikTok has no box`);
+    assert.ok(!(await link()).includes("follows="), `${path}: and no code in the link`);
+  }
+  // the goal overlay counts a follower from the box toward a follow goal (and only once)
+  const goalCode = "goalbox123456789";
+  await page.goto(`${base}/overlay/goal/?channel=pond_cafe&platform=twitch&follows=${goalCode}&type=follow&target=100&step=0&fromLive=0&start=10`, { settle: 1500 });
+  const numbers = () => page.evaluate(`document.querySelector(".goal__numbers")?.textContent ?? ""`);
+  assert.match(await numbers(), /90 to go/);
+  await postToBox({ id: "goal-1", user: "mochi_bun", name: "Mochi Bun" }, { code: goalCode });
+  await until(async () => /89 to go/.test(await numbers()), 15000);
+  assert.match(await page.evaluate(`document.querySelector(".goal__gain")?.textContent ?? ""`), /Mochi Bun/);
+  await postToBox({ id: "goal-1", user: "mochi_bun", name: "Mochi Bun" }, { code: goalCode });
+  await sleep(2500);
+  assert.match(await numbers(), /89 to go/, "the same follow does not count twice");
+});

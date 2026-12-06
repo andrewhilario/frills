@@ -40,6 +40,7 @@
 body[data-editor-mode="simple"] .ed-adv { display: none !important; }
 body[data-editor-mode="simple"] .preview-tools { display: none !important; }
 body[data-editor-mode="advanced"] .ed-adv-link { display: none !important; }
+body[data-editor-mode="advanced"] .ed-simple { display: none !important; }
 .step-card { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-md); min-width: 0; padding: var(--space-lg); background: var(--color-paper); border-radius: var(--radius-card); box-shadow: var(--shadow-soft); }
 .step-card__head { display: flex; align-items: center; gap: var(--space-sm); min-width: 0; }
 .step-card__num { display: grid; place-items: center; width: 2.25rem; height: 2.25rem; flex: none; border: 2px solid var(--color-ink); border-radius: 50%; font-weight: 800; background: var(--color-accent); }
@@ -114,7 +115,7 @@ body[data-editor-mode="advanced"] .ed-adv-link { display: none !important; }
 .items__warn { margin: 0; font-size: var(--text-xs); font-weight: 600; color: var(--color-error); }
 
 /* Hallmark · component: OBS & Stream Actions workbench (OBS setup, rule cards, step chains, activity log) · theme: Hum */
-.act-obs, .act-obs__tools, .act-obs__sub, .act-rules, .act-steps, .act-import { display: grid; gap: var(--space-sm); min-width: 0; }
+.act-obs, .act-obs__core, .act-obs__tools, .act-obs__sub, .act-rules, .act-steps, .act-import { display: grid; gap: var(--space-sm); min-width: 0; }
 .act-obs__tools { padding-top: var(--space-sm); border-top: 2px dashed var(--color-rule-2); }
 .act-vts { display: grid; gap: var(--space-xs); margin-top: var(--space-xs); padding-top: var(--space-md); border-top: 2px dashed var(--color-rule-2); min-width: 0; }
 .act-vts__head { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-xs); }
@@ -155,6 +156,21 @@ body[data-editor-mode="advanced"] .ed-adv-link { display: none !important; }
 .act-step__head select { flex: 1 1 0; min-width: 0; max-width: none; }
 .act-rule__foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-xs); }
 .act-rule__del { color: var(--color-error); }
+/* Simple setup: ready-made actions to pick from, then one plain sentence and a few blanks per action */
+.act-recipes { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-sm); min-width: 0; }
+.act-recipes__group { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-2xs); min-width: 0; }
+.act-recipes__name { margin: 0; font-family: var(--font-label); font-size: 0.7rem; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; color: var(--color-accent-2-deep); }
+.act-recipes__chips { display: flex; flex-wrap: wrap; gap: var(--space-2xs); min-width: 0; }
+.act-recipe { white-space: nowrap; }
+.act-quick { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-xs); min-width: 0; }
+.act-quick__says { margin: 0; font-size: var(--text-sm); line-height: 1.5; font-weight: 600; overflow-wrap: anywhere; }
+.act-quick__need { margin: 0; padding: var(--space-2xs) var(--space-xs); border-radius: var(--radius-sm); background: var(--color-accent-tint); border: 1px solid var(--color-ink); font-size: var(--text-xs); line-height: 1.45; font-weight: 600; }
+.act-quick__actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-xs); }
+.act-rule__build { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-sm); min-width: 0; }
+/* Step 2 shows only what the actions switched on really need (the page sets data-needs-obs and data-needs-vts) */
+body[data-editor-mode="simple"] #act-connect[data-needs-obs="false"] .act-obs__core, body[data-editor-mode="simple"] #act-connect[data-needs-obs="false"] .act-s2-hint { display: none; }
+body[data-editor-mode="simple"] #act-connect[data-needs-vts="false"] .act-vts { display: none; }
+body[data-editor-mode="simple"] #act-connect[data-needs-obs="false"] .act-vts { margin-top: 0; padding-top: 0; border-top: 0; }
 .act-limit { margin: 0; padding: var(--space-xs) var(--space-sm); border-radius: var(--radius-input); background: var(--color-accent-tint); border: 1.5px solid var(--color-ink); font-size: var(--text-xs); line-height: 1.45; }
 .act-limit a { font-weight: 700; }
 .act-log-wrap { flex: none; display: grid; gap: 4px; max-height: 7.5rem; overflow: auto; padding: var(--space-xs) var(--space-md); border-top: 1px solid rgba(255, 255, 255, 0.14); background: rgba(12, 16, 26, 0.72); color: var(--color-stage-ink); }

@@ -38,11 +38,11 @@ export function overlaysFaq({ kb = 19, relayUrl = "", plus = false } = {}) {
     },
     {
       q: "How do follow alerts work on Twitch, and why do they need a login?",
-      a: "Twitch only tells a logged-in streamer who follows them, so Frills cannot see follows from public chat the way it sees subs and bits. Open <a href=\"/twitch/\">the Twitch follows page</a>, log in with Twitch once (it asks for one permission: seeing who follows your channel), and keep that page open while you stream. Each new follower becomes an alert. In the alerts editor, pick Twitch and tick “Show Twitch follows in my alerts link”, then copy the link into your streaming app. Twitch logins end after a while, and the page tells you when you need to log in again.",
+      a: "Twitch only tells a logged-in streamer who follows them, so Frills cannot see follows from public chat the way it sees subs and bits. Open <a href=\"/twitch/\">the Twitch follows page</a>, log in with Twitch once (it asks for one permission: seeing who follows your channel), and keep that page open while you stream. Each new follower becomes an alert. In the alerts, goal or actions editor, pick Twitch and tick “Show Twitch follows in my link”, then copy the link into your streaming app. A follow goal counts those followers, and an action can run on a new follower. Channel point rewards work the same way, with one more permission, and can start an action too. Twitch logins end after a while, and the page tells you when you need to log in again.",
     },
     {
       q: "Is my Twitch login safe?",
-      a: "The login stays in your own browser and is never sent to Frills. Frills only receives the name of each new follower (so your overlay can show it), and keeps those names for one day. You can log out on the follows page, and you can remove Frills in your Twitch connections settings at any time. We have tried this with a test login, so tell us if anything looks wrong.",
+      a: "The login stays in your own browser and is never sent to Frills. Frills only receives the name of each new follower (so your overlay can show it) and, if you turn channel point rewards on, who redeemed, the reward’s name, what it cost and the words they typed. It keeps these for one day. You can log out on the follows page, and you can remove Frills in your Twitch connections settings at any time. We have tried this with a test login, so tell us if anything looks wrong.",
     },
     {
       q: "Why are some gifts, follows or likes missing?",

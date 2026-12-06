@@ -15,7 +15,7 @@
   "jsonld": ["webapp"]
 }
 -->
-<main class="workspace" id="main">
+<main class="workspace" id="main" data-client="{{twitchClientId}}" data-ticker="{{tickerJs}}">
   <section class="preview" id="preview" data-back="dark" aria-label="Live preview of your actions overlay">
     <div class="preview__bar">
       <span class="preview__tag">Preview</span>
@@ -59,13 +59,15 @@
       <div class="stack" id="opt-controls"></div>
     </section>
 
-    <section class="step-card" aria-labelledby="s2">
+    <section class="step-card" id="act-connect" aria-labelledby="s2">
       <div class="step-card__head">
         <span class="step-card__num" aria-hidden="true">2</span>
         <h2 class="step-card__title" id="s2">Connect OBS, Streamlabs &amp; VTube Studio</h2>
       </div>
-      <p class="ctl__hint"><strong>OBS Studio (28+) &amp; Streamlabs Desktop supported—not TikTok LIVE Studio.</strong> Pick your streaming app below: OBS Studio uses built-in WebSocket (port <code>4455</code>); Streamlabs Desktop uses Remote Control (<strong>Settings → Mobile → click QR code → Show Details</strong>, port <code>59650</code>) for automatic <code>!clip</code>, <code>!replay</code> (with Streamlabs’s Instant Replay source), scene switching, source show/hide, and mic mute.</p>
+      <p class="ctl__hint ed-simple" id="act-s2-none" hidden>None of your actions need OBS or VTube Studio, so there is nothing to connect. Add one that does, like Save a clip, and the connection options show up here.</p>
+      <p class="ctl__hint act-s2-hint"><strong>OBS Studio (28+) &amp; Streamlabs Desktop supported—not TikTok LIVE Studio.</strong> Pick your streaming app below: OBS Studio uses built-in WebSocket (port <code>4455</code>); Streamlabs Desktop uses Remote Control (<strong>Settings → Mobile → click QR code → Show Details</strong>, port <code>59650</code>) for automatic <code>!clip</code>, <code>!replay</code> (with Streamlabs’s Instant Replay source), scene switching, source show/hide, and mic mute.</p>
       <div class="act-obs">
+        <div class="act-obs__core">
         <div class="act-grid">
           <label class="act-field">
             <span class="act-field__label">Streaming app</span>
@@ -133,6 +135,7 @@
             <p class="ctl__hint">In Streamlabs Desktop, add <strong>Sources → + → Instant Replay</strong>, place it on your scene, and hide it (eye icon). Frills saves the clip, shows it with the replay outline, then hides it again.</p>
           </div>
         </div>
+        </div>
 
         <div class="act-vts">
           <div class="act-vts__head">
@@ -193,17 +196,19 @@
         <h2 class="step-card__title" id="s3">Your actions</h2>
         <span class="items__count step-card__aside" id="act-count">2 / 10 free</span>
       </div>
-      <p class="ctl__hint">Tap a starter to add it, then customize any trigger, OBS step, or VTube Studio step. 10 actions &amp; up to 10 automatic live VTube Studio sticky notes (plus unlimited manual notes in Step 2) are free; Frills Plus unlocks unlimited actions, unlimited automatic sticky notes, and all VTube Studio effects.</p>
-      <div class="items__presets" id="act-starters" role="group" aria-label="Action starter templates"></div>
+      <p class="ctl__hint ed-simple">Pick what should happen. Each one is ready to go: fill in the few blanks it shows, press Test, then copy your link in Step 5. Need more control? Switch to Advanced.</p>
+      <div class="act-recipes ed-simple" id="act-recipes"></div>
+      <p class="ctl__hint ed-adv">Tap a starter to add it, then customize any trigger, OBS step, or VTube Studio step. 10 actions &amp; up to 10 automatic live VTube Studio sticky notes (plus unlimited manual notes in Step 2) are free; Frills Plus unlocks unlimited actions, unlimited automatic sticky notes, and all VTube Studio effects.</p>
+      <div class="items__presets ed-adv" id="act-starters" role="group" aria-label="Action starter templates"></div>
       <div class="act-rules" id="act-rules"></div>
       <p class="act-limit" id="vts-plus-note" role="status" hidden></p>
       <p class="act-limit" id="act-limit-note" role="status" hidden></p>
-      <div class="items__actions">
+      <div class="items__actions ed-adv">
         <button class="btn btn--soft btn--sm" type="button" id="act-add-blank">+ Blank action</button>
         <button class="btn btn--soft btn--sm" type="button" id="act-export">Export JSON</button>
         <button class="btn btn--soft btn--sm" type="button" id="act-import">Import JSON</button>
       </div>
-      <div class="act-import" id="act-import-box" hidden>
+      <div class="act-import ed-adv" id="act-import-box" hidden>
         <label class="act-field">
           <span class="act-field__label">Paste exported actions JSON</span>
           <textarea id="act-import-text" rows="4" spellcheck="false" placeholder="[{ &quot;name&quot;: ... }]"></textarea>
@@ -220,6 +225,7 @@
       </div>
       <div id="source"></div>
       <p class="ctl__hint" id="relay-note" role="status"></p>
+      {{>followbox}}
     </section>
 
     <section class="step-card" aria-labelledby="s5">

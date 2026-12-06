@@ -8,6 +8,7 @@ import { channelFromParams, connectEvents, bothFromParams, platformFromParams } 
 import { fontsReady, generalFaces } from "./look.js";
 import { createSounds } from "./sounds.js";
 import { practiceName } from "./fake-alerts.js";
+import { FollowReader, validCode } from "./follow-bridge.js";
 
 const params = new URLSearchParams(location.search);
 const platform = platformFromParams(params);
@@ -67,6 +68,9 @@ if (demo) {
   say("Add ?channel=yourname to this link.");
 } else {
   const fonts = fontsReady(generalFaces(settings), 1000); // the connection starts at once; only drawing waits for the font
+  // Twitch follows do not come in Twitch's chat connection: the streamer's logged-in tab puts them in a small post box and this reads it (as the alerts do).
+  const boxCode = settings.type === "follow" && (platform === "twitch" || platform === "both") ? validCode(params.get("follows")) : "";
+  if (boxCode) new FollowReader({ code: boxCode, onFollow: (f) => fonts.then(() => state.add(1, f.name)) }).start();
   connectEvents({
     channel,
     platform,

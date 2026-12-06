@@ -455,7 +455,7 @@ test("actions editor connects to mock VTube Studio API, runs free 10-sticky-note
   await page.evaluate(`for (const cb of document.querySelectorAll(".act-rule__on")) { if (cb.checked) cb.click(); }`);
 
   await page.evaluate(`[...document.querySelectorAll(".act-starter")].find((b) => b.textContent.includes("Sticky note")).click()`);
-  await page.evaluate(`(() => { const r = [...document.querySelectorAll(".act-rule")].pop(); const cd = r.querySelector('input[type="number"]'); cd.value = "0"; cd.dispatchEvent(new Event("input", { bubbles: true })); })()`);
+  await page.evaluate(`(() => { const r = [...document.querySelectorAll(".act-rule")].pop(); const cd = r.querySelector('.act-rule__build input[type="number"]'); cd.value = "0"; cd.dispatchEvent(new Event("input", { bubbles: true })); })()`);
   await page.evaluate(`[...document.querySelectorAll(".act-starter")].find((b) => b.textContent.includes("Face zoom")).click()`);
   assert.equal(await page.evaluate(`Boolean(document.getElementById("frills-plus-dlg")?.open)`), false, "Plus subscriber adds VTS Face zoom with no popup");
   // Change Face zoom trigger from Twitch bits to TikTok gift (minDiamonds 100) so one helper tests both on same stream

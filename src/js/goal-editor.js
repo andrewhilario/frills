@@ -5,10 +5,12 @@ import { createGoalView } from "./widgets-view.js";
 import { startWidgetEditor } from "./widget-editor.js";
 import { createSounds } from "./sounds.js";
 import { practiceName } from "./fake-alerts.js";
+import { mountFollowBox } from "./twitch-follow-box.js";
 
 const sounds = createSounds();
 
 let type = "follow"; // what the goal counts now: the editor asks the relay for that kind of event
+let followBox = null; // the Twitch login box: Twitch follows come through it, not through Twitch's chat connection
 
 /** The test buttons say what they add for this type. */
 function labelTests(next) {
@@ -28,6 +30,7 @@ startWidgetEditor({
   overlayPath: "/overlay/goal/",
   platforms: ["tiktok", "twitch", "both"],
   events: () => eventsForGoal(type),
+  extraUrlParams: ({ platform }) => ({ follows: followBox?.codeFor(platform) }),
   idleHint: (p) => (p === "twitch"
     ? "Type your Twitch channel, or use the test buttons above without connecting."
     : p === "both"
@@ -50,7 +53,13 @@ startWidgetEditor({
     });
     view.apply(settings);
     view.update(state.snapshot);
+    followBox = mountFollowBox({
+      getPlatform: () => ctx.platform(),
+      onFollow: (event) => { const n = goalAmount(type, event); if (n) state.add(n, event.name); }, // (a Twitch follower counts for a follower goal)
+      onChanged: () => ctx.refresh(),
+    });
     return {
+      onPlatform: () => followBox.sync(),
       apply(next) {
         const moved = next.type !== type;
         type = next.type;

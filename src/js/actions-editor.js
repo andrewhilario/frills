@@ -37,6 +37,7 @@ import {
   sanitizeStep,
   triggerSummary,
 } from "./actions.js";
+import { COOLDOWN_BLANK, applyBlank, blankValue, missingBlanks, recipeOf, recipesFor, ruleNeeds, ruleSentence, rulesNeed } from "./actions-recipes.js";
 import { COMMON_GIFTS } from "./timer.js";
 import { SOUNDS } from "./alerts-settings.js";
 import { OBS_DEFAULT_PORT, ObsClient, withLocalSecretsHash } from "./obs-ws.js";
@@ -44,6 +45,7 @@ import { SLOBS_DEFAULT_PORT, SlobsClient, cleanSlobsPort } from "./slobs-ws.js";
 import { VtsClient } from "./vts-ws.js";
 import { createActionsView } from "./widgets-view.js";
 import { startWidgetEditor } from "./widget-editor.js";
+import { mountFollowBox } from "./twitch-follow-box.js";
 import { fakeAlert } from "./fake-alerts.js";
 import { createSounds } from "./sounds.js";
 import { copyText } from "./ui.js";
@@ -71,6 +73,7 @@ let vtsToken = loadStored(VTS_TOKEN_STORE_KEY);
 let activeObsApp = "obs";
 const activeStudioSecret = () => (activeObsApp === "slobs" ? slobsToken : obsPass);
 let latestRefreshLink = () => {};
+let followBox = null; // the Twitch login box (follows and channel point rewards), made once the editor is built
 
 startWidgetEditor({
   widget: ACTIONS,
@@ -88,6 +91,7 @@ startWidgetEditor({
     : p === "both"
       ? "Type your TikTok @name and Twitch channel so commands and gifts from both trigger your actions."
       : "Type your TikTok name, or frills_demo for made-up events. Every Test button works without connecting."),
+  extraUrlParams: ({ platform }) => ({ follows: followBox?.codeFor(platform) }), // the code of the post box the Twitch follows and rewards travel through
   urlTransform: (url) => withLocalSecretsHash(url, { obsPass: activeStudioSecret(), vtsToken }),
   create(host, settings, ctx) {
     let current = settings;
@@ -587,7 +591,19 @@ startWidgetEditor({
     const importApply = $("act-import-apply");
     const importMsg = $("act-import-msg");
 
+    // Simple setup: Step 2 shows only what the actions that are switched on really need (OBS, VTube Studio), so banners and sounds have nothing to connect.
+    const connectCard = $("act-connect");
+    const noConnectNote = $("act-s2-none");
+    const syncNeeds = () => {
+      if (!connectCard) return;
+      const need = rulesNeed(rules);
+      connectCard.dataset.needsObs = String(need.obs);
+      connectCard.dataset.needsVts = String(need.vts);
+      if (noConnectNote) noConnectNote.hidden = need.obs || need.vts;
+    };
+
     const syncQuotaUi = () => {
+      syncNeeds();
       const cap = limitNow();
       const atFreeCap = !plusActive && rules.length >= FREE_ACTIONS_LIMIT;
       if (countBadge) {
@@ -607,6 +623,7 @@ startWidgetEditor({
           }
         }
       }
+      for (const btn of document.querySelectorAll("#act-recipes .act-recipe")) btn.disabled = plusActive && rules.length >= PLUS_ACTIONS_LIMIT;
       if (limitNote) {
         limitNote.hidden = !atFreeCap;
         if (atFreeCap) {
@@ -721,6 +738,28 @@ startWidgetEditor({
       }
     }
 
+    // Simple setup: ready-made actions, grouped by what makes them run, and only the ones that work on the platform chosen in Step 4.
+    const recipesHost = $("act-recipes");
+    const renderRecipes = () => {
+      if (!recipesHost) return;
+      recipesHost.replaceChildren();
+      for (const { group, recipes } of recipesFor(ctx.platform())) {
+        const wrap = el("div", { className: "act-recipes__group" });
+        const row = el("div", { className: "act-recipes__chips" });
+        row.setAttribute("role", "group");
+        row.setAttribute("aria-label", group.name);
+        for (const recipe of recipes) {
+          const btn = el("button", { type: "button", className: "chip items__preset act-recipe", textContent: recipe.title });
+          btn.dataset.recipe = recipe.id;
+          btn.disabled = plusActive && rules.length >= PLUS_ACTIONS_LIMIT;
+          btn.addEventListener("click", () => addRule(recipe.rule));
+          row.append(btn);
+        }
+        wrap.append(el("p", { className: "act-recipes__name", textContent: group.name }), row);
+        recipesHost.append(wrap);
+      }
+    };
+
     const fieldRow = (labelText, controlEl) => {
       const wrap = el("label", { className: "act-field" });
       wrap.append(el("span", { className: "act-field__label", textContent: labelText }), controlEl);
@@ -810,6 +849,23 @@ startWidgetEditor({
           max: 100000,
           onInput: (v) => { t.minViewers = Math.max(1, Math.round(Number(v) || 2)); updateBadge(); commitRules(); },
         })));
+      } else if (t.kind === "redeem") {
+        hostEl.append(
+          fieldRow("Reward name (blank = any)", makeInput({
+            value: t.reward,
+            placeholder: "e.g. Hydrate!",
+            maxLength: 60,
+            onInput: (v) => { t.reward = v.trim().slice(0, 60); updateBadge(); commitRules(); },
+          })),
+          fieldRow("Min cost (channel points)", makeInput({
+            type: "number",
+            value: t.minCost,
+            min: 0,
+            max: 100000000,
+            onInput: (v) => { t.minCost = Math.max(0, Math.round(Number(v) || 0)); commitRules(); },
+          })),
+          el("p", { className: "ctl__hint", textContent: "In messages, {gift} is the reward's name, {count} what it cost and {text} the words the viewer typed. Needs the Twitch login in Step 4 with channel points ticked." }),
+        );
       }
     };
 
@@ -1231,11 +1287,67 @@ startWidgetEditor({
       }
     };
 
+    /** Simple setup: an action as one plain sentence, the few blanks of its recipe, and how long to wait between uses. */
+    const buildQuick = (rule, rIdx, badge) => {
+      const quick = el("div", { className: "act-quick ed-simple" });
+      const says = el("p", { className: "act-quick__says" });
+      const missing = el("p", { className: "act-quick__need" });
+      const recipe = recipeOf(rule);
+      const refresh = () => {
+        says.textContent = ruleSentence(rule);
+        const gaps = missingBlanks(rule, recipe);
+        missing.hidden = !gaps.length;
+        missing.textContent = gaps.length ? `Fill in: ${gaps.map((b) => b.label.replace(/\s*\(.*\)$/, "")).join(", ")}. It cannot run without it.` : "";
+        badge.textContent = triggerSummary(rule.trigger);
+      };
+      const fields = el("div", { className: "act-grid" });
+      for (const blank of [...(recipe?.blanks ?? []), COOLDOWN_BLANK]) {
+        const apply = (raw) => {
+          const next = applyBlank(rule, blank, raw);
+          rule.trigger = next.trigger;
+          rule.steps = next.steps;
+          rule.cooldownSec = next.cooldownSec;
+          refresh();
+          commitRules();
+        };
+        const value = blankValue(rule, blank);
+        const control = blank.type === "select"
+          ? makeSelect(blank.options, value, apply)
+          : makeInput({ type: blank.type, value, min: blank.min, max: blank.max, maxLength: blank.type === "text" ? blank.max : undefined, placeholder: blank.placeholder, list: blank.list, onInput: apply });
+        fields.append(fieldRow(blank.label, control));
+      }
+      quick.append(says, missing, fields);
+      const platform = ctx.platform();
+      if (ruleNeeds(rule).twitchLogin && (platform === "twitch" || platform === "both")) {
+        quick.append(el("p", {
+          className: "ctl__hint",
+          textContent: rule.trigger.kind === "redeem"
+            ? "Twitch does not send rewards through chat. In Step 4, log in with Twitch, tick Also show channel point rewards, then tick Show Twitch follows and channel points in my link."
+            : "Twitch does not send follows through chat. In Step 4, log in with Twitch and tick Show Twitch follows in my link so new followers reach this action.",
+        }));
+      }
+      const actions = el("div", { className: "act-quick__actions" });
+      const del = el("button", { type: "button", className: "btn btn--soft btn--sm", textContent: "Delete" });
+      del.addEventListener("click", () => {
+        rules.splice(rIdx, 1);
+        commitRules({ rerender: true });
+      });
+      const more = el("button", { type: "button", className: "btn btn--soft btn--sm", textContent: "Edit every detail →" });
+      more.addEventListener("click", () => document.querySelector('.ed-mode__btn[data-mode="advanced"]')?.click());
+      actions.append(del, more);
+      quick.append(actions);
+      refresh();
+      return quick;
+    };
+
     const renderRules = () => {
       if (!rulesHost) return;
       rulesHost.replaceChildren();
       if (!rules.length) {
-        rulesHost.append(el("p", { className: "ctl__hint", textContent: "No actions yet. Tap a starter above or add a blank action." }));
+        rulesHost.append(
+          el("p", { className: "ctl__hint ed-simple", textContent: "No actions yet. Pick what should happen above." }),
+          el("p", { className: "ctl__hint ed-adv", textContent: "No actions yet. Tap a starter above or add a blank action." }),
+        );
         syncQuotaUi();
         return;
       }
@@ -1362,7 +1474,9 @@ startWidgetEditor({
         doBox.append(stepsList, stepActions);
         renderSteps();
 
-        body.append(basics, whenBox, doBox);
+        const build = el("div", { className: "act-rule__build ed-adv" });
+        build.append(basics, whenBox, doBox);
+        body.append(buildQuick(rule, rIdx, badge), build);
         card.append(summary, body);
         rulesHost.append(card);
       }
@@ -1415,8 +1529,22 @@ startWidgetEditor({
     });
 
     renderRules();
+    renderRecipes();
+    // Switching between Simple and Advanced redraws the cards, so each shows what is current (Advanced may have changed an action by hand).
+    new MutationObserver(() => renderRules()).observe(document.body, { attributes: true, attributeFilter: ["data-editor-mode"] });
+
+    // Twitch follows and redeemed channel point rewards do not come in Twitch's chat connection: the logged-in tab (this one, or the /twitch/ page) puts
+    // them in a post box, and a "new follower" or "channel point reward" action runs from there, in the preview and in the OBS Browser source alike.
+    followBox = mountFollowBox({
+      getPlatform: () => ctx.platform(),
+      points: true,
+      onFollow: (ev) => { engine.setChannel(ctx.channel()); engine.handleEvent(ev); },
+      onRedeem: (ev) => { engine.setChannel(ctx.channel()); engine.handleEvent(ev); },
+      onChanged: () => ctx.refresh(),
+    });
 
     return {
+      onPlatform: () => { followBox.sync(); renderRecipes(); renderRules(); },
       apply(next) {
         const appChanged = (next.obsApp === "slobs" ? "slobs" : "obs") !== activeObsApp;
         current = next;

@@ -28,6 +28,7 @@ export const ACTION_TRIGGERS = [
   ["subgift", "Twitch gifted subs"],
   ["bits", "Twitch bits"],
   ["raid", "Twitch raid"],
+  ["redeem", "Twitch channel point reward"],
 ];
 
 export const COMMAND_ROLES = [
@@ -402,6 +403,9 @@ export function sanitizeTrigger(raw) {
   if (kind === "raid") {
     return { kind, minViewers: clampInt(t.minViewers, 1, 100000, 2) };
   }
+  if (kind === "redeem") {
+    return { kind, reward: cleanStr(t.reward ?? "", 60), minCost: clampInt(t.minCost, 0, 100000000, 0) };
+  }
   return { kind };
 }
 
@@ -413,6 +417,7 @@ export function sanitizeRule(raw, idx = 0) {
   const rawSteps = Array.isArray(r.steps) && r.steps.length ? r.steps : [{ type: "obs.clip" }];
   const steps = rawSteps.slice(0, MAX_STEPS_PER_RULE).map(sanitizeStep);
   const fallbackName = trigger.kind === "command" ? `!${trigger.command}` : `Action ${idx + 1}`;
+  const recipe = /^[a-z0-9-]{1,24}$/.test(String(r.recipe ?? "")) ? String(r.recipe) : ""; // which Simple setup recipe it came from (its blanks fit it while it is unchanged)
   return {
     id,
     name: cleanStr(r.name ?? fallbackName, 48) || fallbackName,
@@ -421,6 +426,7 @@ export function sanitizeRule(raw, idx = 0) {
     queue: r.queue !== false,
     trigger,
     steps,
+    ...(recipe ? { recipe } : {}),
   };
 }
 
@@ -492,6 +498,7 @@ export function triggerSummary(trigger) {
     case "subgift": return trigger.minCount > 1 ? `${trigger.minCount}+ gifted subs` : "Gifted sub";
     case "bits": return `≥ ${Number(trigger.minBits || 100).toLocaleString("en-US")} bits`;
     case "raid": return `Raid ≥ ${Number(trigger.minViewers || 2)}`;
+    case "redeem": return trigger.reward ? `Reward · ${trigger.reward}` : "Channel points";
     default: return trigger.kind;
   }
 }
@@ -602,6 +609,15 @@ export function matchTrigger(rule, payload, { channel = "", likesMap = null } = 
     const viewers = Math.max(1, Math.round(Number(payload.count ?? payload.viewers) || 1));
     if (viewers < (t.minViewers || 1)) return { match: false, why: "min-viewers" };
     return { match: true, ctx: { who, label: `Raid (${viewers})`, gift: "Raid", count: viewers, text: "" } };
+  }
+
+  if (t.kind === "redeem") {
+    // A redeemed channel point reward: {gift} is the reward's name, {count} what it cost in points and {text} the words the viewer typed.
+    const reward = cleanStr(payload.reward || "Reward", 60);
+    if (t.reward && reward.toLowerCase() !== t.reward.toLowerCase()) return { match: false, why: "reward-name" };
+    const cost = Math.max(0, Math.round(Number(payload.cost ?? payload.count) || 0));
+    if (cost < (t.minCost || 0)) return { match: false, why: "min-cost" };
+    return { match: true, ctx: { who, label: reward, gift: reward, count: cost, text: cleanStr(payload.input ?? payload.text ?? "", 120) } };
   }
 
   const labels = { follow: "New Follower", share: "Share", sub: "Twitch Sub" };

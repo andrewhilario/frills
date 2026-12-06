@@ -23,6 +23,7 @@ import { bothFromParams, channelFromParams, connectEvents, platformFromParams } 
 import { isPlusCode, plusCodeFromParams } from "./plus-relay.js";
 import { createSounds } from "./sounds.js";
 import { fontsReady, generalFaces } from "./look.js";
+import { FollowReader, validCode } from "./follow-bridge.js";
 
 const params = new URLSearchParams(location.search);
 const platform = platformFromParams(params);
@@ -195,6 +196,16 @@ if (demo) {
     : platform === "both"
       ? ["follow", "gift", "share", "like", "sub", "subgift", "bits", "raid"]
       : ["follow", "gift", "share", "like"];
+  // Twitch follows and redeemed channel point rewards reach this page another way: the streamer's logged-in tab puts each one in a small post box
+  // and this reads the box (the same one the alerts use). Without it a Twitch "new follower" or "channel point reward" action could never run.
+  const boxCode = (platform === "twitch" || platform === "both") ? validCode(params.get("follows")) : "";
+  if (boxCode) {
+    new FollowReader({
+      code: boxCode,
+      onFollow: (f) => fonts.then(() => engine.handleEvent({ kind: "follow", id: f.id, user: f.user, name: f.name })),
+      onRedeem: (r) => fonts.then(() => engine.handleEvent({ kind: "redeem", id: r.id, user: r.user, name: r.name, reward: r.reward, cost: r.cost, input: r.input })),
+    }).start();
+  }
   connectEvents({
     channel,
     platform,
