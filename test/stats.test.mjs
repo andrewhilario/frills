@@ -45,6 +45,9 @@ test("a page is grouped, an editor is named, an overlay is told apart, the platf
   assert.deepEqual(["/", "/editor/", "/overlays/faq/", "/jar/", "/goal/", "/gifters/", "/labels/", "/tts/", "/matcha/alerts/", "/guides/obs/", "/looks/frog-pond/", "/changelog/", "/privacy/"].map(pageOf), ["home", "editor", "overlays", "jar", "goal", "gifters", "labels", "tts", "matcha", "guides", "guides", "other", "other"]);
   assert.deepEqual(["/editor/", "/alerts/", "/jar/", "/gifters/", "/labels/", "/tts/", "/matcha/alerts/", "/matcha/", "/songs/", "/guides/obs/", "/"].map(overlayOf), ["chat", "alerts", "jar", "gifters", "labels", "tts", "alerts", "matcha", "songs", "", ""]);
   assert.deepEqual(["/overlay/", "/overlay", "/overlay/alerts/", "/overlay/jar/", "/overlay/gifters/", "/overlay/labels/", "/overlay/goal", "/overlay/tts/", "/overlay/nope/", "/overlay/layout/", "/editor/"].map(loadOf), ["chat", "chat", "alerts", "jar", "gifters", "labels", "goal", "tts", "", "", ""]);
+  assert.deepEqual(["/actions/", "/gallery/", "/wheel/", "/matcha/gallery/"].map(pageOf), ["actions", "gallery", "wheel", "matcha"], "the Actions, Gift Gallery and Wheel editors are named, not lumped in with the rest");
+  assert.deepEqual(["/actions/", "/gallery/", "/wheel/", "/matcha/gallery/"].map(overlayOf), ["actions", "gallery", "wheel", "matcha"], "and a link copied there is counted");
+  assert.deepEqual(["/overlay/actions/", "/overlay/gallery/", "/overlay/wheel/"].map(loadOf), ["actions", "gallery", "wheel"], "and so is each of their overlays opening");
   assert.equal(platformOf("https://frills.example/overlay/?channel=pond.pal&platform=tiktok"), "tiktok");
   assert.equal(platformOf("https://frills.example/overlay/?channel=pond_pal&platform=twitch"), "twitch");
   assert.equal(platformOf("https://frills.example/overlay/?tiktok=pond.pal&twitch=pond_pal"), "both");

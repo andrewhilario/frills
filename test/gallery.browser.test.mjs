@@ -127,6 +127,41 @@ test("overlay: Gift Gallery lights up live TikTok gifts, credits sender, and rot
   assert.deepEqual(page.problems, [], page.problems.join(" | "));
 });
 
+test("editor: each gift row is a visible card with room for the name, its move and remove buttons are easy to hit, and an emptied name box gets the name back", { skip }, async () => {
+  const { base } = await withHelper();
+  const rows = `(() => [...document.querySelectorAll(".gal-row")].slice(0, 3).map((row) => {
+    const box = (s) => { const e = row.querySelector(s); const r = e.getBoundingClientRect(); return { l: Math.round(r.left), t: Math.round(r.top), w: Math.round(r.width), h: Math.round(r.height) }; };
+    const cs = getComputedStyle(row);
+    const input = getComputedStyle(row.querySelector(".gal-row__gift"));
+    return { card: [cs.borderTopWidth, cs.borderTopStyle], field: [input.borderTopWidth, input.borderTopStyle], gift: box(".gal-row__gift"), diamonds: box(".gal-row__diamonds"), reward: box(".gal-row__caption"), up: box(".gal-row__move"), rm: box(".items__remove") };
+  }))()`;
+  for (const width of [320, 375, 1280]) {
+    await page.viewport(width, 900);
+    await page.goto(`${base}/gallery/`, { settle: 700 });
+    await page.evaluate("localStorage.clear()");
+    await page.goto(`${base}/gallery/`, { settle: 700 });
+    const [first, second] = await page.evaluate(rows);
+    for (const r of [first, second]) {
+      assert.deepEqual(r.card, ["1px", "solid"], `${width}px: the row has a border`);
+      assert.deepEqual(r.field, ["1px", "solid"], `${width}px: the name box looks like a box you can type in`);
+      assert.ok(r.gift.w >= (width <= 360 ? 110 : 130), `${width}px: the gift name has room (${r.gift.w}px)`);
+      assert.ok(r.up.w >= 44 && r.up.h >= 44 && r.rm.w >= 44 && r.rm.h >= 44, `${width}px: move and remove are at least 44px`);
+      assert.ok(Math.abs(r.up.t - r.gift.t) <= 8 && Math.abs(r.rm.t - r.gift.t) <= 8, `${width}px: the buttons sit on the first line, beside the name`);
+      assert.ok(r.diamonds.t > r.gift.t && r.reward.t > r.gift.t && r.diamonds.l < r.reward.l, `${width}px: diamonds and reward share the second line`);
+      assert.ok(r.reward.w >= 100, `${width}px: the reward box has room (${r.reward.w}px)`);
+    }
+    const w = await page.evaluate("({ scroll: document.documentElement.scrollWidth, inner: innerWidth })");
+    assert.ok(w.scroll <= w.inner, `${width}px: no sideways scrolling (${w.scroll}px)`);
+  }
+  await page.viewport(1280, 900);
+  await page.goto(`${base}/gallery/`, { settle: 700 });
+  await page.evaluate("localStorage.clear()");
+  await page.goto(`${base}/gallery/`, { settle: 700 });
+  await page.evaluate(`(() => { const i = document.querySelector(".gal-row__gift"); i.focus(); i.value = ""; i.dispatchEvent(new Event("input", { bubbles: true })); i.dispatchEvent(new FocusEvent("blur")); })()`);
+  assert.equal(await page.evaluate(`document.querySelector(".gal-row__gift").value`), "Rose", "an emptied name box gets the gift's name back when you leave it");
+  assert.deepEqual(page.problems, [], page.problems.join(" | "));
+});
+
 test("gallery editor has no sideways scrolling at 320px and 1280px", { skip }, async () => {
   const { base } = await withHelper();
   for (const width of [320, 1280]) {

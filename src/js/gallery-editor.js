@@ -122,7 +122,7 @@ startWidgetEditor({
           type: "number",
           className: "gal-row__diamonds",
           value: String(item.diamonds || ""),
-          placeholder: "◆",
+          placeholder: "Diamonds",
           min: "0",
           max: "1000000",
           inputMode: "numeric",
@@ -133,7 +133,7 @@ startWidgetEditor({
           type: "text",
           className: "gal-row__caption",
           value: item.caption || "",
-          placeholder: "Optional reward (e.g. Sticky note)",
+          placeholder: "Reward",
           maxLength: 44,
           autocomplete: "off",
           spellcheck: false,
@@ -150,6 +150,8 @@ startWidgetEditor({
           }
           commitItems();
         });
+        // Emptying the name box to type another one is fine while typing; leaving it empty puts the gift's own name back, so the box never disagrees with the gallery.
+        giftInput.addEventListener("blur", () => { giftInput.value = item.gift; });
         diamondsInput.addEventListener("input", () => {
           const n = Math.round(Number(diamondsInput.value));
           item.diamonds = Number.isFinite(n) && n >= 0 ? Math.min(1000000, n) : 0;

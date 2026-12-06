@@ -58,7 +58,9 @@ test("only a page that was really served counts as an opening: a missing page an
   await openWith(serve(304), "/overlay/goal/?channel=pond.pal");
   assert.equal(count(), 1, "OBS asking whether the page it has is still current is an opening");
   await openWith(serve(200), "/overlay/actions/?channel=pond.pal");
-  assert.deepEqual(env.DB.raw.prepare("SELECT kind FROM overlay_seen ORDER BY kind").all().map((r) => r.kind), ["actions", "goal"], "the Actions overlay is counted too");
+  await openWith(serve(200), "/overlay/gallery/?channel=pond.pal");
+  await openWith(serve(200), "/overlay/wheel/?channel=pond.pal");
+  assert.deepEqual(env.DB.raw.prepare("SELECT kind FROM overlay_seen ORDER BY kind").all().map((r) => r.kind), ["actions", "gallery", "goal", "wheel"], "the Actions, Gift Gallery and wheel overlays are counted too");
 });
 
 test("the note is made after the page is handed on when the Worker has a way to wait, and a failing database never stops a page", async () => {

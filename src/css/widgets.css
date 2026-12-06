@@ -1578,8 +1578,10 @@
   font-size: 0.68em; font-weight: 900; letter-spacing: 0.04em; text-transform: uppercase;
 }
 .gallery__head[hidden], .gallery__title[hidden], .gallery__progress[hidden] { display: none; }
+.gallery__head { box-sizing: border-box; max-width: 100%; white-space: nowrap; }
+.gallery__title { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 .gallery__progress {
-  padding: 0.08em 0.5em; border-radius: 999px; background: var(--a-pop, #f48); color: #fff; font-variant-numeric: tabular-nums;
+  flex: none; padding: 0.08em 0.5em; border-radius: 999px; background: var(--a-pop, #f48); color: #fff; font-variant-numeric: tabular-nums;
 }
 
 .gallery__stage { position: relative; max-width: 100%; perspective: 900px; padding-top: 0.45em; }
@@ -1677,7 +1679,7 @@
 /* Layouts for Gift Gallery Rotator */
 .gallery[data-layout="showcase"] .galcard {
   flex-direction: column; align-items: center; text-align: center; gap: 0.45em;
-  min-width: 10.5em; padding: 0.85em 1.25em 0.8em;
+  min-width: min(10.5em, 100%); padding: 0.85em 1.25em 0.8em;
 }
 .gallery[data-layout="showcase"] .galcard__art { width: 4.1em; height: 4.1em; }
 .gallery[data-layout="showcase"] .galcard__body { align-items: center; text-align: center; }

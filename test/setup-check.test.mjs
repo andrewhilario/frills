@@ -56,6 +56,16 @@ test("actions: found says it opened, and that it only runs while the source stay
   for (const reply of [found, none, other]) assert.doesNotMatch(reply.body, /LIVE Studio/, "the Actions page says Actions do not work in TikTok LIVE Studio, so this does not send people there");
 });
 
+test("the Gift Gallery and the wheel can be checked too, by name", () => {
+  const gallery = "https://frills.valwidgets.live/overlay/gallery/?channel=pond.pal&platform=tiktok";
+  const wheel = "https://frills.valwidgets.live/overlay/wheel/?channel=pond.pal&platform=tiktok";
+  assert.deepEqual(linkParts(gallery), { kind: "gallery", account: "tiktok:pond.pal" });
+  assert.equal(setupReply(gallery, { enabled: true, seen: { gallery: 12 } }).title, "Found it. Your gift gallery overlay opened just now.");
+  assert.equal(setupReply(wheel, { enabled: true, seen: { wheel: 130 } }).title, "Found it. Your wheel overlay opened 2 minutes ago.");
+  assert.equal(setupReply(gallery, { enabled: true, seen: {} }).title, "Your gift gallery overlay hasn't opened in the last hour.");
+  assert.match(setupReply(gallery, { enabled: true, seen: { gallery: 12 } }).body, /OBS, TikTok LIVE Studio or a browser/, "the Gift Gallery does work in TikTok LIVE Studio");
+});
+
 test("not seen: says what to do, and points to the guides", () => {
   const none = setupReply(CHAT, { enabled: true, seen: {} });
   assert.equal(none.state, "missing");

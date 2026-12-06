@@ -547,21 +547,22 @@ body[data-editor-mode="simple"] #act-connect[data-needs-obs="false"] .act-vts { 
 .about h3 { margin-top: var(--space-xs); font-size: var(--text-sm); font-weight: 700; }
 .about ol, .about ul { display: grid; gap: var(--space-xs); margin: 0; padding-left: 1.25rem; }
 
-/* Gift Gallery row editor */
-.gal-editor { display: grid; gap: var(--space-sm); margin-top: var(--space-sm); padding-top: var(--space-sm); border-top: 1px solid var(--line); }
+/* Hallmark · component: Gift Gallery row editor · genre: modern-minimal · theme: Hum (site tokens)
+ * One card per gift: the gift's name and the move and remove buttons on the first line, its diamonds and the optional reward on the second.
+ * The text fields take their look from base.css (44px, 1px border, instant focus ring); the card and the buttons use tokens only.
+ * states: default · hover · focus · active · disabled (move up on the first row, remove on the last one left)
+ * contrast: pass · widths checked 320 / 375 / 414 / 768 / 1280 */
+.gal-editor { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-sm); min-width: 0; margin-top: var(--space-sm); padding-top: var(--space-sm); border-top: 1px solid var(--color-rule); }
 .gal-editor[hidden] { display: none; }
-.gal-rows { display: grid; gap: 0.5rem; }
+.gal-rows { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-xs); min-width: 0; }
 .gal-row {
-  display: grid; grid-template-columns: minmax(0, 1.15fr) 4.8rem minmax(0, 1.35fr) auto; gap: 0.4rem; align-items: center;
-  padding: 0.45rem; border: 1px solid var(--line); border-radius: var(--radius-sm); background: var(--surface);
+  display: grid; grid-template-columns: 5.5rem minmax(0, 1fr) auto; grid-template-areas: "gift gift acts" "diamonds reward reward";
+  gap: var(--space-xs); align-items: center; min-width: 0;
+  padding: var(--space-xs); border: 1px solid var(--color-rule); border-radius: var(--radius-input); background: var(--color-paper-2);
 }
-.gal-row input {
-  width: 100%; min-width: 0; box-sizing: border-box; padding: 0.4rem 0.55rem; font: inherit; font-size: 0.9rem;
-  border: 1px solid var(--line); border-radius: var(--radius-xs, 8px); background: var(--paper); color: var(--ink);
-}
-.gal-row__acts { display: inline-flex; align-items: center; gap: 0.25rem; }
-.gal-row__move { min-width: 2rem; padding-inline: 0.45rem; }
-@media (max-width: 640px) {
-  .gal-row { grid-template-columns: minmax(0, 1fr) 4.6rem auto; }
-  .gal-row__caption { grid-column: 1 / -1; }
-}
+.gal-row input { width: 100%; min-width: 0; }
+.gal-row__gift { grid-area: gift; }
+.gal-row__diamonds { grid-area: diamonds; font-variant-numeric: tabular-nums; }
+.gal-row__caption { grid-area: reward; }
+.gal-row__acts { grid-area: acts; display: inline-flex; align-items: center; gap: var(--space-2xs); }
+.gal-row__move { min-width: 44px; min-height: 44px; padding-inline: 0; white-space: nowrap; border-radius: var(--radius-input); }
