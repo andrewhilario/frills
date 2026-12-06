@@ -127,6 +127,14 @@ test("an overlay opening is counted and the page still comes back: the kind, rea
   const list = served.length;
   await open("/overlay/alerts/?channel=x", { EVENTS: { writeDataPoint() { throw new Error("down"); } } });
   assert.equal(served.length, list + 1, "a counter that fails still lets the overlay open");
+  await open("/overlay/actions/?channel=pond.pal&platform=tiktok", env);
+  assert.deepEqual(s.points.at(-1).blobs.slice(0, 3), ["overlay_load", "actions", "live"], "the Actions overlay is counted like the others");
+  const counted = s.points.length;
+  const pages = { fetch: async (request) => (new URL(request.url).pathname === "/overlay/chat/" ? new Response("nothing here", { status: 404 }) : new Response(null, { status: 307, headers: { location: "/overlay/jar/" } })) };
+  const missing = await countOverlay(new Request(`${SITE}/overlay/chat/?channel=pond.pal`), { ...env, ASSETS: pages });
+  const moved = await countOverlay(new Request(`${SITE}/overlay/jar?channel=pond.pal`), { ...env, ASSETS: pages });
+  assert.deepEqual([missing.status, moved.status], [404, 307], "the answer is handed on as it was");
+  assert.equal(s.points.length, counted, "an address with no page behind it, and a redirect to the real one, are not openings");
 });
 
 const T = Date.UTC(2026, 10, 12, 15, 0, 0); // a Thursday afternoon, 12 November 2026

@@ -22,6 +22,28 @@ export const KIND_NAMES = {
   tts: "Talking Pet",
   songs: "song requests",
   outline: "Stream Outline",
+  actions: "actions",
+};
+
+/** Where an overlay of each kind can be added, in words. Actions control OBS or Streamlabs Desktop, so TikTok LIVE Studio is not named for them (the Actions page says so too). */
+const WHERE = {
+  actions: {
+    from: "OBS, Streamlabs Desktop or a browser",
+    add: "OBS (Sources, +, Browser) or Streamlabs Desktop (Sources, +, Browser Source)",
+    own: "Browser source",
+    links: [{ href: "/guides/obs/", text: "OBS guide" }],
+  },
+};
+const WHERE_DEFAULT = {
+  from: "OBS, TikTok LIVE Studio or a browser",
+  add: "OBS (Sources, +, Browser) or TikTok LIVE Studio (add a Link source)",
+  own: "Browser source or Link source",
+  links: [{ href: "/guides/obs/", text: "OBS guide" }, { href: "/guides/live-studio/", text: "LIVE Studio guide" }],
+};
+
+/** What else is worth knowing once an overlay of this kind is found (only where the overlay has no picture to show it is running). */
+const FOUND_NOTES = {
+  actions: " Actions only run while this source stays loaded, so in OBS leave Shutdown source when not visible unticked.",
 };
 
 /** "just now", "2 minutes ago", "an hour ago": seconds -> words. */
@@ -51,27 +73,28 @@ export function linkParts(link) {
 export function setupReply(link, answer) {
   const { kind, account } = linkParts(link);
   const name = KIND_NAMES[kind] ?? "overlay";
+  const where = WHERE[kind] ?? WHERE_DEFAULT;
   if (!String(link ?? "").trim()) {
-    return { state: "wait", title: "Your link isn't ready yet.", body: "Type your name in the step above and your link appears here. Then add it to OBS or TikTok LIVE Studio and check again.", links: [] };
+    return { state: "wait", title: "Your link isn't ready yet.", body: "Type your name in the step above and your link appears here. Then add it to your streaming app and check again.", links: [] };
   }
   if (!kind) {
     return { state: "unknown", title: "This link can't be checked.", body: "Check my setup works for the normal overlay links from the editors, not for a saved cloud link.", links: [] };
   }
   if (!account || /^(tiktok|twitch):frills_demo$/.test(account)) {
-    return { state: "wait", title: "That's the practice name.", body: "Practice links can't be checked. Type your own name above, copy the new link and add it to OBS or TikTok LIVE Studio.", links: [] };
+    return { state: "wait", title: "That's the practice name.", body: "Practice links can't be checked. Type your own name above, copy the new link and add it to your streaming app.", links: [] };
   }
   if (!answer) {
     return { state: "unknown", title: "Couldn't check right now.", body: "Check your internet and try again in a minute.", links: [] };
   }
   if (answer.enabled === false) {
-    return { state: "unknown", title: "Checking isn't available right now.", body: "Your overlay still works. Add the link to OBS or TikTok LIVE Studio and look at the preview there.", links: [] };
+    return { state: "unknown", title: "Checking isn't available right now.", body: "Your overlay still works. Add the link to your streaming app and look at the preview there.", links: [] };
   }
   const seen = answer.seen && typeof answer.seen === "object" ? answer.seen : {};
   if (Number.isFinite(seen[kind])) {
     return {
       state: "found",
       title: `Found it. Your ${name} overlay opened ${agoWords(seen[kind])}.`,
-      body: "That means the link reached Frills from OBS, TikTok LIVE Studio or a browser. If it isn't showing on your stream, make sure its source is switched on in your scene.",
+      body: `That means the link reached Frills from ${where.from}. If it isn't showing on your stream, make sure its source is switched on in your scene.${FOUND_NOTES[kind] ?? ""}`,
       links: [],
     };
   }
@@ -81,15 +104,15 @@ export function setupReply(link, answer) {
     return {
       state: "missing",
       title: `Your ${name} overlay hasn't opened yet.`,
-      body: `Your ${KIND_NAMES[other]} overlay opened ${agoWords(age)}, so the connection works. Add this link as its own Browser source or Link source and check again.`,
+      body: `Your ${KIND_NAMES[other]} overlay opened ${agoWords(age)}, so the connection works. Add this link as its own ${where.own} and check again.`,
       links: [],
     };
   }
   return {
     state: "missing",
     title: `Your ${name} overlay hasn't opened in the last hour.`,
-    body: "Paste the link into OBS (Sources, +, Browser) or TikTok LIVE Studio (add a Link source), press OK, then check again. If you only opened it in a browser tab, that counts too.",
-    links: [{ href: "/guides/obs/", text: "OBS guide" }, { href: "/guides/live-studio/", text: "LIVE Studio guide" }],
+    body: `Paste the link into ${where.add}, press OK, then check again. If you only opened it in a browser tab, that counts too.`,
+    links: where.links,
   };
 }
 

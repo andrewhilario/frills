@@ -45,6 +45,22 @@ test("nothing is noted for practice links, Do Not Track, Global Privacy Control,
   assert.equal(await noteOverlaySeen(env, "tiktok:pond.pal", "nope"), false);
 });
 
+test("only a page that was really served counts as an opening: a missing page and a redirect do not, a \"not modified\" answer does", async () => {
+  const env = fresh();
+  const count = () => env.DB.raw.prepare("SELECT COUNT(*) AS n FROM overlay_seen").get().n;
+  const serve = (status, headers = {}) => ({ ASSETS: { fetch: async () => new Response(status === 304 ? null : "x", { status, headers }) } });
+  const openWith = (answer, path) => countOverlay(new Request(`${SITE}${path}`), { ...env, ...answer });
+  const missing = await openWith(serve(404), "/overlay/chat/?channel=pond.pal"); // chat lives at /overlay/, so this address has no page
+  assert.equal(missing.status, 404, "the answer is handed on as it was");
+  const moved = await openWith(serve(307, { location: "/overlay/jar/?channel=pond.pal" }), "/overlay/jar?channel=pond.pal");
+  assert.equal(moved.status, 307);
+  assert.equal(count(), 0, "neither is noted");
+  await openWith(serve(304), "/overlay/goal/?channel=pond.pal");
+  assert.equal(count(), 1, "OBS asking whether the page it has is still current is an opening");
+  await openWith(serve(200), "/overlay/actions/?channel=pond.pal");
+  assert.deepEqual(env.DB.raw.prepare("SELECT kind FROM overlay_seen ORDER BY kind").all().map((r) => r.kind), ["actions", "goal"], "the Actions overlay is counted too");
+});
+
 test("the note is made after the page is handed on when the Worker has a way to wait, and a failing database never stops a page", async () => {
   const env = fresh();
   const waits = [];

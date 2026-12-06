@@ -35,6 +35,25 @@ test("found: says it opened and when, and never that it is still running", () =>
   assert.match(r.body, /reached Frills from OBS, TikTok LIVE Studio or a browser/);
   assert.doesNotMatch(r.title + r.body, /still (running|connected|working)|is working/i);
   assert.equal(setupReply(JAR, { enabled: true, seen: { jar: 5 } }).title, "Found it. Your gift jar overlay opened just now.");
+  assert.doesNotMatch(r.body, /Shutdown source/, "the note about staying loaded is only for the overlay that has no picture of its own");
+});
+
+test("actions: found says it opened, and that it only runs while the source stays loaded", () => {
+  const link = "https://frills.valwidgets.live/overlay/actions/?channel=pond.pal&platform=tiktok&rules=abc";
+  assert.deepEqual(linkParts(link), { kind: "actions", account: "tiktok:pond.pal" });
+  const found = setupReply(link, { enabled: true, seen: { actions: 30 } });
+  assert.equal(found.state, "found");
+  assert.equal(found.title, "Found it. Your actions overlay opened just now.");
+  assert.match(found.body, /reached Frills from OBS, Streamlabs Desktop or a browser/);
+  assert.match(found.body, /Shutdown source when not visible unticked/);
+  assert.doesNotMatch(found.title + found.body, /still (running|connected|working)|is working/i, "it says it opened, not that it works");
+  const none = setupReply(link, { enabled: true, seen: {} });
+  assert.deepEqual([none.state, none.title], ["missing", "Your actions overlay hasn't opened in the last hour."]);
+  assert.match(none.body, /OBS \(Sources, \+, Browser\) or Streamlabs Desktop/);
+  assert.deepEqual(none.links.map((l) => l.href), ["/guides/obs/"], "no LIVE Studio guide for the overlay that does not work there");
+  const other = setupReply(link, { enabled: true, seen: { chat: 200 } });
+  assert.match(other.body, /Your chat overlay opened 3 minutes ago, so the connection works\. Add this link as its own Browser source and check again/);
+  for (const reply of [found, none, other]) assert.doesNotMatch(reply.body, /LIVE Studio/, "the Actions page says Actions do not work in TikTok LIVE Studio, so this does not send people there");
 });
 
 test("not seen: says what to do, and points to the guides", () => {

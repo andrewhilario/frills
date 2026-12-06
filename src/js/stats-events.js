@@ -10,7 +10,7 @@ export const REFS = ["direct", "tiktok", "reddit", "discord", "youtube", "search
 /** The editor a link was copied from. */
 export const OVERLAYS = ["chat", "alerts", "gifts", "jar", "goal", "likers", "gifters", "labels", "counter", "timer", "tts", "songs", "outline", "matcha"];
 /** The overlay pages that count when they open. */
-export const LOADS = ["chat", "alerts", "gifts", "jar", "goal", "likers", "gifters", "labels", "counter", "timer", "tts", "songs", "outline"];
+export const LOADS = ["chat", "alerts", "gifts", "jar", "goal", "likers", "gifters", "labels", "counter", "timer", "tts", "songs", "outline", "actions"];
 /** Whether an overlay ran on a real account, or on practice events. */
 export const MODES = ["live", "demo"];
 /** The streaming platforms a link or overlay can be for ("both" when a chat overlay reads TikTok and Twitch together). */

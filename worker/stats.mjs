@@ -49,24 +49,27 @@ export async function scramble(salt, text) {
   return [...bytes.slice(0, 8)].map((b) => b.toString(16).padStart(2, "0")).join("");
 }
 
-/** GET /overlay/...: count the opening, then hand the page to the static files exactly as before (whatever happens here). */
+/** GET /overlay/...: hand the page to the static files exactly as before, and count the opening only when there was a page to open (whatever happens in the counting). */
 export async function countOverlay(request, env, ctx) {
+  const response = await env.ASSETS.fetch(request);
   try {
     const url = new URL(request.url);
     const kind = loadOf(url.pathname);
+    // A page that is not there (an address that only looks like an overlay) or a redirect to the real address is not an opening. A "not modified" answer is: OBS asks that when it reloads a page it already has.
+    const served = (response.status >= 200 && response.status < 300) || response.status === 304;
     const optedOut = request.headers.get("dnt") === "1" || request.headers.get("sec-gpc") === "1"; // Do Not Track and Global Privacy Control are honoured here too
-    if (kind && request.method === "GET" && env?.EVENTS && !optedOut) {
+    if (kind && served && request.method === "GET" && env?.EVENTS && !optedOut) {
       const account = url.searchParams.get("demo") === "1" ? "" : accountOf(url.searchParams);
       const id = account && env.STATS_SALT ? await scramble(env.STATS_SALT, account) : "";
       env.EVENTS.writeDataPoint(toDataPoint({ event: "overlay_load", first: kind, second: account ? "live" : "demo" }, id));
     }
     // So the editor's "Check my setup" can say "we saw your overlay open": the same one-way code, kept for an hour (see worker/seen.mjs). Never delays the page.
-    if (kind && request.method === "GET" && !optedOut && url.searchParams.get("demo") !== "1") {
+    if (kind && served && request.method === "GET" && !optedOut && url.searchParams.get("demo") !== "1") {
       const pending = noteOverlaySeen(env, accountOf(url.searchParams), kind);
       if (ctx?.waitUntil) ctx.waitUntil(pending); else await pending;
     }
   } catch { /* the overlay must open whatever the counter does */ }
-  return env.ASSETS.fetch(request);
+  return response;
 }
 
 /** Counts one real PC Helper file download on the Worker (honours Do Not Track / Global Privacy Control and never fails a download). */

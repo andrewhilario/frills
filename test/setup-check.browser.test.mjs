@@ -95,8 +95,27 @@ test("editor: the practice name is never checked, and a server that can't answer
   assert.equal(await text(".linkfield__check-title"), "Couldn't check right now.");
 });
 
+test("actions: the button asks about the Actions overlay of the name in the link, and finds it", { skip }, async () => {
+  asked.length = 0;
+  answer = { ok: true, enabled: true, seen: {} };
+  await page.goto(base + "/actions/", { settle: 900 });
+  assert.equal(await page.evaluate(`[...document.querySelectorAll(".linkfield__actions .btn")].map((b) => b.textContent.trim()).join("|")`), "Copy link|Check my setup");
+  await type("#source-channel", "Pond.Pal");
+  await page.waitFor(`document.getElementById("link").value.includes("/overlay/actions/")`);
+  await press();
+  await page.waitFor(`document.querySelector(".linkfield__check")?.dataset.state === "missing"`);
+  assert.equal(await text(".linkfield__check-title"), "Your actions overlay hasn't opened in the last hour.");
+  assert.deepEqual(asked, ["tiktok:pond.pal"]);
+  answer = { ok: true, enabled: true, seen: { actions: 20 } };
+  await press();
+  await page.waitFor(`document.querySelector(".linkfield__check")?.dataset.state === "found"`);
+  assert.equal(await text(".linkfield__check-title"), "Found it. Your actions overlay opened just now.");
+  assert.match(await text(".linkfield__check-body"), /Shutdown source when not visible unticked/);
+  assert.deepEqual(page.problems, [], page.problems.join(" | "));
+});
+
 test("the button is on every editor that has a link box", { skip }, async () => {
-  for (const path of ["/alerts/", "/jar/", "/goal/", "/matcha/", "/timer/"]) {
+  for (const path of ["/alerts/", "/jar/", "/goal/", "/matcha/", "/timer/", "/actions/"]) {
     await page.goto(base + path, { settle: 600 });
     const count = await page.evaluate(`document.querySelectorAll("[data-setup-check]").length`);
     assert.ok(count >= 1, `${path} has the button`);
