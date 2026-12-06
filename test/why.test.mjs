@@ -10,7 +10,7 @@ const FULL = "Today’s free TikTok LIVE room limit (100/day) is full. Active LI
 const RESERVE = "Today’s free TikTok LIVE room limit is full for new free rooms. Active LIVEs stay connected; new LIVE rooms resume automatically as daily slots roll over.";
 
 test("nothing is said while connecting, reading, or on Twitch", () => {
-  for (const state of ["connecting", "connected", "reading", "queued", "stopped", "helper-lost", "refused", "reconnecting"]) assert.equal(whyFor(tt(state)), null, state);
+  for (const state of ["connecting", "connected", "queued", "stopped", "helper-lost", "refused", "reconnecting"]) assert.equal(whyFor(tt(state)), null, state);
   assert.equal(whyFor({ ...tt("offline"), platform: "twitch" }), null);
   assert.equal(whyFor(null), null);
   assert.equal(whyFor(tt("limited", "Some other wait.")), null, "an unknown wait is left to the status line");
@@ -63,6 +63,19 @@ test("TikTok slowing us down, nothing arriving, a wrong name, and no connection 
   const down = whyFor(tt("error", "The free Frills relay isn’t answering right now. Wait a minute and press Connect again."));
   assert.equal(down.kind, "no-relay");
   assert.deepEqual(down.actions, ["status", "practice"]);
+});
+
+test("the first real chat or event: says it works and what is left (the link), without promising anything the page can't do", () => {
+  const chat = whyFor(tt("reading"), { hasLink: true });
+  assert.equal(chat.kind, "working");
+  assert.equal(chat.title, "It's working! Frills is reading @pond.pal's LIVE.");
+  assert.match(chat.body, /^Chat shows up here as people type. Last step: copy your link and paste it into OBS or TikTok LIVE Studio.$/);
+  assert.deepEqual(chat.actions, ["link"]);
+  const alerts = whyFor({ ...tt("reading"), wants: "gifts and likes" }, { hasLink: true });
+  assert.match(alerts.body, /^Gifts and likes show up here the moment someone does them./);
+  const noLink = whyFor(tt("reading"));
+  assert.doesNotMatch(noLink.body, /Last step/);
+  assert.deepEqual(noLink.actions, []);
 });
 
 test("reset time in words", () => {

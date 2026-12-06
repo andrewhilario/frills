@@ -288,7 +288,7 @@ body[data-editor-mode="advanced"] .ed-adv-link { display: none !important; }
 .source__relay-link:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 2px; border-radius: var(--radius-sm); }
 
 /* Hallmark · component: "why isn't my chat showing" box · genre: playful · theme: Hum (site tokens)
- * kinds: offline · preview-off · busy · silent (a wait: yellow) · full · not-found · no-relay (a stop: red edge) · buttons 8-state · widths 320 / 375 / 414 / 768 / 1280 */
+ * kinds: offline · preview-off · busy · silent (a wait: yellow) · working (mint) · full · not-found · no-relay (a stop: red edge) · buttons 8-state · widths 320 / 375 / 414 / 768 / 1280 */
 .source__status[data-why] { display: none; } /* the box says it instead (its own words are a role="status" too) */
 .source__why {
   display: grid;
@@ -304,6 +304,10 @@ body[data-editor-mode="advanced"] .ed-adv-link { display: none !important; }
   line-height: 1.45;
 }
 .source__why[hidden] { display: none; }
+.source__why[data-kind="working"] {
+  border-color: var(--color-mint-deep);
+  background: var(--color-mint-tint);
+}
 .source__why[data-kind="full"],
 .source__why[data-kind="not-found"],
 .source__why[data-kind="no-relay"] {
@@ -311,6 +315,7 @@ body[data-editor-mode="advanced"] .ed-adv-link { display: none !important; }
   background: var(--color-accent-3-tint);
 }
 .source__why-title { margin: 0; font-weight: 700; line-height: 1.35; overflow-wrap: anywhere; }
+.source__why[data-kind="working"] .source__why-title { color: var(--color-mint-deep); }
 .source__why-body { margin: 0; }
 .source__why-actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-xs); margin-top: var(--space-3xs); }
 .source__why-btn { min-height: 44px; white-space: nowrap; }

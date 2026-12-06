@@ -80,6 +80,11 @@ test("editor: TikTok comes first, and with the helper running a name connects an
 
   made[0].conn.emit("chat", chat("m1", "hello from the pond"));
   await page.waitFor(`document.getElementById("source-status").textContent === "Reading @pond.pal's LIVE chat"`);
+  // the first real message is the moment to say it works and what is left to do
+  await page.waitFor(`!document.getElementById("source-why").hidden`);
+  assert.equal(await text(".source__why-title"), "It's working! Frills is reading @pond.pal's LIVE.");
+  assert.equal(await page.evaluate(`document.getElementById("source-why").dataset.kind`), "working");
+  assert.deepEqual(await page.evaluate(`[...document.querySelectorAll(".source__why-btn")].map((b) => b.textContent)`), ["Go to your link"]);
   made[0].conn.emit("chat", chat("m2", "a moderator speaks", { userIdentity: { isModeratorOfAnchor: true } }));
   made[0].conn.emit("gift", { common: { msgId: "g1" }, user: { id: "7", displayId: "ann", nickname: "Ann" }, gift: { name: "Rose", type: 2 }, repeatCount: 3, repeatEnd: 0 });
   await page.waitFor(`document.querySelectorAll("#chat .m").length === 3`);

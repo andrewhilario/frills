@@ -1,11 +1,11 @@
-// "Why isn't my chat showing?": turns a TikTok connection state into a short headline, one or two plain sentences, and the buttons that help.
+// "Why isn't my chat showing?" (and "it's working!"): turns a TikTok connection state into a short headline, one or two plain sentences, and the buttons that help.
 // The editor's connect box shows it under the name field whenever real chat can't arrive, so a streamer is never left with a blank preview and a
 // red sentence about relays. Plain data in, plain data out: source.js draws it, and the tests check every case without a page.
 //
 // The relay says why it held a connection back only in words (its "limited" status has no code), so the words are matched here, with the
 // room numbers from /tiktok/ping as a second, sturdier sign.
 
-/** Every button a reason can offer. source.js knows what each one does. */
+/** Every button a reason can offer (the "working" box only ever offers the link). source.js knows what each one does. */
 export const WHY_ACTIONS = ["practice", "link", "helper", "twitch", "reconnect", "fixes", "status"];
 
 const GUARD = /editor live preview is paused/i;
@@ -39,6 +39,17 @@ export function whyFor(s, ctx = {}) {
   const pick = (...names) => names.filter((a) => WHY_ACTIONS.includes(a) && (a !== "twitch" || ctx.twitch)); // in the order given: the first is the main button
 
   switch (s.state) {
+    case "reading": {
+      // The first real chat message, gift or follow (or TikTok saying the room is LIVE) has come through: say so, and say what is left to do.
+      const wants = typeof s.wants === "string" ? s.wants.trim() : "";
+      const first = wants ? wants[0].toUpperCase() + wants.slice(1) : "";
+      return {
+        kind: "working",
+        title: `It's working! Frills is reading ${at}'s LIVE.`,
+        body: `${wants ? `${first} show up here the moment someone does them.` : "Chat shows up here as people type."}${ctx.hasLink ? " Last step: copy your link and paste it into OBS or TikTok LIVE Studio." : ""}`,
+        actions: pick(...link),
+      };
+    }
     case "offline":
       return {
         kind: "offline",

@@ -423,7 +423,7 @@ export function mountSource(host, { feeds, pace, channel = "", twitch = "", plat
     const seen = () => {
       chatSeen = true;
       clearTimeout(silence);
-      if (current === "tiktok" && !pretend && status.dataset.state !== "error") setStatus("connected", statusText({ state: "reading", platform: current, channel: name, wants }));
+      if (current === "tiktok" && !pretend && status.dataset.state !== "error") setStatus("connected", statusText({ state: "reading", platform: current, channel: name, wants }), { state: "reading", platform: "tiktok", channel: name, wants });
     };
     let pretend = false; // the practice account says so itself, and keeps saying it
     let lost = false; // the connection dropped: when it comes back, its "connected" must be shown even though chat had been seen before
