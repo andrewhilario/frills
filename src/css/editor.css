@@ -287,6 +287,34 @@ body[data-editor-mode="advanced"] .ed-adv-link { display: none !important; }
 .source__relay-link:active { transform: translateY(1px); }
 .source__relay-link:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 2px; border-radius: var(--radius-sm); }
 
+/* Hallmark · component: "why isn't my chat showing" box · genre: playful · theme: Hum (site tokens)
+ * kinds: offline · preview-off · busy · silent (a wait: yellow) · full · not-found · no-relay (a stop: red edge) · buttons 8-state · widths 320 / 375 / 414 / 768 / 1280 */
+.source__status[data-why] { display: none; } /* the box says it instead (its own words are a role="status" too) */
+.source__why {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-xs);
+  min-width: 0;
+  padding: var(--space-sm) var(--space-md);
+  border: var(--rule-hair) solid var(--color-accent-deep);
+  border-radius: var(--radius-input);
+  background: var(--color-accent-tint);
+  color: var(--color-ink);
+  font-size: var(--text-sm);
+  line-height: 1.45;
+}
+.source__why[hidden] { display: none; }
+.source__why[data-kind="full"],
+.source__why[data-kind="not-found"],
+.source__why[data-kind="no-relay"] {
+  border-color: var(--color-error);
+  background: var(--color-accent-3-tint);
+}
+.source__why-title { margin: 0; font-weight: 700; line-height: 1.35; overflow-wrap: anywhere; }
+.source__why-body { margin: 0; }
+.source__why-actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-xs); margin-top: var(--space-3xs); }
+.source__why-btn { min-height: 44px; white-space: nowrap; }
+
 /* The "before you start" list above the name box. */
 .checklist { display: grid; gap: var(--space-xs); margin: 0; padding: var(--space-md) var(--space-md) var(--space-md) var(--space-xl); border-radius: var(--radius-card); background: var(--color-accent-tint); font-size: var(--text-sm); line-height: 1.45; }
 .checklist code { font-weight: 600; }

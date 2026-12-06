@@ -12,6 +12,7 @@ import {
   TIKTOK_SAFE_ZONES,
   boxMinSize,
   clampBoxRect,
+  computeDecorMetrics,
   computeOutlineGeometry,
   effectiveOutlineSettings,
   listEditableBoxes,
@@ -172,7 +173,7 @@ function buildRibbonBow(cx, cy, accent, pop, cream) {
 }
 
 /** Renders the frame chrome around one cutout or panel box according to `s.frameStyle` and `s.motion`. */
-function buildFrameGroup(box, s, ids, { isPanel = false } = {}) {
+function buildFrameGroup(box, s, ids, { isPanel = false, hideWindowTitle = false } = {}) {
   const { x, y, w, h, shape = "rect", primary = false } = box;
   const sw = Math.max(2, Number(s.strokeW) || 6);
   const rad = s.frameStyle === "pixel" ? 0 : Math.max(0, Math.min(48, Number(s.radius) || 20));
@@ -259,17 +260,21 @@ function buildFrameGroup(box, s, ids, { isPanel = false } = {}) {
         svgEl("path", { d: barPath, fill: s.accent }),
         svgEl("path", { d: star4Path(x + 24, y + barH / 2, 7), fill: ink, opacity: 0.9 }),
         svgEl("rect", { x: x + 38, y: y + barH / 2 - 4, width: 22, height: 8, rx: 4, fill: s.pop, opacity: 0.9 }),
-        svgEl("text", {
-          x: x + w / 2,
-          y: y + barH / 2 + 5,
-          "text-anchor": "middle",
-          fill: ink,
-          "font-family": FONTS[s.font] || FONTS.Fredoka,
-          "font-size": 15,
-          "font-weight": 700,
-          "letter-spacing": "0.06em",
-        }, String(box.label || "STREAM.EXE").toUpperCase()),
       );
+      if (!hideWindowTitle) {
+        g.append(
+          svgEl("text", {
+            x: x + w / 2,
+            y: y + barH / 2 + 5,
+            "text-anchor": "middle",
+            fill: ink,
+            "font-family": FONTS[s.font] || FONTS.Fredoka,
+            "font-size": 15,
+            "font-weight": 700,
+            "letter-spacing": "0.06em",
+          }, String(box.label || "STREAM.EXE").toUpperCase()),
+        );
+      }
     }
   } else if (s.frameStyle === "pixel") {
     g.append(
@@ -809,9 +814,7 @@ function buildDecorLayer(geom, s) {
   const anchor = geom.decorAnchor;
   if (!anchor) return g;
 
-  const scale = Math.max(0.6, Math.min(1.5, (Number(s.decorScale) || 100) / 100));
-  const pos = s.decorPos || "corners";
-  const pack = s.artPack && s.artPack !== "none" ? PACKS[s.artPack] : null;
+  const { pack, scale, pos, hasPeek, hasCorner, hasSpark, pw, ph, peekOverlap, cw } = computeDecorMetrics(s, anchor.w);
   const palette = decoTargets(s, { color: "artColor", tint: "artTint", tint2: "artTint2" }); // Frills Plus: the mascot in the streamer's colors
   /** A picture of the mascot, as drawn or in the palette. */
   const art = (attrs, src) => {
@@ -820,42 +823,91 @@ function buildDecorLayer(geom, s) {
     return node;
   };
 
+  // When a full-width top banner or top nameplate sits flush above the main cutout, perch top decor on that outer top edge so it never overlaps banner text.
+  const aboveStrip = [geom.bannerRect, geom.nameplateRect]
+    .filter((r) => r && r.y + r.h <= anchor.y + 4 && r.x <= anchor.x + 8 && r.x + r.w >= anchor.x + anchor.w - 8)
+    .sort((a, b) => a.y - b.y)[0] || null;
+  const topAnchor = aboveStrip || anchor;
+  const isCircle = !aboveStrip && anchor.shape === "circle";
+  const cRad = isCircle ? Math.min(anchor.w, anchor.h) / 2 : 0;
+  const cMidX = anchor.x + anchor.w / 2;
+  const cMidY = anchor.y + anchor.h / 2;
+
   if (pack) {
-    if (pack.peek?.length) {
+    if (hasPeek) {
       const p = pack.peek[0];
-      const pw = Math.round(Math.min(180, Math.max(104, anchor.w * 0.16)) * scale);
-      const ph = Math.round(pw * (p.ratio || 0.55));
-      const px = pos === "top"
-        ? Math.round(anchor.x + (anchor.w - pw) / 2)
-        : pos === "flipped"
-          ? Math.max(12, anchor.x + 28)
-          : Math.min(geom.width - pw - 14, anchor.x + anchor.w - pw - 28);
-      const py = Math.max(4, anchor.y - ph + Math.round(16 * scale));
+      let px;
+      let py;
+      if (isCircle) {
+        if (pos === "top") {
+          px = Math.round(cMidX - pw / 2);
+          py = Math.max(4, anchor.y - ph + peekOverlap);
+        } else {
+          const dir = pos === "flipped" ? -1 : 1;
+          const arcX = cMidX + dir * cRad * 0.42;
+          const arcY = cMidY - cRad * 0.907;
+          px = Math.max(8, Math.min(geom.width - pw - 8, Math.round(arcX - pw / 2)));
+          py = Math.max(4, Math.round(arcY - ph + peekOverlap + 6));
+        }
+      } else {
+        px = pos === "top"
+          ? Math.round(topAnchor.x + (topAnchor.w - pw) / 2)
+          : pos === "flipped"
+            ? Math.max(8, topAnchor.x + 18)
+            : Math.min(geom.width - pw - 8, topAnchor.x + topAnchor.w - pw - 18);
+        py = Math.max(4, topAnchor.y - ph + peekOverlap);
+      }
       g.append(art({ class: "ol-decor-img", x: px, y: py, width: pw, height: ph, preserveAspectRatio: "xMidYMax meet" }, p.src));
     }
-    if (pack.corner?.length && pos !== "top") {
+    if (hasCorner) {
       const c = pack.corner[0];
-      const cw = Math.round(Math.min(132, Math.max(84, anchor.w * 0.12)) * scale);
+      const padOutX = Math.round(12 * scale);
+      const padOutY = Math.round(8 * scale);
+      const circleInsetX = isCircle ? Math.round(cRad * 0.08) : 0;
+      const circleInsetY = isCircle ? Math.round(cRad * 0.04) : 0;
       const cx = pos === "flipped"
-        ? Math.min(geom.width - cw - 8, anchor.x + anchor.w - cw + 10)
-        : Math.max(8, anchor.x - 10);
-      const cy = Math.min(geom.height - cw - 8, anchor.y + anchor.h - cw - 2);
-      g.append(art({ class: "ol-decor-img", x: cx, y: cy, width: cw, height: cw, preserveAspectRatio: "xMidYMid meet" }, c.src));
+        ? Math.min(geom.width - cw - 4, anchor.x + anchor.w - cw + padOutX - circleInsetX)
+        : Math.max(4, anchor.x - padOutX + circleInsetX);
+      const bottomY = Math.min(geom.height - 4, anchor.y + anchor.h + padOutY - circleInsetY);
+      const cy = Math.max(4, bottomY - cw);
+      // Pin non-square corner illustrations (0.44–0.77 aspect) flush to the actual bottom corner instead of floating vertically centered.
+      const align = pos === "flipped" ? "xMaxYMax meet" : "xMinYMax meet";
+      g.append(art({ class: "ol-decor-img", x: cx, y: cy, width: cw, height: cw, preserveAspectRatio: align }, c.src));
     }
-    if (pack.spark?.length) {
+    if (hasSpark) {
       const s1 = pack.spark[0];
       const s2 = pack.spark[1 % pack.spark.length];
       const sz1 = Math.round(50 * scale);
       const sz2 = Math.round(40 * scale);
-      const sx1 = pos === "flipped" ? Math.min(geom.width - sz1 - 8, anchor.x + anchor.w - sz1 + 10) : Math.max(6, anchor.x - 10);
-      const sx2 = pos === "top"
-        ? Math.min(geom.width - sz2 - 8, anchor.x + anchor.w - sz2 - 14)
-        : pos === "flipped"
-          ? Math.min(geom.width - sz2 - 8, anchor.x + anchor.w - sz1 - sz2)
-          : Math.min(geom.width - sz2 - 8, anchor.x + sz1 - 6);
+      let sx1;
+      let sy1;
+      let sx2;
+      let sy2;
+      if (isCircle) {
+        const dir = pos === "flipped" ? 1 : -1;
+        sx1 = Math.max(6, Math.min(geom.width - sz1 - 6, Math.round(cMidX + dir * cRad * 0.72 - sz1 / 2)));
+        sy1 = Math.max(4, Math.round(cMidY - cRad * 0.72 - sz1 / 2));
+        sx2 = pos === "top"
+          ? Math.max(6, Math.min(geom.width - sz2 - 6, Math.round(cMidX + cRad * 0.72 - sz2 / 2)))
+          : Math.max(6, Math.min(geom.width - sz2 - 6, Math.round(cMidX + dir * cRad * 0.56 - sz2 / 2)));
+        sy2 = pos === "top"
+          ? Math.max(4, Math.round(cMidY - cRad * 0.72 - sz2 / 2))
+          : Math.max(4, Math.round(cMidY - cRad * 0.86 - sz2 / 2));
+      } else {
+        sx1 = pos === "flipped"
+          ? Math.min(geom.width - sz1 - 6, topAnchor.x + topAnchor.w - sz1 + 10)
+          : Math.max(6, topAnchor.x - 10);
+        sx2 = pos === "top"
+          ? Math.min(geom.width - sz2 - 6, topAnchor.x + topAnchor.w - sz2 - 14)
+          : pos === "flipped"
+            ? Math.min(geom.width - sz2 - 6, topAnchor.x + topAnchor.w - sz1 - sz2)
+            : Math.min(geom.width - sz2 - 6, topAnchor.x + sz1 - 6);
+        sy1 = Math.max(4, topAnchor.y - Math.round(22 * scale));
+        sy2 = Math.max(4, topAnchor.y - Math.round(28 * scale));
+      }
       g.append(
-        art({ class: "ol-decor-img ol-spark-float", x: sx1, y: Math.max(6, anchor.y - Math.round(14 * scale)), width: sz1, height: sz1 }, s1.src),
-        art({ class: "ol-decor-img ol-spark-float-b", x: sx2, y: Math.max(6, anchor.y - Math.round(20 * scale)), width: sz2, height: sz2 }, s2.src),
+        art({ class: "ol-decor-img ol-spark-float", x: sx1, y: sy1, width: sz1, height: sz1 }, s1.src),
+        art({ class: "ol-decor-img ol-spark-float-b", x: sx2, y: sy2, width: sz2, height: sz2 }, s2.src),
       );
     }
   }
@@ -1414,7 +1466,15 @@ export function createOutlineView(
 
     // 3. Vector frames around every cutout
     for (const c of geom.cutouts) {
-      svg.append(buildFrameGroup(c, eff, ids));
+      const barH = Math.min(38, Math.max(28, Math.round(c.h * 0.08)));
+      const hideWindowTitle = eff.frameStyle === "window" && Boolean(
+        geom.bannerRect
+          && geom.bannerRect.y < c.y + barH + 4
+          && geom.bannerRect.y + geom.bannerRect.h > c.y - 4
+          && geom.bannerRect.x < c.x + c.w
+          && geom.bannerRect.x + geom.bannerRect.w > c.x,
+      );
+      svg.append(buildFrameGroup(c, eff, ids, { hideWindowTitle }));
     }
 
     // 4. Docked Gift Menu / Commands Card

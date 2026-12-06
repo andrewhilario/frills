@@ -169,6 +169,22 @@ test("editor: an account that isn't live yet says so, and starts working when it
   await page.waitFor(`[...document.querySelectorAll("#chat .txt")].some((t) => t.textContent === "we are live")`);
 });
 
+test("editor: not LIVE yet shows the 'why' box with what to do, and its practice button switches to frills_demo and clears it", { skip }, async () => {
+  class UserOfflineError extends Error {}
+  const { base } = await withHelper([{ failWith: new UserOfflineError("not live") }], { offlineWaitMs: 60000 });
+  await page.goto(base + "/editor/", { settle: 600 });
+  await type("#source-channel", "pond.pal");
+  await click("#source .source__row .btn");
+  await page.waitFor(`!document.getElementById("source-why").hidden`);
+  assert.equal(await text(".source__why-title"), "@pond.pal isn't LIVE right now.");
+  assert.equal(await page.evaluate(`getComputedStyle(document.getElementById("source-status")).display`), "none", "the box replaces the status line, so it is said once");
+  assert.deepEqual(await page.evaluate(`[...document.querySelectorAll(".source__why-btn")].map((b) => b.textContent)`), ["Practice with frills_demo", "Go to your link"]);
+  await click(".source__why-btn", "Practice with frills_demo");
+  await page.waitFor(`document.getElementById("source-why").hidden && document.getElementById("source-status").dataset.state === "connected"`);
+  assert.equal(await page.evaluate(`document.getElementById("source-channel").value`), "frills_demo");
+  assert.notEqual(await page.evaluate(`getComputedStyle(document.getElementById("source-status")).display`), "none", "the status line is back");
+});
+
 test("editor: with no helper behind the site, TikTok says what is missing and doesn't pretend", { skip }, async () => {
   await page.goto(plainBase + "/editor/", { settle: 700 });
   await page.waitFor(`!document.querySelector(".source__helper").hidden`);

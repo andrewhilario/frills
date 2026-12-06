@@ -9,6 +9,7 @@ import { fakeSource, testMessage } from "./fake.js";
 import { chips } from "./ui.js";
 import { PLATFORM_NAMES, noteFor, scoped, takingTurns } from "./both.js";
 import { el } from "./feed.js";
+import { whyFor } from "./why.js";
 
 const COPY = {
   tiktok: { label: "Your TikTok @name", bad: "TikTok names are letters, numbers, _ and . only.", max: 100 },
@@ -65,6 +66,10 @@ export function mountSource(host, { feeds, pace, channel = "", twitch = "", plat
   const go = el("button", { type: "button", className: "btn btn--soft btn--sm", textContent: "Connect" });
   const status = el("p", { className: "source__status", id: "source-status" });
   status.setAttribute("role", "status");
+  // "Why isn't my chat showing?": a short headline, a plain reason and the buttons that help, in place of the status line while real chat can't arrive
+  const why = el("div", { className: "source__why", id: "source-why" });
+  why.setAttribute("role", "status");
+  why.hidden = true;
   const hint = el("p", { className: "source__hint", textContent: idleHint });
   const helperNote = el("p", { className: "source__hint source__helper" }, "TikTok chat comes through the free Frills helper, a small program on your PC (in testing). It isn’t answering at this address, so open the editor from the helper. ");
   helperNote.append(el("a", { href: "/guides/tiktok/", textContent: "How to set it up" }));
@@ -206,10 +211,63 @@ export function mountSource(host, { feeds, pace, channel = "", twitch = "", plat
     }
   };
 
-  const setStatus = (state, text) => {
+  /** The status line. `reason` (a connection status) also shows the "why" box when real chat can't arrive; without one the box goes away. */
+  const setStatus = (state, text, reason = null) => {
     status.dataset.state = state;
     status.textContent = text;
+    explain(reason);
   };
+
+  let whyKey = "";
+  /** Draws the "why" box for a connection status, or hides it when nothing is wrong. The same reason again (a relay repeats its status) is left as it is. */
+  function explain(reason) {
+    const said = reason && usesTikTok() && current !== "both"
+      ? whyFor(reason, { rooms: found?.kind === "relay" && !found.plus ? found.rooms : null, hasLink: Boolean(document.getElementById("copy-link")), twitch: platforms.includes("twitch") })
+      : null;
+    const key = said ? `${said.kind}|${said.title}|${said.body}` : "";
+    if (key === whyKey) return;
+    whyKey = key;
+    why.replaceChildren();
+    why.hidden = !said;
+    status.toggleAttribute("data-why", Boolean(said));
+    if (said) {
+      why.dataset.kind = said.kind;
+      const actions = el("div", { className: "source__why-actions" });
+      said.actions.forEach((name, i) => { const b = whyButton(name, i === 0); if (b) actions.append(b); });
+      why.append(el("p", { className: "source__why-title", textContent: said.title }), el("p", { className: "source__why-body", textContent: said.body }));
+      if (actions.childElementCount) why.append(actions);
+    }
+    if (usesTikTok()) relayNote.hidden = relayNote.hidden || !why.hidden;
+    if (!said && found && usesTikTok()) showHelperNote();
+  }
+
+  /** One button of the "why" box: the first is the main one. */
+  function whyButton(name, main) {
+    const cls = `btn btn--sm ${main ? "" : "btn--outline "}source__why-btn`;
+    const link = (href, text) => el("a", { className: cls, href, textContent: text });
+    const button = (text, fn) => { const b = el("button", { type: "button", className: cls, textContent: text }); b.addEventListener("click", fn); return b; };
+    switch (name) {
+      case "practice": return button("Practice with frills_demo", () => {
+        input.value = "frills_demo";
+        input.removeAttribute("aria-invalid");
+        changed();
+        if (conn) disconnect();
+        connectNow();
+      });
+      case "link": return button("Go to your link", () => {
+        const copy = document.getElementById("copy-link");
+        const target = copy && !copy.disabled ? copy : document.getElementById("link") ?? copy;
+        target?.scrollIntoView({ block: "center", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+        target?.focus({ preventScroll: true });
+      });
+      case "helper": return link("/guides/tiktok/#pc-helper", "Get the free PC Helper");
+      case "twitch": return button("Switch to Twitch", () => { platformChips.set("twitch"); setPlatform("twitch"); input.focus(); });
+      case "reconnect": return button("Reconnect", () => { if (conn) disconnect(); connectNow(); });
+      case "fixes": return link("/guides/not-showing/", "Fixes for a blank chat");
+      case "status": return link("/status/", "Server status");
+      default: return null;
+    }
+  }
   const turns = new WeakMap(); // for each feed, a stand-in that gives the made-up messages to TikTok and Twitch in turn
   const alternating = (feed) => {
     if (!turns.has(feed)) {
@@ -224,7 +282,7 @@ export function mountSource(host, { feeds, pace, channel = "", twitch = "", plat
     helperNote.hidden = !(usesTikTok() && helper === false && !relay); // with a relay there is no helper to talk about
     const showRelay = usesTikTok() && (found?.kind === "relay" || (found?.kind === "helper" && found?.bridge));
     if (showRelay) renderRelayNote(found);
-    relayNote.hidden = !showRelay;
+    relayNote.hidden = !showRelay || !why.hidden; // (the "why" box already says what the room numbers would)
     bothNote.hidden = current !== "both";
   };
 
@@ -347,7 +405,7 @@ export function mountSource(host, { feeds, pace, channel = "", twitch = "", plat
       const there = await ensureHelper();
       if (mine !== turn) return; // the person changed their mind while we looked
       if (!there) {
-        setStatus("error", relay ? NO_TIKTOK_RELAY : NO_TIKTOK_HELPER);
+        setStatus("error", relay ? NO_TIKTOK_RELAY : NO_TIKTOK_HELPER, relay ? { state: "error", platform: "tiktok", channel: name, detail: NO_TIKTOK_RELAY } : null);
         return;
       }
     }
@@ -375,16 +433,16 @@ export function mountSource(host, { feeds, pace, channel = "", twitch = "", plat
       if (s.state === "helper-lost" || s.state === "reconnecting") lost = true;
       if (s.state === "connected" && chatSeen && !lost) return; // already reading: a status repeat does not take that back
       if (s.state === "connected") lost = false;
-      setStatus(s.state, statusText({ ...s, wants }));
+      setStatus(s.state, statusText({ ...s, wants }), pretend ? null : s);
       // TikTok can accept a connection to an account that is not LIVE, and then nothing ever arrives. After a while of nothing, say so.
       clearTimeout(silence);
       if (s.platform === "tiktok" && s.state === "connected" && !s.detail) {
-        silence = setTimeout(() => { if (!chatSeen && conn) setStatus("silent", statusText({ state: "silent", wants })); }, 20000);
+        silence = setTimeout(() => { if (!chatSeen && conn) setStatus("silent", statusText({ state: "silent", wants }), { state: "silent", platform: "tiktok", channel: name }); }, 20000);
       }
       if (s.fatal) {
         fatal = true;
         disconnect(statusText({ ...s, wants }));
-        setStatus("error", statusText({ ...s, wants }));
+        setStatus("error", statusText({ ...s, wants }), { ...s, state: "error" });
       }
     }, {
       relay,
@@ -490,7 +548,7 @@ export function mountSource(host, { feeds, pace, channel = "", twitch = "", plat
   input.maxLength = COPY[firstKey()].max;
   host.classList.add("source");
   if (platforms.length < 2) platformRow.hidden = true; // nothing to choose between
-  host.append(platformRow, label, el("div", { className: "source__row" }, input, go), second, status, helperNote, relayNote, bothNote, hint, ...(showTools ? [tools] : []));
+  host.append(platformRow, label, el("div", { className: "source__row" }, input, go), second, status, why, helperNote, relayNote, bothNote, hint, ...(showTools ? [tools] : []));
   startPractice();
   if (usesTikTok()) ensureHelper();
   if (autoconnect && channel) connectNow();

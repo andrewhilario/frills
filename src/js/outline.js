@@ -5,6 +5,7 @@
 
 import { defineWidget, chipsOf, imageOf, number, range, selectOf, text, toggle } from "./widget-settings.js";
 import { DECO_COLOR_OPTIONS } from "./deco-palette.js";
+import { PACKS } from "./decor.js";
 
 export const FREE_ROW_LIMIT = 5;
 export const PLUS_ROW_LIMIT = 10;
@@ -480,6 +481,29 @@ function applyCustomBoxes(geom, rawOverrides) {
 }
 
 /**
+ * Shared mascot sizing & headroom metrics for both layout geometry (`computeOutlineGeometry`)
+ * and SVG rendering (`buildDecorLayer`), so peekers always have room to sit above the top border
+ * and corner scenes hug the exact bottom corner without overlapping nameplates or promo strips.
+ */
+export function computeDecorMetrics(settings, anchorW = 1080) {
+  const pack = settings?.artPack && settings.artPack !== "none" ? PACKS[settings.artPack] ?? null : null;
+  const scale = Math.max(0.6, Math.min(1.5, (Number(settings?.decorScale) || 100) / 100));
+  const pos = settings?.decorPos || "corners";
+  const hasPeek = Boolean(pack?.peek?.length);
+  const hasCorner = Boolean(pack?.corner?.length && pos !== "top");
+  const hasSpark = Boolean(pack?.spark?.length);
+  const peekRatio = hasPeek ? (pack.peek[0].ratio || 0.55) : 0;
+  const pw = hasPeek ? Math.round(Math.min(168, Math.max(100, anchorW * 0.15)) * scale) : 0;
+  const ph = hasPeek ? Math.round(pw * peekRatio) : 0;
+  // Paws/chin grip right onto the top border (~15% of image height, bounded so tall hats sit above the bar).
+  const peekOverlap = hasPeek ? Math.round(Math.min(22, Math.max(10, ph * 0.15))) : 0;
+  // Clearance needed above the top frame edge so the peeker's full head/hat sits cleanly above the border.
+  const peekHeadroom = hasPeek ? Math.min(126, Math.max(44, ph - peekOverlap + 8)) : 0;
+  const cw = hasCorner ? Math.round(Math.min(144, Math.max(88, anchorW * 0.12)) * scale) : 0;
+  return { pack, scale, pos, hasPeek, hasCorner, hasSpark, pw, ph, peekOverlap, peekHeadroom, cw };
+}
+
+/**
  * Computes the logical SVG canvas dimensions (`width`, `height`), transparent `cutouts` (including the
  * transparent Widget Box cutout when `sideMode === "widget"`), optional `cardRect` (when `sideMode` is
  * `"gifts"` or `"info"`), `nameplateRect`, `bannerRect`, `promoRect`, and `lowerChatRect`.
@@ -512,13 +536,20 @@ function computeBaseOutlineGeometry(settings) {
     const [width, height] = dims;
     const pad = Math.max(20, Math.min(72, Math.round(Number(settings.sidePad) || 34)));
     const shape = settings.boxAspect === "circle" ? "circle" : settings.boxAspect === "arch" ? "arch" : "rect";
+    const decor = computeDecorMetrics(settings, width - pad * 2);
+    const topPad = decor.hasPeek ? Math.max(pad, Math.min(116, decor.peekHeadroom)) : pad;
+    const availW = width - pad * 2;
+    const availH = height - topPad - pad;
+    const holeW = shape === "circle" ? Math.min(availW, availH) : availW;
+    const holeH = shape === "circle" ? holeW : availH;
+    const holeX = shape === "circle" ? Math.round((width - holeW) / 2) : pad;
     const hole = {
       id: "cam",
       label: lbl1("Camera / VTuber"),
-      x: pad,
-      y: pad,
-      w: width - pad * 2,
-      h: height - pad * 2,
+      x: holeX,
+      y: topPad,
+      w: holeW,
+      h: holeH,
       shape,
       primary: true,
     };
@@ -731,18 +762,21 @@ function computeBaseOutlineGeometry(settings) {
   const showPromo = Boolean(settings.showPromo && String(settings.promoText || "").trim());
   const nameTop = showName && settings.namePos === "top";
   const nameBot = showName && settings.namePos === "bottom";
+  const decor16 = computeDecorMetrics(settings, layout === "perimeter" ? 1868 : innerW);
 
-  let topY = 30;
+  let topY = !showBanner && !nameTop && decor16.hasPeek ? Math.max(30, decor16.peekHeadroom) : 30;
   let botY = height - 30;
   let bannerRect = null;
   let promoRect = null;
   let nameplateRect = null;
 
   if (showBanner && layout !== "perimeter") {
+    if (decor16.hasPeek) topY = Math.max(topY, decor16.peekHeadroom);
     bannerRect = { x: padX, y: topY, w: innerW, h: 52 };
     topY += 66;
   }
   if (nameTop) {
+    if (layout !== "perimeter" && !showBanner && decor16.hasPeek) topY = Math.max(topY, decor16.peekHeadroom);
     nameplateRect = { x: layout === "perimeter" ? 64 : padX, y: topY, w: layout === "perimeter" ? 640 : innerW, h: 78 };
     if (layout !== "perimeter") topY += 94;
   }
@@ -753,7 +787,11 @@ function computeBaseOutlineGeometry(settings) {
   }
   if (nameBot) {
     if (layout === "perimeter") {
-      nameplateRect = { x: 64, y: height - 118, w: 640, h: 80 };
+      // Clear the bottom-left corner mascot when active so the LIVE pill and nameplate never collide with corner art.
+      const leftClear = decor16.hasCorner && decor16.pos === "corners"
+        ? Math.max(64, Math.min(260, 26 + decor16.cw + 12))
+        : 64;
+      nameplateRect = { x: leftClear, y: height - 118, w: 640, h: 80 };
     } else {
       botY -= 78;
       nameplateRect = { x: padX, y: botY, w: innerW, h: 78 };
@@ -763,8 +801,33 @@ function computeBaseOutlineGeometry(settings) {
   const bodyH = Math.max(420, botY - topY);
 
   if (layout === "perimeter") {
-    const hole = { id: "main", label: lbl1("Full Screen"), x: 26, y: 26, w: 1868, h: 1028, shape: "rect", primary: true };
-    const cardRect = sideIsCard ? { x: swap ? 58 : 1446, y: 64, w: 416, h: 360, compact: false } : null;
+    // Give the perimeter frame top headroom whenever a peeker mascot is active so her head/hat sit cleanly above the border.
+    const holeTop = decor16.hasPeek ? Math.max(26, decor16.peekHeadroom) : 26;
+    const holeBot = 26;
+    const hole = { id: "main", label: lbl1("Full Screen"), x: 26, y: holeTop, w: 1868, h: height - holeTop - holeBot, shape: "rect", primary: true };
+    if (nameTop && nameplateRect) {
+      const topNpY = settings.frameStyle === "window" ? holeTop + 50 : holeTop + 18;
+      const topNpX = decor16.hasPeek && decor16.pos === "flipped"
+        ? Math.max(64, Math.min(280, hole.x + decor16.pw + 24))
+        : 64;
+      nameplateRect = { ...nameplateRect, x: topNpX, y: topNpY };
+    }
+    const rightClear = decor16.hasCorner && decor16.pos === "flipped"
+      ? Math.max(64, Math.min(260, 26 + decor16.cw + 12))
+      : 64;
+    const promoW = 636;
+    const promoX = Math.max(820, width - rightClear - promoW);
+    const cardRect = sideIsCard ? { x: swap ? 58 : 1446, y: holeTop + 44, w: 416, h: 360, compact: false } : null;
+    const bannerY = settings.frameStyle === "window" ? holeTop + 10 : holeTop + 16;
+    // The name tag at the top sits in the same row as the banner: the banner moves right and, if it must, narrows so the two never overlap.
+    let bannerX = Math.round((width - 760) / 2);
+    let bannerW = 760;
+    if (showBanner && nameTop && nameplateRect) {
+      const free0 = nameplateRect.x + nameplateRect.w + 24;
+      const free1 = width - 64;
+      bannerW = Math.min(760, free1 - free0);
+      bannerX = Math.max(bannerX, free0 + Math.round((free1 - free0 - bannerW) / 2));
+    }
     return {
       mode,
       width,
@@ -773,8 +836,8 @@ function computeBaseOutlineGeometry(settings) {
       cutouts: [hole],
       cardRect,
       nameplateRect,
-      bannerRect: showBanner ? { x: Math.round((width - 760) / 2), y: 42, w: 760, h: 52 } : null,
-      promoRect: showPromo ? { x: 1220, y: 970, w: 636, h: 52 } : null,
+      bannerRect: showBanner ? { x: bannerX, y: bannerY, w: bannerW, h: 52 } : null,
+      promoRect: showPromo ? { x: promoX, y: 970, w: promoW, h: 52 } : null,
       lowerChatRect: null,
       decorAnchor: hole,
     };
