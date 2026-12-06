@@ -6,7 +6,10 @@
 //     can be counted. The code cannot be turned back into a name, and without the salt it is not made at all.
 // No cookie, no address, no log of requests. A counter must never get in the way of a page, so a failure here is swallowed.
 
-import { downloadSourceOf, labelsValid, loadOf, parseEvent, toDataPoint } from "../src/js/stats-events.js";
+import { accountOf, downloadSourceOf, labelsValid, loadOf, parseEvent, toDataPoint } from "../src/js/stats-events.js";
+import { noteOverlaySeen } from "./seen.mjs";
+
+export { accountOf }; // (it lives in src/js/stats-events.js now, because the editor's "check my setup" names the account the same way)
 
 const MAX_BODY = 256; // a valid event is under 100 characters, so anything near this is not one
 const SERVER_HELPER_FILES = new Set(["win_exe", "sha256"]);
@@ -46,19 +49,8 @@ export async function scramble(salt, text) {
   return [...bytes.slice(0, 8)].map((b) => b.toString(16).padStart(2, "0")).join("");
 }
 
-/** The account an overlay link names ("tiktok:name"), whichever way the link says it, or "" for none. */
-export function accountOf(params) {
-  const tiktok = (params.get("tiktok") ?? "").trim().toLowerCase();
-  const twitch = (params.get("twitch") ?? "").trim().toLowerCase();
-  const channel = (params.get("channel") ?? "").trim().toLowerCase();
-  const platform = params.get("platform") === "twitch" ? "twitch" : "tiktok";
-  if (tiktok) return `tiktok:${tiktok.slice(0, 60)}`;
-  if (twitch && !channel) return `twitch:${twitch.slice(0, 60)}`;
-  return channel ? `${platform}:${channel.slice(0, 60)}` : "";
-}
-
 /** GET /overlay/...: count the opening, then hand the page to the static files exactly as before (whatever happens here). */
-export async function countOverlay(request, env) {
+export async function countOverlay(request, env, ctx) {
   try {
     const url = new URL(request.url);
     const kind = loadOf(url.pathname);
@@ -67,6 +59,11 @@ export async function countOverlay(request, env) {
       const account = url.searchParams.get("demo") === "1" ? "" : accountOf(url.searchParams);
       const id = account && env.STATS_SALT ? await scramble(env.STATS_SALT, account) : "";
       env.EVENTS.writeDataPoint(toDataPoint({ event: "overlay_load", first: kind, second: account ? "live" : "demo" }, id));
+    }
+    // So the editor's "Check my setup" can say "we saw your overlay open": the same one-way code, kept for an hour (see worker/seen.mjs). Never delays the page.
+    if (kind && request.method === "GET" && !optedOut && url.searchParams.get("demo") !== "1") {
+      const pending = noteOverlaySeen(env, accountOf(url.searchParams), kind);
+      if (ctx?.waitUntil) ctx.waitUntil(pending); else await pending;
     }
   } catch { /* the overlay must open whatever the counter does */ }
   return env.ASSETS.fetch(request);

@@ -19,6 +19,8 @@
 .followbox__status { margin: 0; font-size: var(--text-sm); font-weight: 600; }
 .followbox__status[data-state="error"] { color: var(--color-error); }
 .followbox__actions { display: flex; flex-wrap: wrap; gap: var(--space-xs); }
+.followbox__points { display: grid; grid-template-columns: minmax(0, 1fr); min-width: 0; gap: var(--space-xs); }
+.followbox__points[hidden] { display: none; }
 .followbox__aside { margin-top: var(--space-2xs); opacity: 0.85; }
 
 /* The alerts' area is the real page (1080 x 1920 and so on), centerd and scaled down to fit by alerts-editor.js, with its edge drawn. */

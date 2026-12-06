@@ -279,3 +279,123 @@ test("the alerts editor, logged in to Twitch (with a pretend Twitch): no second 
     await page.evaluate(`localStorage.removeItem("frills:twitch:login")`);
   }
 });
+
+// ── channel points ─────────────────────────────────────────────────────────────────────────────────────────────────────────
+
+test("overlay: a redeemed channel point reward put in the box shows as a reward card with who, what and the typed words, a follow beside it still shows as a follow, and each only once", { skip }, async () => {
+  const code = "rewardcode_00001";
+  await page.goto(`${base}/overlay/alerts/?channel=pond_cafe&platform=twitch&follows=${code}&maxShown=4&followTime=5&redeemTime=5`, { settle: 1500 });
+  await postToBox({ id: "rw-1", user: "mochi_bun", name: "Mochi Bun", kind: "redeem", reward: "Hydrate!", cost: 500, input: "drink up" }, { code });
+  await postToBox({ id: "fl-1", user: "pond_pal", name: "Pond Pal" }, { code });
+  await until(async () => (await cards()).some((c) => c.kind === "redeem") && (await cards()).some((c) => c.kind === "follow"), 15000);
+  const now = await cards();
+  assert.deepEqual(now.filter((c) => c.kind === "redeem").map((c) => c.text), ["Mochi Bun redeemed Hydrate!"]);
+  assert.deepEqual(now.filter((c) => c.kind === "follow").map((c) => c.text), ["Pond Pal just followed!"], "a follow is never turned into a reward, or the other way round");
+  await postToBox({ id: "rw-1", user: "mochi_bun", name: "Mochi Bun", kind: "redeem", reward: "Hydrate!", cost: 500, input: "drink up" }, { code }); // Twitch sending it again
+  await sleep(6500);
+  assert.ok((await page.evaluate(`document.querySelectorAll(".alert").length`)) <= 2, "the same reward is not shown twice");
+});
+
+test("editor: channel points are off until ticked, ask Twitch for the extra permission, then show a redeemed reward in the preview and pass it on, and the test reward works", { skip }, async () => {
+  const pretend = (scopes) => `
+    localStorage.setItem("frills:twitch:login", JSON.stringify({ token: "abcdefghij1234567890", login: "pond_pal", userId: "42", savedAt: Date.now() }));
+    window.__subs = [];
+    const realFetch = window.fetch.bind(window);
+    window.fetch = (url, options) => {
+      const u = String(url);
+      if (u === "https://id.twitch.tv/oauth2/validate") return Promise.resolve(new Response(JSON.stringify({ client_id: "tcve57go7uzw3k8bfptf3kgxdjdizz", login: "pond_pal", user_id: "42", scopes: ${JSON.stringify(scopes)}, expires_in: 5000 }), { status: 200 }));
+      if (u.startsWith("https://api.twitch.tv/helix/eventsub/subscriptions")) { try { window.__subs.push(JSON.parse(options.body).type); } catch {} return Promise.resolve(new Response("{}", { status: 202 })); }
+      return realFetch(url, options);
+    };
+    window.WebSocket = class {
+      constructor(url) {
+        this.url = url;
+        setTimeout(() => {
+          this.onmessage && this.onmessage({ data: JSON.stringify({ metadata: { message_id: "w1", message_type: "session_welcome" }, payload: { session: { id: "s1", keepalive_timeout_seconds: 10 } } }) });
+          setTimeout(() => this.onmessage && this.onmessage({ data: JSON.stringify({ metadata: { message_id: "n1", message_type: "notification" }, payload: { subscription: { type: "channel.channel_points_custom_reward_redemption.add" }, event: { id: "red-1", user_id: "7", user_login: "editor_fan", user_name: "Editor Fan", user_input: "", reward: { id: "r1", title: "Song of the day", cost: 1200 }, redeemed_at: "2026-12-06T10:00:00Z" } } }) }), 600);
+        }, 50);
+      }
+      close() {}
+      send() {}
+    };`;
+  const shows = (selector) => page.evaluate(`(() => { const n = document.querySelector(${JSON.stringify(selector)}); return Boolean(n) && !n.hidden && getComputedStyle(n).display !== "none"; })()`);
+  // 1) logged in with only the follow permission: the checkbox is there, off, and ticking it asks for the extra yes
+  let added = await page.send("Page.addScriptToEvaluateOnNewDocument", { source: pretend(["moderator:read:followers"]) });
+  try {
+    await page.goto(`${base}/alerts/?platform=twitch`, { settle: 1500 });
+    await page.waitFor(`document.getElementById("tw-status").textContent === "Logged in as @pond_pal."`);
+    assert.equal(await shows("#points-box"), true, "the alerts editor offers channel points");
+    assert.equal(await page.evaluate(`document.getElementById("points-on").checked`), false, "off to begin with");
+    assert.equal(await shows("#tw-test-redeem"), false);
+    assert.equal(await shows("#tw-points-btn"), false);
+    await page.evaluate(`document.getElementById("points-on").click()`);
+    await page.waitFor(`/one more yes/.test(document.getElementById("points-state").textContent)`);
+    assert.equal(await shows("#tw-points-btn"), true, "the login has no channel points yet: the button to allow it shows");
+    assert.equal(await page.evaluate(`window.__subs.includes("channel.channel_points_custom_reward_redemption.add")`), false, "nothing is asked of Twitch for rewards before it has said yes");
+  } finally {
+    await page.send("Page.removeScriptToEvaluateOnNewDocument", { identifier: added.identifier });
+    await page.evaluate(`localStorage.removeItem("frills:twitch:login")`);
+  }
+  // 2) logged in with the permission too: the reward is heard, shown in the preview and put in the box
+  added = await page.send("Page.addScriptToEvaluateOnNewDocument", { source: pretend(["moderator:read:followers", "channel:read:redemptions"]) });
+  try {
+    await page.goto(`${base}/alerts/?platform=twitch`, { settle: 1500 });
+    await page.waitFor(`document.getElementById("tw-status").textContent === "Logged in as @pond_pal."`);
+    assert.equal(await page.evaluate(`document.getElementById("points-on").checked`), true, "the choice is remembered");
+    await page.evaluate(`(() => { const i = document.getElementById("source-channel"); i.value = "pond_cafe"; i.dispatchEvent(new Event("input", { bubbles: true })); })()`);
+    const identity = await page.evaluate(`JSON.parse(localStorage.getItem("frills:twitch:bridge"))`);
+    await page.waitFor(`window.__subs.includes("channel.channel_points_custom_reward_redemption.add")`, 10000);
+    await page.waitFor(`[...document.querySelectorAll(".alert__words")].some((n) => n.textContent === "Editor Fan redeemed Song of the day")`, 10000);
+    await until(async () => (await (await fetch(`${base}/api/follows/${identity.code}?after=0`)).json()).items?.some((i) => i.name === "Editor Fan" && i.kind === "redeem" && i.reward === "Song of the day" && i.cost === 1200), 8000);
+    assert.equal(await shows("#tw-points-btn"), false, "allowed: the button is gone");
+    assert.equal(await shows("#tw-test-redeem"), true);
+    await page.evaluate(`document.getElementById("tw-test-redeem").click()`);
+    await page.waitFor(`/Test reward sent/.test(document.getElementById("points-state").textContent)`);
+    await page.waitFor(`[...document.querySelectorAll(".alert__words")].some((n) => /^Frills Test redeemed /.test(n.textContent))`, 8000);
+    // unticking stops it
+    await page.evaluate(`document.getElementById("points-on").click()`);
+    assert.equal(await shows("#tw-test-redeem"), false);
+    assert.equal(await page.evaluate(`document.getElementById("points-state").textContent`), "");
+  } finally {
+    await page.send("Page.removeScriptToEvaluateOnNewDocument", { identifier: added.identifier });
+    await page.evaluate(`localStorage.removeItem("frills:twitch:login"); localStorage.removeItem("frills:twitch:points")`);
+  }
+});
+
+test("the follows page with channel points ticked and allowed: a redeemed reward is listed and reaches the box, and the test reward is sent", { skip }, async () => {
+  const added = await page.send("Page.addScriptToEvaluateOnNewDocument", { source: `
+    localStorage.setItem("frills:twitch:login", JSON.stringify({ token: "abcdefghij1234567890", login: "pond_pal", userId: "42", savedAt: Date.now() }));
+    localStorage.setItem("frills:twitch:points", "1");
+    const realFetch = window.fetch.bind(window);
+    window.fetch = (url, options) => {
+      const u = String(url);
+      if (u === "https://id.twitch.tv/oauth2/validate") return Promise.resolve(new Response(JSON.stringify({ client_id: "tcve57go7uzw3k8bfptf3kgxdjdizz", login: "pond_pal", user_id: "42", scopes: ["moderator:read:followers", "channel:read:redemptions"], expires_in: 5000 }), { status: 200 }));
+      if (u.startsWith("https://api.twitch.tv/helix/eventsub/subscriptions")) return Promise.resolve(new Response("{}", { status: 202 }));
+      return realFetch(url, options);
+    };
+    window.WebSocket = class {
+      constructor(url) {
+        this.url = url;
+        setTimeout(() => {
+          this.onmessage && this.onmessage({ data: JSON.stringify({ metadata: { message_id: "w1", message_type: "session_welcome" }, payload: { session: { id: "s1", keepalive_timeout_seconds: 10 } } }) });
+          setTimeout(() => this.onmessage && this.onmessage({ data: JSON.stringify({ metadata: { message_id: "n1", message_type: "notification" }, payload: { subscription: { type: "channel.channel_points_custom_reward_redemption.add" }, event: { id: "red-9", user_id: "7", user_login: "mochi_bun", user_name: "Mochi Bun", user_input: "hello", reward: { id: "r1", title: "Hydrate!", cost: 500 }, redeemed_at: "2026-12-06T10:00:00Z" } } }) }), 400);
+        }, 50);
+      }
+      close() {}
+      send() {}
+    };` });
+  try {
+    await page.goto(`${base}/twitch/`, { settle: 1500 });
+    assert.equal(await page.evaluate(`document.getElementById("tw-points-on").checked`), true);
+    await page.waitFor(`/Channel points are on/.test(document.getElementById("tw-points-state").textContent)`, 10000);
+    assert.equal(await page.evaluate(`document.getElementById("tw-points-btn").hidden`), true, "allowed: no button asking again");
+    await page.waitFor(`document.getElementById("tw-recent").textContent.includes("Mochi Bun redeemed Hydrate! (500)")`, 10000);
+    const identity = await page.evaluate(`JSON.parse(localStorage.getItem("frills:twitch:bridge"))`);
+    await until(async () => (await (await fetch(`${base}/api/follows/${identity.code}?after=0`)).json()).items?.some((i) => i.kind === "redeem" && i.user === "mochi_bun" && i.reward === "Hydrate!" && i.cost === 500 && i.input === "hello"), 8000);
+    await page.evaluate(`document.getElementById("tw-test-redeem").click()`);
+    await until(async () => (await (await fetch(`${base}/api/follows/${identity.code}?after=0`)).json()).items?.some((i) => i.kind === "redeem" && i.name === "Frills Test"), 8000);
+  } finally {
+    await page.send("Page.removeScriptToEvaluateOnNewDocument", { identifier: added.identifier });
+    await page.evaluate(`localStorage.removeItem("frills:twitch:login"); localStorage.removeItem("frills:twitch:points")`);
+  }
+});

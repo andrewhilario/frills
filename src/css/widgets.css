@@ -74,8 +74,8 @@
    `data-style` on .goal says which. The classic bar is the plain rules above and none of this applies to it. Plain properties only, with the -webkit- masks,
    because OBS's browser can be old. The empty part of a bar is a neutral grey that shows on a light card and a dark one alike. */
 .goal__pct { display: none; }
-.goal[data-style="blocks"], .goal[data-style="hearts"], .goal[data-style="stars"], .goal[data-style="neon"], .goal[data-style="ring"] { box-sizing: border-box; padding: 0.55em 0.9em 0.7em; background: var(--a-bg, #fff); border: var(--a-border, 2px) solid var(--a-accent, #fc0); border-radius: var(--a-radius, 20px); box-shadow: var(--a-shadow, none); }
-.goal[data-style="blocks"] .goal__head, .goal[data-style="hearts"] .goal__head, .goal[data-style="stars"] .goal__head, .goal[data-style="neon"] .goal__head, .goal[data-style="ring"] .goal__head { margin-bottom: 0.45em; padding: 0; background: none; border: 0; border-radius: 0; }
+.goal[data-style="blocks"], .goal[data-style="hearts"], .goal[data-style="stars"], .goal[data-style="neon"], .goal[data-style="ring"], .goal[data-style="sticker"], .goal[data-style="battery"], .goal[data-style="thermometer"], .goal[data-style="gauge"], .goal[data-style="diamonds"], .goal[data-style="bubbles"], .goal[data-style="pixel"] { box-sizing: border-box; padding: 0.55em 0.9em 0.7em; background: var(--a-bg, #fff); border: var(--a-border, 2px) solid var(--a-accent, #fc0); border-radius: var(--a-radius, 20px); box-shadow: var(--a-shadow, none); }
+.goal[data-style="blocks"] .goal__head, .goal[data-style="hearts"] .goal__head, .goal[data-style="stars"] .goal__head, .goal[data-style="neon"] .goal__head, .goal[data-style="ring"] .goal__head, .goal[data-style="sticker"] .goal__head, .goal[data-style="battery"] .goal__head, .goal[data-style="thermometer"] .goal__head, .goal[data-style="gauge"] .goal__head, .goal[data-style="diamonds"] .goal__head, .goal[data-style="bubbles"] .goal__head, .goal[data-style="pixel"] .goal__head { margin-bottom: 0.45em; padding: 0; background: none; border: 0; border-radius: 0; }
 
 /* Candy stripes: one fat bar with the words on it, in white, over stripes that move */
 .goal[data-style="candy"] { display: grid; }
@@ -92,8 +92,8 @@
 .goal[data-style="blocks"] .goal__track::after { content: ""; position: absolute; top: 0; right: 0; bottom: 0; left: 0; background: repeating-linear-gradient(90deg, rgba(0, 0, 0, 0) 0, rgba(0, 0, 0, 0) calc(5% - 0.22em), var(--a-bg, #fff) calc(5% - 0.22em), var(--a-bg, #fff) 5%); }
 
 /* Hearts and stars: a small card, as wide as its row of ten shapes, with the words above them. The track is cut to the shapes, so the fill shows only inside them. */
-.goal[data-style="hearts"], .goal[data-style="stars"] { right: auto; width: min(26em, 92%); }
-.goal[data-style="hearts"] .goal__track, .goal[data-style="stars"] .goal__track { height: 2.2em; border: 0; border-radius: 0; box-shadow: none; background: rgba(128, 128, 128, 0.3); -webkit-mask-size: 10% 100%; mask-size: 10% 100%; -webkit-mask-repeat: repeat-x; mask-repeat: repeat-x; -webkit-mask-position: 0 0; mask-position: 0 0; }
+.goal[data-style="hearts"], .goal[data-style="stars"], .goal[data-style="diamonds"], .goal[data-style="bubbles"] { right: auto; width: min(26em, 92%); }
+.goal[data-style="hearts"] .goal__track, .goal[data-style="stars"] .goal__track, .goal[data-style="diamonds"] .goal__track, .goal[data-style="bubbles"] .goal__track { height: 2.2em; border: 0; border-radius: 0; box-shadow: none; background: rgba(128, 128, 128, 0.3); -webkit-mask-size: 10% 100%; mask-size: 10% 100%; -webkit-mask-repeat: repeat-x; mask-repeat: repeat-x; -webkit-mask-position: 0 0; mask-position: 0 0; }
 .goal[data-style="hearts"] .goal__track { -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z'/%3E%3C/svg%3E"); mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z'/%3E%3C/svg%3E"); }
 .goal[data-style="stars"] .goal__track { -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 17.27L18.18 21l-1.64-7.03L22 9.24l-7.19-.61L12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21z'/%3E%3C/svg%3E"); mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 17.27L18.18 21l-1.64-7.03L22 9.24l-7.19-.61L12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21z'/%3E%3C/svg%3E"); }
 
@@ -117,9 +117,54 @@
 .goal[data-style="ring"] .goal__cheer, .goal[data-style="ring"] .goal__reward { grid-column: 1 / -1; }
 
 /* The small ones (hearts, stars, ring) sit where the alignment says. */
-.goal[data-style="hearts"][data-align="center"], .goal[data-style="stars"][data-align="center"], .goal[data-style="ring"][data-align="center"] { left: 50%; transform: translate(-50%, -50%); }
-.goal[data-style="hearts"][data-align="right"], .goal[data-style="stars"][data-align="right"], .goal[data-style="ring"][data-align="right"] { left: auto; right: 4%; }
+.goal[data-style="hearts"][data-align="center"], .goal[data-style="stars"][data-align="center"], .goal[data-style="ring"][data-align="center"], .goal[data-style="diamonds"][data-align="center"], .goal[data-style="bubbles"][data-align="center"], .goal[data-style="gauge"][data-align="center"] { left: 50%; transform: translate(-50%, -50%); }
+.goal[data-style="hearts"][data-align="right"], .goal[data-style="stars"][data-align="right"], .goal[data-style="ring"][data-align="right"], .goal[data-style="diamonds"][data-align="right"], .goal[data-style="bubbles"][data-align="right"], .goal[data-style="gauge"][data-align="right"] { left: auto; right: 4%; }
 @media (prefers-reduced-motion: reduce) { .goal[data-style="candy"] .goal__fill { animation: none; } }
+
+/* More designs. Rainbow is candy stripes with a drifting rainbow; Sticker is a tilted card with a hard shadow; Battery has cells and a plug; Thermometer has a bulb that
+   shows the percent; Gauge is half a ring; Diamonds and Bubbles are rows of shapes like hearts and stars; Pixel has square corners built from hard shadows. */
+.goal[data-style="rainbow"] { display: grid; }
+.goal[data-style="rainbow"] .goal__head, .goal[data-style="rainbow"] .goal__track { grid-area: 1 / 1; }
+.goal[data-style="rainbow"] .goal__head { position: relative; z-index: 1; align-self: center; margin: 0; padding: 0 1em; background: none; border: 0; border-radius: 0; color: #fff; text-shadow: 0 0.07em 0 rgba(0, 0, 0, 0.55), 0 0 0.4em rgba(0, 0, 0, 0.5); }
+.goal[data-style="rainbow"] .goal__track { height: 2.7em; background: rgba(0, 0, 0, 0.5); border-width: calc(var(--a-border, 2px) + 1px); }
+.goal[data-style="rainbow"] .goal__fill { background-color: #ff5f6d; background-image: linear-gradient(90deg, #ff5f6d, #ffc371, #fff275, #6be585, #4fc3f7, #b388ff, #ff5f6d); background-size: 24em 100%; box-shadow: inset 0 0.5em 0 rgba(255, 255, 255, 0.22); animation: goal-rainbow 5s linear infinite; }
+.goal[data-style="rainbow"][data-full="true"] .goal__fill { background-color: #ff5f6d; }
+@keyframes goal-rainbow { from { background-position: 0 0; } to { background-position: 24em 0; } }
+
+.goal[data-style="sticker"] { transform: translateY(-50%) rotate(-1.2deg); border-width: calc(var(--a-border, 2px) + 2px); border-color: var(--a-text, #222); border-radius: calc(var(--a-radius, 20px) / 2); box-shadow: 0.28em 0.28em 0 var(--a-accent, #fc0); }
+.goal[data-style="sticker"] .goal__track { height: 1.7em; border: calc(var(--a-border, 2px) + 1px) solid var(--a-text, #222); border-radius: calc(var(--a-radius, 20px) / 3); box-shadow: none; background: rgba(128, 128, 128, 0.25); }
+
+.goal[data-style="battery"] { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; }
+.goal[data-style="battery"] .goal__head, .goal[data-style="battery"] .goal__reward, .goal[data-style="battery"] .goal__cheer { grid-column: 1 / -1; }
+.goal[data-style="battery"] .goal__track { grid-area: 2 / 1; position: relative; box-sizing: border-box; height: 2.3em; padding: 0.18em; border: 0.17em solid var(--a-text, #222); border-radius: 0.5em; box-shadow: none; background: rgba(128, 128, 128, 0.2); }
+.goal[data-style="battery"] .goal__fill { border-radius: 0.3em; }
+.goal[data-style="battery"] .goal__track::after { content: ""; position: absolute; top: 0; right: 0; bottom: 0; left: 0; background: repeating-linear-gradient(90deg, rgba(0, 0, 0, 0) 0, rgba(0, 0, 0, 0) calc(10% - 0.2em), var(--a-bg, #fff) calc(10% - 0.2em), var(--a-bg, #fff) 10%); }
+.goal[data-style="battery"] .goal__pct { display: block; grid-area: 2 / 2; width: calc(var(--a-size, 24px) * 0.5); height: calc(var(--a-size, 24px) * 1.1); overflow: hidden; font-size: 0; color: transparent; background: var(--a-text, #222); border-radius: 0 calc(var(--a-size, 24px) * 0.3) calc(var(--a-size, 24px) * 0.3) 0; }
+
+.goal[data-style="thermometer"] { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; }
+.goal[data-style="thermometer"] .goal__head, .goal[data-style="thermometer"] .goal__reward, .goal[data-style="thermometer"] .goal__cheer { grid-column: 1 / -1; }
+.goal[data-style="thermometer"] .goal__pct { display: grid; grid-area: 2 / 1; place-items: center; position: relative; z-index: 1; box-sizing: border-box; width: 3.3em; height: 3.3em; border: calc(var(--a-border, 2px) + 1px) solid var(--a-text, #222); border-radius: 50%; background: var(--a-accent, #fc0); color: #fff; text-shadow: 0 0.07em 0 rgba(0, 0, 0, 0.45), 0 0 0.35em rgba(0, 0, 0, 0.35); font-size: 0.85em; font-weight: 800; }
+.goal[data-style="thermometer"] .goal__track { grid-area: 2 / 2; box-sizing: border-box; height: 1.3em; margin-left: -1em; padding-left: 1em; border: calc(var(--a-border, 2px) + 1px) solid var(--a-text, #222); border-left-width: 0; border-radius: 0 99px 99px 0; box-shadow: none; background: rgba(128, 128, 128, 0.25); }
+.goal[data-style="thermometer"] .goal__fill { border-radius: 0 99px 99px 0; }
+.goal[data-style="thermometer"][data-full="true"] .goal__pct { background: var(--a-pop, #f48); }
+
+.goal[data-style="gauge"] { right: auto; width: max-content; max-width: 92%; display: grid; justify-items: center; }
+.goal[data-style="gauge"] .goal__track { grid-area: 1 / 1; position: relative; width: 9em; height: 4.5em; border: 0; border-radius: 0; box-shadow: none; background: none; }
+.goal[data-style="gauge"] .goal__track::before { content: ""; position: absolute; top: 0; left: 0; width: 9em; height: 9em; border-radius: 50%; background: conic-gradient(from -90deg, var(--a-accent, #fc0) calc(var(--p, 0) * 1.8deg), rgba(128, 128, 128, 0.3) 0 180deg, rgba(0, 0, 0, 0) 0); -webkit-mask-image: radial-gradient(farthest-side, rgba(0, 0, 0, 0) calc(100% - 1.25em), #000 calc(100% - 1.25em)); mask-image: radial-gradient(farthest-side, rgba(0, 0, 0, 0) calc(100% - 1.25em), #000 calc(100% - 1.25em)); }
+.goal[data-style="gauge"][data-full="true"] .goal__track::before { background: conic-gradient(from -90deg, var(--a-pop, #f48) 180deg, rgba(0, 0, 0, 0) 0); }
+.goal[data-style="gauge"] .goal__fill { display: none; }
+.goal[data-style="gauge"] .goal__pct { display: block; grid-area: 1 / 1; align-self: end; padding-bottom: 0.05em; font-size: 1.4em; font-weight: 800; line-height: 1; color: var(--a-text, #222); }
+.goal[data-style="gauge"] .goal__head { grid-area: 2 / 1; margin: 0.35em 0 0; justify-content: center; gap: 1em; }
+.goal[data-style="gauge"] .goal__reward, .goal[data-style="gauge"] .goal__cheer { grid-column: 1 / -1; }
+
+.goal[data-style="diamonds"] .goal__track { -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M6 3h12l4 6-10 12L2 9z'/%3E%3C/svg%3E"); mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M6 3h12l4 6-10 12L2 9z'/%3E%3C/svg%3E"); }
+.goal[data-style="bubbles"] .goal__track { -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Ccircle cx='12' cy='12' r='9.5'/%3E%3C/svg%3E"); mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Ccircle cx='12' cy='12' r='9.5'/%3E%3C/svg%3E"); }
+
+.goal[data-style="pixel"] { border: 0; border-radius: 0; text-transform: uppercase; letter-spacing: 0.02em; box-shadow: 0 -0.2em 0 0 var(--a-accent, #fc0), 0 0.2em 0 0 var(--a-accent, #fc0), -0.2em 0 0 0 var(--a-accent, #fc0), 0.2em 0 0 0 var(--a-accent, #fc0), 0.45em 0.45em 0 0 rgba(0, 0, 0, 0.3); }
+.goal[data-style="pixel"] .goal__track { position: relative; height: 1.8em; border: 0; border-radius: 0; background: rgba(128, 128, 128, 0.28); box-shadow: 0 -0.15em 0 0 var(--a-text, #222), 0 0.15em 0 0 var(--a-text, #222), -0.15em 0 0 0 var(--a-text, #222), 0.15em 0 0 0 var(--a-text, #222); }
+.goal[data-style="pixel"] .goal__fill { transition-timing-function: steps(12, end); }
+.goal[data-style="pixel"] .goal__track::after { content: ""; position: absolute; top: 0; right: 0; bottom: 0; left: 0; background: repeating-linear-gradient(90deg, rgba(0, 0, 0, 0) 0, rgba(0, 0, 0, 0) calc(4% - 0.16em), var(--a-bg, #fff) calc(4% - 0.16em), var(--a-bg, #fff) 4%); }
+@media (prefers-reduced-motion: reduce) { .goal[data-style="rainbow"] .goal__fill { animation: none; } }
 
 /* ── Top Likers ─────────────────────────────────────────────────────────────────────────────────────────────────────── */
 .likers { position: absolute; inset: 0; padding: 2%; overflow: hidden; pointer-events: none; font-family: var(--a-font, sans-serif); font-size: var(--a-size, 24px); letter-spacing: var(--a-letter, 0px); }

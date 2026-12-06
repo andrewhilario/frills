@@ -154,3 +154,14 @@ export function downloadSourceOf(referrer, host = "", param = "") {
   if (from && own && from === own) return "site";
   return refOf(referrer, own, param);
 }
+
+/** The account an overlay link names ("tiktok:name" or "twitch:name"), whichever way the link says it, or "" for none. The Worker scrambles it; the editor's "check my setup" sends it. */
+export function accountOf(params) {
+  const tiktok = (params.get("tiktok") ?? "").trim().toLowerCase();
+  const twitch = (params.get("twitch") ?? "").trim().toLowerCase();
+  const channel = (params.get("channel") ?? "").trim().toLowerCase();
+  const platform = params.get("platform") === "twitch" ? "twitch" : "tiktok";
+  if (tiktok) return `tiktok:${tiktok.slice(0, 60)}`;
+  if (twitch && !channel) return `twitch:${twitch.slice(0, 60)}`;
+  return channel ? `${platform}:${channel.slice(0, 60)}` : "";
+}

@@ -58,8 +58,14 @@ CREATE TABLE IF NOT EXISTS twitch_follows (
   login TEXT NOT NULL,       -- the follower's short Twitch name
   name TEXT NOT NULL,        -- the name shown
   at INTEGER NOT NULL,
+  kind TEXT,                 -- NULL for a follow, 'redeem' for a redeemed channel point reward
+  extra TEXT,                -- for a redeemed reward: JSON { reward, cost, input }
   PRIMARY KEY (code, seq)
 );
+-- An existing database made before channel points has a twitch_follows table without kind and extra: add them once (follows keep working until you do, but
+-- redeemed rewards are refused until then):
+--   ALTER TABLE twitch_follows ADD COLUMN kind TEXT;
+--   ALTER TABLE twitch_follows ADD COLUMN extra TEXT;
 
 -- The Spotify login Frills keeps for a streamer, so the Spotify player works with the Frills page closed (see worker/spotify.mjs). Run this part once.
 -- The login itself (secret) is encrypted with a key that is NOT in the database (the SPOTIFY_TOKEN_KEY secret of the Worker); without that key the
@@ -186,3 +192,13 @@ CREATE TABLE IF NOT EXISTS office_tasks (
   updated_at INTEGER NOT NULL
 );
 CREATE INDEX IF NOT EXISTS office_tasks_agent ON office_tasks (agent_id, status, updated_at);
+
+-- Which overlay of which account opened when, so the editor's "Check my setup" button can say "we saw your chat overlay open 2 minutes ago" (see worker/seen.mjs).
+-- Never the name: code is a one-way scramble of the account with a secret salt. Rows older than a day are deleted by the daily clean-up. Run this part once.
+CREATE TABLE IF NOT EXISTS overlay_seen (
+  code TEXT NOT NULL,        -- 16 hex characters: a one-way scramble of "seen|tiktok:name"
+  kind TEXT NOT NULL,        -- chat, alerts, jar ...
+  at INTEGER NOT NULL,       -- milliseconds since 1970: the last time it opened
+  PRIMARY KEY (code, kind)
+);
+CREATE INDEX IF NOT EXISTS overlay_seen_at ON overlay_seen (at);

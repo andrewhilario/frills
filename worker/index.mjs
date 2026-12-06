@@ -20,6 +20,7 @@ import { cloudHostIdFromPath, handleCloudOverlays } from "./cloud-overlays.mjs";
 import { checkProRegion, handleProStatus } from "./region.mjs";
 import { handleDevPass, handleTts, handleVoiceSample, handleCohost } from "./tts.mjs";
 import { countOverlay, handleEvent } from "./stats.mjs";
+import { handleSeen, pruneSeen } from "./seen.mjs";
 import { handlePublicStatus } from "./stats-report.mjs";
 import { handleDownloads } from "./downloads.mjs";
 import { runPlusAgent } from "./plus-agent.mjs";
@@ -33,8 +34,9 @@ export default {
     const { pathname } = new URL(request.url);
     if (pathname === "/api/e") return handleEvent(request, env);
     if (pathname === "/api/status") return handlePublicStatus(request, env);
+    if (pathname === "/api/seen") return handleSeen(request, env);
     if (pathname.startsWith("/downloads/")) return handleDownloads(request, env);
-    if (pathname === "/overlay" || pathname.startsWith("/overlay/")) return countOverlay(request, env); // (counts the opening, then serves the page as before)
+    if (pathname === "/overlay" || pathname.startsWith("/overlay/")) return countOverlay(request, env, ctx); // (counts the opening, then serves the page as before)
     if (pathname === "/api/feedback") return handleFeedback(request, env);
     if (pathname === "/api/songs") return handleSongs(request, { ctx });
     if (pathname.startsWith("/api/nowplaying/")) return handleNowPlaying(request, env);
@@ -118,6 +120,7 @@ export default {
   async scheduled(event, env, ctx) {
     ctx.waitUntil(Promise.all([
       pruneSpotify(env),
+      pruneSeen(env).catch(() => {}),
       env?.DB ? sweep(env.DB).catch(() => {}) : Promise.resolve(),
       // Mango, the Plus sales agent, runs on the afternoon schedule only (15:17 UTC: daytime in the US and Europe). It never throws.
       event?.cron === PLUS_AGENT_CRON ? runPlusAgent(env).catch(() => {}) : Promise.resolve(),

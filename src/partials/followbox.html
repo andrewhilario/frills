@@ -9,7 +9,16 @@
             <button class="btn btn--soft btn--sm" type="button" id="tw-test-follower" hidden>Send test follower</button>
           </div>
         </div>
-        <label class="form__choice"><input type="checkbox" id="follows-on"> Show Twitch follows in my link</label>
+        <div class="followbox__points" id="points-box" hidden>
+          <label class="form__choice"><input type="checkbox" id="points-on"> Also show channel point rewards</label>
+          <p class="ctl__hint">Asks Twitch for one more permission: to see which rewards viewers redeem on your channel. It works for Twitch Affiliates and Partners, the only channels that have channel points.</p>
+          <p class="followbox__status" id="points-state" role="status"></p>
+          <div class="followbox__actions">
+            <button class="btn btn--soft btn--sm" type="button" id="tw-points-btn" hidden>Allow channel points</button>
+            <button class="btn btn--soft btn--sm" type="button" id="tw-test-redeem" hidden>Send test reward</button>
+          </div>
+        </div>
+        <label class="form__choice"><input type="checkbox" id="follows-on"> Show Twitch follows<span id="follows-on-extra"></span> in my link</label>
         <p class="ctl__hint" id="follows-state" role="status"></p>
         <p class="ctl__hint followbox__aside"><small>Streaming without this editor open? Keep the <a href="/twitch/" target="_blank" rel="noopener">Twitch follows background page</a> open instead.</small></p>
       </div>

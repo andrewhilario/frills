@@ -112,3 +112,47 @@ test("through the Worker, /api/follows/ reaches the box", async () => {
   assert.equal(res.status, 200);
   assert.equal((await res.json()).seq, 0);
 });
+
+// ── redeemed channel point rewards ─────────────────────────────────────────────────────────────────────────────────────────
+
+const redeem = (name, over = {}) => ({ ...follow(name), kind: "redeem", reward: "Hydrate!", cost: 500, input: "", ...over });
+
+test("a redeemed reward keeps who, the reward's name, what it cost and the words typed, cleaned and limited; one with no reward is nothing", () => {
+  assert.deepEqual(tidy({ id: "r1", user: "Mochi_Bun", name: "Mochi Bun", kind: "redeem", reward: "  Hydrate!  ", cost: 500.6, input: "drink\u0000  water\n now" }),
+    { id: "r1", user: "mochi_bun", name: "Mochi Bun", kind: "redeem", reward: "Hydrate!", cost: 501, input: "drink water now" });
+  assert.equal(tidy({ user: "a", name: "A", kind: "redeem", reward: "" }), null, "no reward name");
+  assert.equal(tidy({ user: "a", name: "A", kind: "redeem" }), null);
+  const big = tidy({ user: "a", name: "A", kind: "redeem", reward: "R".repeat(500), cost: 1e15, input: "x".repeat(900) });
+  assert.deepEqual([big.reward.length, big.cost, big.input.length], [80, 1e9, 200]);
+  assert.equal(tidy({ user: "a", name: "A", kind: "redeem", reward: "R", cost: -5 }).cost, 0);
+  assert.equal(tidy({ user: "a", name: "A", kind: "redeem", reward: "R", cost: "lots" }).cost, 0);
+  assert.equal(tidy({ user: "a", name: "A", kind: "<script>", reward: "R" }).kind, undefined, "any other kind is a plain follow");
+  assert.deepEqual(tidy({ id: "x1", user: "Mochi_Bun", name: "Mochi  Bun" }), { id: "x1", user: "mochi_bun", name: "Mochi Bun" }, "a follow has not changed");
+});
+
+test("a redeemed reward goes in the same box, in order with follows, is read back whole, and a follow carries nothing extra", async () => {
+  const env = fresh();
+  await post(env, follow("Ann"), { now: 1000 });
+  const sent = await post(env, redeem("Ben", { input: "hi chat" }), { now: 2000 });
+  assert.deepEqual([sent.status, sent.body.seq], [200, 2]);
+  await post(env, follow("Cat"), { now: 3000 });
+  const items = (await get(env, "?after=0")).body.items;
+  assert.deepEqual(items.map((i) => [i.seq, i.name, i.kind ?? "follow"]), [[1, "Ann", "follow"], [2, "Ben", "redeem"], [3, "Cat", "follow"]]);
+  assert.deepEqual([items[1].reward, items[1].cost, items[1].input], ["Hydrate!", 500, "hi chat"]);
+  assert.equal("reward" in items[0], false, "a follow has no reward fields");
+  assert.equal((await post(env, redeem("Dee", { reward: "" }))).status, 400, "no reward name: refused");
+  const again = await post(env, redeem("Ben", { id: items[1].id }), { now: 4000 });
+  assert.equal(again.body.duplicate, true, "Twitch reporting a reward twice adds it once");
+});
+
+test("a database from before channel points still serves follows, and refuses a redeemed reward instead of showing it as a follow", async () => {
+  const env = fresh();
+  env.DB.raw.exec("ALTER TABLE twitch_follows DROP COLUMN kind; ALTER TABLE twitch_follows DROP COLUMN extra;");
+  assert.equal((await post(env, follow("Ann"), { now: 1000 })).status, 200);
+  assert.equal((await post(env, follow("Ben"), { now: 2000 })).status, 200);
+  assert.deepEqual((await get(env, "?after=0")).body.items.map((i) => i.name), ["Ann", "Ben"], "reading works without the new columns");
+  const refused = await post(env, redeem("Cat"), { now: 3000 });
+  assert.equal(refused.status, 503, "not stored half-made");
+  assert.deepEqual((await get(env, "?after=0")).body.items.map((i) => i.name), ["Ann", "Ben"], "and nothing was added");
+  assert.equal((await post(env, follow("Dee"), { now: 4000 })).body.seq, 3, "the number did not move for the refused one");
+});

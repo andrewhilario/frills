@@ -70,7 +70,7 @@ test("the file box stays off until the rights box is ticked", { skip }, async ()
 
 test("a picture is uploaded, shown, put in the link and drawn in the alert", { skip }, async () => {
   await page.goto(`${base}/alerts/`, { settle: 700 });
-  assert.equal((await labels()).length, 20, "an image and a sound each for follow, gift, share and a big gift (TikTok) and for sub, gifted subs, 20+ gifted subs, bits, a big cheer and raid (Twitch)");
+  assert.equal((await labels()).length, 22, "an image and a sound each for follow, gift, share and a big gift (TikTok) and for sub, gifted subs, 20+ gifted subs, bits, a big cheer, raid and a redeemed channel point reward (Twitch)");
   const at = (await labels()).findIndex((k) => k === "Your own image or GIF"); // the follow one comes first
   await pick(at, PNG, "me.png", "image/png");
   await page.waitFor(`document.querySelectorAll(".media")[${at}].querySelector(".media__preview img")`);

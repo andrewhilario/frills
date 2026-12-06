@@ -1,7 +1,8 @@
-// Twitch follows, the streamer's side. Twitch tells only a logged-in streamer who follows them, so this does the two parts that need the login:
+// Twitch follows and channel points, the streamer's side. Twitch tells only a logged-in streamer who follows them and which rewards viewers redeem, so this does
+// the two parts that need the login:
 //   1. logging in from the browser (Twitch's "implicit" login for apps that have no server: the token comes back in the address after a #,
-//      and no secret is involved), asking only to see who follows the person's own channel;
-//   2. listening to Twitch's live notifications (EventSub over a WebSocket) for new followers, and coming back by itself if it drops.
+//      and no secret is involved), asking only to see who follows the person's own channel, and, only when the person chose to, which channel point rewards are redeemed;
+//   2. listening to Twitch's live notifications (EventSub over a WebSocket) for new followers (and redeemed rewards), and coming back by itself if it drops.
 // The login is kept in this browser only. Every part that touches the network, the clock or storage is handed in, so it is tested without Twitch.
 
 export const AUTHORIZE = "https://id.twitch.tv/oauth2/authorize";
@@ -9,6 +10,10 @@ export const VALIDATE = "https://id.twitch.tv/oauth2/validate";
 export const HELIX = "https://api.twitch.tv/helix";
 export const EVENTSUB = "wss://eventsub.wss.twitch.tv/ws";
 export const SCOPE = "moderator:read:followers"; // see who follows my channel: nothing else
+export const SCOPE_POINTS = "channel:read:redemptions"; // only when the person turns on channel points: see which rewards viewers redeem on my channel
+export const POINTS_EVENT = "channel.channel_points_custom_reward_redemption.add";
+/** Whether a list of scopes (from Twitch, or kept with the login) includes channel points. */
+export const hasPoints = (scopes) => Array.isArray(scopes) && scopes.includes(SCOPE_POINTS);
 export const REDIRECT_PATH = "/twitch/callback/";
 const STORE = "frills:twitch:login";
 const STATE_KEY = "frills:twitch:state";
@@ -19,17 +24,17 @@ const randomText = (length, random = (bytes) => globalThis.crypto.getRandomValue
   return btoa(String.fromCharCode(...bytes)).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "").slice(0, length);
 };
 
-/** The address to send the person to, to log in to Twitch. `state` is a random text that must come back unchanged. */
-export function authorizeUrl({ clientId, redirectUri, state }) {
-  const params = new URLSearchParams({ client_id: clientId, redirect_uri: redirectUri, response_type: "token", scope: SCOPE, state });
+/** The address to send the person to, to log in to Twitch. `state` is a random text that must come back unchanged. `points` also asks to see redeemed channel point rewards. */
+export function authorizeUrl({ clientId, redirectUri, state, points = false }) {
+  const params = new URLSearchParams({ client_id: clientId, redirect_uri: redirectUri, response_type: "token", scope: points ? `${SCOPE} ${SCOPE_POINTS}` : SCOPE, state });
   return `${AUTHORIZE}?${params}`;
 }
 
 /** Starts a login: remembers a fresh random state (for this tab only) and returns the address to go to. */
-export function beginLogin({ clientId, redirectUri, storage = globalThis.sessionStorage, random } = {}) {
+export function beginLogin({ clientId, redirectUri, points = false, storage = globalThis.sessionStorage, random } = {}) {
   const state = randomText(24, random);
   try { storage.setItem(STATE_KEY, state); } catch { /* without it the login cannot be checked, and is refused when it comes back */ }
-  return authorizeUrl({ clientId, redirectUri, state });
+  return authorizeUrl({ clientId, redirectUri, state, points });
 }
 
 /**
@@ -97,10 +102,14 @@ export function clearLogin(storage = globalThis.localStorage) {
  * Listens for new followers of the person's own channel. `onFollow({ id, user, name })` is called once for each. `onStatus({ state, detail })`:
  * connecting, listening, reconnecting, expired (the login has ended: log in again), error, stopped. Comes back by itself with growing waits,
  * follows Twitch's own "move to this address" request without missing anything, and replaces a connection that has gone silent.
+ * With `points` it also asks for redeemed channel point rewards, on the same connection: `onRedeem({ id, user, name, reward, cost, input })` for each, and
+ * `onPoints({ state, detail })` says "on" when Twitch agreed or "error" with its reason. Channel points never get in the way of follows: if Twitch says no to
+ * them, follows go on.
  */
 export class FollowWatcher {
-  constructor({ token, clientId, userId, fetchImpl = globalThis.fetch?.bind(globalThis), socketFactory = (url) => new WebSocket(url), onFollow, onStatus, now = () => Date.now(), timers = globalThis, endpoint = EVENTSUB } = {}) {
-    Object.assign(this, { token, clientId, userId, fetchImpl, socketFactory, onFollow, onStatus, now, timers, endpoint });
+  constructor({ token, clientId, userId, fetchImpl = globalThis.fetch?.bind(globalThis), socketFactory = (url) => new WebSocket(url), onFollow, onStatus, points = false, onRedeem, onPoints, now = () => Date.now(), timers = globalThis, endpoint = EVENTSUB } = {}) {
+    Object.assign(this, { token, clientId, userId, fetchImpl, socketFactory, onFollow, onStatus, points, onRedeem, onPoints, now, timers, endpoint });
+    this.pointsConfirmedAt = 0; // when Twitch said yes to the channel point notifications; 0 while it has not
     this.socket = null;
     this.stopped = false;
     this.attempt = 0;
@@ -126,6 +135,7 @@ export class FollowWatcher {
   stop() {
     this.stopped = true;
     this.confirmedAt = 0;
+    this.pointsConfirmedAt = 0;
     this.timers.clearTimeout(this.retry);
     this.timers.clearInterval(this.watch);
     this.drop(this.socket);
@@ -183,9 +193,23 @@ export class FollowWatcher {
       if (typeof url === "string" && url.startsWith("wss://")) this.open(url, false);
     } else if (type === "notification") {
       const event = message.payload?.event;
-      if (message.payload?.subscription?.type === "channel.follow" && event?.user_login) {
+      const kind = message.payload?.subscription?.type;
+      if (kind === "channel.follow" && event?.user_login) {
         this.onFollow?.({ id: `${event.user_id}-${event.followed_at}`, user: String(event.user_login).toLowerCase(), name: String(event.user_name || event.user_login) });
+      } else if (kind === POINTS_EVENT && this.points && event?.user_login && event.reward?.title) {
+        this.onRedeem?.({
+          id: String(event.id || `${event.user_id}-${event.redeemed_at}`),
+          user: String(event.user_login).toLowerCase(),
+          name: String(event.user_name || event.user_login),
+          reward: String(event.reward.title),
+          cost: Math.max(0, Math.round(Number(event.reward.cost) || 0)),
+          input: String(event.user_input ?? ""),
+        });
       }
+    } else if (type === "revocation" && message.payload?.subscription?.type === POINTS_EVENT) {
+      // the permission for channel points was taken back: follows go on, and the person is told
+      this.pointsConfirmedAt = 0;
+      this.onPoints?.({ state: "error", detail: "Twitch stopped sending channel points, so the permission was taken back. Allow channel points again." });
     } else if (type === "revocation") {
       this.stopped = true;
       this.confirmedAt = 0;
@@ -213,6 +237,7 @@ export class FollowWatcher {
       this.attempt = 0;
       this.confirmedAt = this.now();
       this.say("listening");
+      if (this.points) await this.subscribePoints(sessionId);
     } else if (res.status === 401) {
       this.expire("The Twitch login has ended. Log in again.");
     } else if (res.status === 403) {
@@ -224,9 +249,34 @@ export class FollowWatcher {
     return undefined;
   }
 
+  /** Asks for redeemed channel point rewards on this connection. A no is reported to `onPoints` and nothing more: follows are already working. */
+  async subscribePoints(sessionId) {
+    let res;
+    try {
+      res = await this.fetchImpl(`${HELIX}/eventsub/subscriptions`, {
+        method: "POST",
+        headers: { Authorization: `Bearer ${this.token}`, "Client-Id": this.clientId, "Content-Type": "application/json" },
+        body: JSON.stringify({ type: POINTS_EVENT, version: "1", condition: { broadcaster_user_id: this.userId }, transport: { method: "websocket", session_id: sessionId } }),
+      });
+    } catch {
+      if (!this.stopped) this.onPoints?.({ state: "error", detail: "Could not reach Twitch to ask for channel points." });
+      return;
+    }
+    if (this.stopped) return;
+    if (res.status === 202 || res.status === 200) {
+      this.pointsConfirmedAt = this.now();
+      this.onPoints?.({ state: "on", detail: "" });
+    } else if (res.status === 401 || res.status === 403) {
+      this.onPoints?.({ state: "error", detail: "Twitch did not allow channel points. Allow channel points again and say yes to it." });
+    } else {
+      this.onPoints?.({ state: "error", detail: `Twitch would not start channel points (${res.status}${await reasonOf(res)}).` });
+    }
+  }
+
   expire(detail) {
     this.stopped = true;
     this.confirmedAt = 0;
+    this.pointsConfirmedAt = 0;
     this.timers.clearInterval(this.watch);
     this.timers.clearTimeout(this.retry);
     this.drop(this.socket);
@@ -242,6 +292,7 @@ export class FollowWatcher {
     this.socket = null;
     this.pending = null;
     this.confirmedAt = 0; // the notifications belong to the connection that is gone
+    this.pointsConfirmedAt = 0;
     this.say("reconnecting", detail);
     const wait = Math.min(30000, 1000 * 2 ** Math.min(this.attempt, 5)) * (0.8 + Math.random() * 0.4);
     this.attempt += 1;

@@ -16,7 +16,7 @@
   <article class="article shell spotify" id="twitch" data-client="{{twitchClientId}}" data-ticker="{{tickerJs}}">
     <header class="article__head">
       <h1 class="display">Twitch follows</h1>
-      <p class="lede">Twitch only tells a logged-in streamer who follows them. Log in once here and keep this page open while you stream: it passes each new follower to your alerts, so the alert pops up. Nothing else on your Twitch is read.</p>
+      <p class="lede">Twitch only tells a logged-in streamer who follows them. Log in once here and keep this page open while you stream: it passes each new follower to your alerts, so the alert pops up. If you tick channel points, it also passes each redeemed reward. Nothing else on your Twitch is read.</p>
     </header>
 
     <div class="article__body">
@@ -29,7 +29,11 @@
           <button class="btn" type="button" id="tw-login-btn">Log in with Twitch</button>
           <button class="btn btn--soft" type="button" id="tw-logout-btn" hidden>Log out</button>
         </div>
-        <p class="ctl__hint">Twitch will ask if Frills may <strong>see who follows your channel</strong>. That is the only thing it asks for. The login stays in this browser and is never sent to Frills.</p>
+        <p class="ctl__hint">Twitch will ask if Frills may <strong>see who follows your channel</strong>. That is the only thing it asks for, unless you tick channel points below. The login stays in this browser and is never sent to Frills.</p>
+        <label class="form__choice"><input type="checkbox" id="tw-points-on"> Also show channel point rewards</label>
+        <p class="ctl__hint">Twitch then also asks if Frills may <strong>see which rewards viewers redeem</strong> on your channel. It works for Twitch Affiliates and Partners, the only channels that have channel points. Tick it before you log in, or tick it now and press Allow channel points.</p>
+        <p class="spotify__status" id="tw-points-state" role="status"></p>
+        <div class="spotify__row"><button class="btn btn--soft" type="button" id="tw-points-btn" hidden>Allow channel points</button></div>
       </section>
 
       <section class="spotify__card" aria-labelledby="tw-listen" id="tw-listen-card" hidden>
@@ -38,6 +42,7 @@
         <ul class="spotify__results" id="tw-recent" role="list"></ul>
         <div class="spotify__row">
           <button class="btn btn--soft" type="button" id="tw-test">Send a test follower</button>
+          <button class="btn btn--soft" type="button" id="tw-test-redeem" hidden>Send a test reward</button>
         </div>
         <p class="ctl__hint" id="tw-test-note" role="status">A test follower checks only the link from this page to your alerts. It does not go through Twitch. Open your alerts overlay (or the alerts editor with Twitch picked and the follows box ticked) first, then press this, and the alert shows up within a few seconds.</p>
         <p class="ctl__hint">To try a real follow, follow your channel from a second Twitch account. Twitch does not let you follow yourself, and someone who already follows you has to unfollow first. The name then shows in the list above within a few seconds.</p>

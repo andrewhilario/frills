@@ -7,10 +7,11 @@ import { KINDS, PLACEHOLDERS } from "./alerts-settings.js";
 /** 1 for a small gift, 2 for a medium one, 3 for a big one. Follows and shares are always 1. */
 export const tierOf = (diamonds, config) => (diamonds >= config.giftBig ? 3 : diamonds >= config.giftMid ? 2 : 1);
 
-/** The same for every kind: gifts and bits by the person's own limits, the rest by a fixed size (a long sub streak, a big batch, a big raid). */
+/** The same for every kind: gifts and bits by the person's own limits, the rest by a fixed size (a long sub streak, a big batch, a big raid, a costly reward). */
 export function tierFor(event, config) {
   const n = event.count ?? 0;
   switch (event.kind) {
+    case "redeem": return (event.cost ?? 0) >= 10000 ? 3 : (event.cost ?? 0) >= 1000 ? 2 : 1; // by what the reward cost in channel points
     case "gift": return tierOf(event.diamonds ?? 0, config);
     case "bits": return n >= config.bitsBig ? 3 : n >= config.bitsMid ? 2 : 1;
     case "sub": return n >= 36 ? 3 : n >= 12 ? 2 : 1;
@@ -25,8 +26,8 @@ const CROWDS = ["follow", "share"]; // the kinds that are joined into one alert 
 const PRIORITY = (item) => (CROWDS.includes(item.kind) ? 0 : item.tier); // everything else outranks follows and shares, bigger outranks smaller
 
 /**
- * A text with {name}, {gift}, {count}, {diamonds}, {total} and {others} in it -> pieces to draw: [{ text, mark }]. `mark` is true for the
- * parts that were filled in with a name or a gift, so the view can color them. A placeholder we don't know is dropped. The words are
+ * A text with {name}, {gift}, {count}, {diamonds}, {total}, {others}, {reward}, {cost} and {input} in it -> pieces to draw: [{ text, mark }]. `mark` is true for the
+ * parts that were filled in with a name, a gift or a reward, so the view can color them. A placeholder we don't know is dropped. The words are
  * somebody else's, so they are only ever drawn as text, never as HTML.
  */
 export function fillTemplate(template, vars) {
@@ -37,7 +38,7 @@ export function fillTemplate(template, vars) {
     if (m.index > 0) pieces.push({ text: rest.slice(0, m.index), mark: false });
     const key = m[1];
     const value = PLACEHOLDERS.includes(key) ? String(vars[key] ?? "") : "";
-    if (value) pieces.push({ text: value, mark: key === "name" || key === "gift" });
+    if (value) pieces.push({ text: value, mark: key === "name" || key === "gift" || key === "reward" });
     rest = rest.slice(m.index + m[0].length);
   }
   if (rest) pieces.push({ text: rest, mark: false });
@@ -46,7 +47,7 @@ export function fillTemplate(template, vars) {
 
 /** An alert's words, from its kind, size and the settings. */
 export function wording(item, config) {
-  const vars = { name: item.name, gift: item.gift ?? "", count: item.count ?? "", diamonds: item.diamonds ?? "", total: item.total ?? "", others: item.others ?? "" };
+  const vars = { name: item.name, gift: item.gift ?? "", count: item.count ?? "", diamonds: item.diamonds ?? "", total: item.total ?? "", others: item.others ?? "", reward: item.reward ?? "", cost: item.cost ?? "", input: item.input ?? "" };
   let template;
   if (item.kind === "follow") template = item.others ? config.followCrowd : config.followText;
   else if (item.kind === "share") template = item.others ? config.shareCrowd : config.shareText;
@@ -54,6 +55,7 @@ export function wording(item, config) {
   else if (item.kind === "subgift") template = item.count === 1 ? config.subgiftOneText : config.subgiftText;
   else if (item.kind === "bits") template = item.tier === 3 ? config.bitsBigText : config.bitsText;
   else if (item.kind === "raid") template = config.raidText;
+  else if (item.kind === "redeem") template = config.redeemText;
   else template = item.tier === 3 ? config.giftBigText : config.giftText;
   return fillTemplate(template, vars);
 }
@@ -86,6 +88,7 @@ export function makeAlert(event, config) {
     count: event.count,
     diamonds,
     total: event.total,
+    ...(kind === "redeem" ? { reward: String(event.reward ?? ""), cost: Number(event.cost) || 0, input: String(event.input ?? "") } : {}),
     others: 0,
     time: Math.round(config[`${kind}Time`] * 1000 * TIME_FACTOR[tier - 1]),
     sound: config[`${kind}Sound`],

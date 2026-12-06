@@ -1,11 +1,13 @@
-// The two ends of "Twitch follows, on my stream": the private /twitch/ tab puts each new follower in the post box (worker/follows.mjs) and the
-// alerts overlay reads them from there. Only a follower's name travels; the Twitch login stays in the tab's browser. The fetch, the storage,
-// the clock and the timers are given in, so both ends are tested without a server.
+// The two ends of "Twitch follows (and channel points), on my stream": the private /twitch/ tab, or an editor that is open, puts each new follower in the post
+// box (worker/follows.mjs) and the overlay reads them from there. Only a follower's name travels (and, for a redeemed channel point reward, who, the reward's name,
+// what it cost and the words they typed); the Twitch login stays in the browser. The fetch, the storage, the clock and the timers are given in, so both ends are
+// tested without a server.
 
 export const CODE = /^[A-Za-z0-9_-]{16}$/;
 const KEY = /^[A-Za-z0-9_-]{16,64}$/;
 const STORE = "frills:twitch:bridge";
 const SHARING = "frills:twitch:follows";
+const POINTS = "frills:twitch:points";
 const BOX = "/api/follows/";
 
 /** A valid code, or "" (a made-up or damaged one is ignored). */
@@ -34,6 +36,14 @@ export function followsOn(storage = globalThis.localStorage) {
 }
 export function setFollowsOn(on, storage = globalThis.localStorage) {
   try { storage.setItem(SHARING, on ? "1" : "0"); } catch { /* the choice lasts until this tab closes */ }
+}
+
+/** Whether this browser is set to also listen for redeemed channel point rewards (a second permission on Twitch, asked only when this is on). */
+export function pointsOn(storage = globalThis.localStorage) {
+  try { return storage.getItem(POINTS) === "1"; } catch { return false; }
+}
+export function setPointsOn(on, storage = globalThis.localStorage) {
+  try { storage.setItem(POINTS, on ? "1" : "0"); } catch { /* the choice lasts until this tab closes */ }
 }
 
 /**
@@ -72,7 +82,9 @@ export class FollowPublisher {
   }
 
   async send(follow) {
-    this.waiting.push({ id: follow.id, user: follow.user, name: follow.name });
+    this.waiting.push(follow.kind === "redeem"
+      ? { id: follow.id, user: follow.user, name: follow.name, kind: "redeem", reward: follow.reward, cost: follow.cost, input: follow.input ?? "" }
+      : { id: follow.id, user: follow.user, name: follow.name });
     if (this.waiting.length > 20) this.waiting.shift();
     return this.flush();
   }
@@ -85,12 +97,13 @@ export class FollowPublisher {
 
 /**
  * The overlay's end: asks the post box every few seconds whether there is anything after the number it knows, and calls `onFollow` once for
- * each new follower. The first answer only says where the line is now, so a page that loads never replays follows from before.
+ * each new follower, and `onRedeem` once for each redeemed channel point reward (a page that gives no `onRedeem` never mistakes one for a follow).
+ * The first answer only says where the line is now, so a page that loads never replays follows from before.
  * `onState({ alive })` says whether the tab has been seen lately (it posts "still here" about every 30 seconds).
  */
 export class FollowReader {
-  constructor({ code, fetchImpl = globalThis.fetch?.bind(globalThis), onFollow, onState, timers = globalThis, everyMs = 5000 } = {}) {
-    Object.assign(this, { code, fetch: fetchImpl, onFollow, onState, timers, everyMs });
+  constructor({ code, fetchImpl = globalThis.fetch?.bind(globalThis), onFollow, onRedeem, onState, timers = globalThis, everyMs = 5000 } = {}) {
+    Object.assign(this, { code, fetch: fetchImpl, onFollow, onRedeem, onState, timers, everyMs });
     this.after = null; // the number of the last follow seen; null until the first answer
     this.timer = 0;
     this.stopped = false;
@@ -122,6 +135,10 @@ export class FollowReader {
       for (const item of Array.isArray(data.items) ? data.items : []) {
         if (!(item.seq > this.after)) continue;
         this.after = item.seq;
+        if (item.kind === "redeem") {
+          this.onRedeem?.({ id: String(item.id), user: String(item.user ?? ""), name: String(item.name), reward: String(item.reward ?? ""), cost: Number(item.cost) || 0, input: String(item.input ?? "") });
+          continue;
+        }
         this.onFollow?.({ id: String(item.id), user: String(item.user ?? ""), name: String(item.name) });
       }
     } catch { /* no answer this time: the next one asks again from the same number */ } finally {

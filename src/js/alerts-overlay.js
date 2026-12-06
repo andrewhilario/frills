@@ -71,7 +71,13 @@ window.addEventListener("frills:cloud-cmd", (e) => {
 const channel = channelFromParams(params, platform);
 // Twitch follows reach this page another way: the streamer's Twitch follows page puts each one in a small post box, and this reads the box.
 const followsCode = (platform === "twitch" || platform === "both") ? validCode(params.get("follows")) : "";
-if (followsCode && params.get("demo") !== "1") new FollowReader({ code: followsCode, onFollow: (f) => pushLive({ kind: "follow", id: f.id, user: f.user, name: f.name, avatar: "" }, true) }).start();
+if (followsCode && params.get("demo") !== "1") {
+  new FollowReader({
+    code: followsCode,
+    onFollow: (f) => pushLive({ kind: "follow", id: f.id, user: f.user, name: f.name, avatar: "" }, true),
+    onRedeem: (r) => pushLive({ kind: "redeem", id: r.id, user: r.user, name: r.name, avatar: "", reward: r.reward, cost: r.cost, input: r.input }, true), // (a redeemed channel point reward comes the same way)
+  }).start();
+}
 if (params.get("demo") === "1") {
   fontsReady(generalFaces(settings), 1000).then(() => fakeAlertSource(push, demoPace ? () => [demoPace * 0.6, demoPace * 1.4] : undefined, demoOnly));
 } else if (!channel) {

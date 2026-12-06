@@ -9,8 +9,8 @@ import { decoPieces, hasDeco, seedOf } from "./decor.js";
 
 const BURST = [10, 18, 30]; // particles for a small, medium and big alert
 /** The small label some card styles show along the top (a trading card's name bar, a profile card's banner). */
-const KIND_TAGS = { follow: "New follower", gift: "Gift", share: "Shared the LIVE", sub: "New sub", subgift: "Gifted subs", bits: "Bits", raid: "Raid" };
-const VIP_TAGS = { gift: "★ VIP GIFT", bits: "★ VIP CHEER", subgift: "★ SUB BOMB", sub: "★ VIP RESUB", raid: "★ BIG RAID" };
+const KIND_TAGS = { follow: "New follower", gift: "Gift", share: "Shared the LIVE", sub: "New sub", subgift: "Gifted subs", bits: "Bits", raid: "Raid", redeem: "Reward" };
+const VIP_TAGS = { gift: "★ VIP GIFT", bits: "★ VIP CHEER", subgift: "★ SUB BOMB", sub: "★ VIP RESUB", raid: "★ BIG RAID", redeem: "★ BIG REWARD" };
 const LEGACY_PACKS = { frogpond: "frog2" };
 /** The pack of little pictures the alerts wear: the `deco` setting, else what an old card style implied, else none. */
 const packOf = (c) => (c.deco && c.deco !== "none" ? c.deco : LEGACY_PACKS[c.card] ?? "none");

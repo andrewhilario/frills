@@ -154,7 +154,7 @@ export function createGoalView(host) {
   const label = el("span", { className: "goal__label" });
   const numbers = el("span", { className: "goal__numbers" });
   const track = el("div", { className: "goal__track" });
-  const pct = el("span", { className: "goal__pct" }); // (only the ring design shows it: inside the ring)
+  const pct = el("span", { className: "goal__pct" }); // (the ring, gauge and thermometer designs show it: inside themselves)
   const fill = el("div", { className: "goal__fill" });
   const reward = el("p", { className: "goal__reward", hidden: true }); // what you get at the goal, under the bar
   const cheer = el("p", { className: "goal__cheer", hidden: true });
@@ -173,9 +173,10 @@ export function createGoalView(host) {
     const type = GOAL_TYPES[settings.type] ?? GOAL_TYPES.follow;
     label.textContent = settings.label || type.label;
     const ring = settings.barStyle === "ring";
+    const percentInside = ring || settings.barStyle === "gauge" || settings.barStyle === "thermometer"; // (these show the percent inside themselves, so the numbers do not say it again)
     const parts = [];
     if (settings.showNumbers) parts.push(`${last.value.toLocaleString("en-US")} / ${last.goal.toLocaleString("en-US")}${type.unit ? " " + type.unit : ""}`);
-    if (settings.showPercent && !ring) parts.push(`${last.percent}%`); // (the ring shows the percent inside itself)
+    if (settings.showPercent && !percentInside) parts.push(`${last.percent}%`); // (the ring shows the percent inside itself)
     if (settings.toGo && !ring && last.goal > last.value) parts.push(`${(last.goal - last.value).toLocaleString("en-US")} to go`);
     numbers.textContent = parts.join("  ·  ");
     pct.textContent = settings.showPercent ? `${last.percent}%` : "";

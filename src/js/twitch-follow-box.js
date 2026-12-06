@@ -1,9 +1,10 @@
 // Shared Twitch follower auth + EventSub watcher + follow-bridge widget used by editors that support Twitch follows
 // (Alerts and Rotating Highlights). Binds to #tw-status, #tw-login-btn, #tw-logout-btn, #tw-test-follower, #follows-on,
-// #follows-state, and reads data-client / data-ticker from #main.
+// #follows-state, and reads data-client / data-ticker from #main. An editor that also shows redeemed channel point rewards
+// (Alerts) passes `points: true`, which turns on #points-box: #points-on, #points-state, #tw-points-btn and #tw-test-redeem.
 
-import { FollowPublisher, FollowReader, followIdentity, followsOn, setFollowsOn } from "./follow-bridge.js";
-import { FollowWatcher, REDIRECT_PATH, beginLogin, clearLogin, loadLogin, validate } from "./twitch-follows.js";
+import { FollowPublisher, FollowReader, followIdentity, followsOn, pointsOn, setFollowsOn, setPointsOn } from "./follow-bridge.js";
+import { FollowWatcher, REDIRECT_PATH, beginLogin, clearLogin, hasPoints, loadLogin, validate } from "./twitch-follows.js";
 
 const $ = (id) => document.getElementById(id);
 const hasTwitch = (p) => p === "twitch" || p === "both";
@@ -25,9 +26,10 @@ function startClock(tickerJs, fn, every) {
  * Wires the Twitch follows bridge box in an editor.
  * `getPlatform()` returns `"tiktok"` or `"twitch"`.
  * `onFollow(event, { fromWatcher })` receives `{ kind: "follow", id, user, name, avatar: "" }` when a new or test follower arrives.
+ * `onRedeem(event, { fromWatcher })` (with `points: true`) receives `{ kind: "redeem", id, user, name, reward, cost, input, avatar: "" }` for a redeemed channel point reward.
  * `onChanged()` is called whenever the checkbox state changes and the copied link may need updating.
  */
-export function mountFollowBox({ getPlatform, onFollow, onChanged } = {}) {
+export function mountFollowBox({ getPlatform, onFollow, onRedeem, onChanged, points = false } = {}) {
   const mainEl = $("main");
   const clientId = mainEl?.dataset?.client || "";
   const tickerJs = mainEl?.dataset?.ticker || "";
@@ -39,6 +41,14 @@ export function mountFollowBox({ getPlatform, onFollow, onChanged } = {}) {
   const twTestFollowerBtn = $("tw-test-follower");
   const followsBox = $("follows-on");
   const followsNote = $("follows-state");
+  const pointsBox = points ? $("points-box") : null; // the channel points part: only for an editor that asked for it
+  const pointsCheck = $("points-on");
+  const pointsNote = $("points-state");
+  const pointsAllowBtn = $("tw-points-btn");
+  const twTestRedeemBtn = $("tw-test-redeem");
+  if (pointsBox) pointsBox.hidden = false;
+  const wantsPoints = () => Boolean(pointsBox && pointsCheck?.checked);
+  let granted = false; // whether the Twitch login on this browser may see channel points (known after it is checked)
 
   const identity = followIdentity();
   let lastError = 0;
@@ -82,6 +92,37 @@ export function mountFollowBox({ getPlatform, onFollow, onChanged } = {}) {
     deliver(follow, true);
   }
 
+  /** A redeemed channel point reward: shown here, and (from Twitch itself) put in the post box for the overlay. */
+  function deliverRedeem(r, fromWatcher) {
+    if (r.id && seenFollowIds.has(r.id)) return;
+    if (r.id) seenFollowIds.add(r.id);
+    onRedeem?.({ kind: "redeem", id: r.id, user: r.user, name: r.name, reward: r.reward, cost: r.cost, input: r.input, avatar: "" }, { fromWatcher });
+  }
+
+  async function onTwitchRedeem(r) {
+    await publisher.send({ ...r, kind: "redeem" });
+    deliverRedeem(r, true);
+  }
+
+  /** What the channel points part says: nothing while it is off, what is missing, or that it is on. */
+  function showPoints(state = "", detail = "") {
+    if (!pointsBox) return;
+    const login = loadLogin();
+    const want = wantsPoints();
+    const extra = $("follows-on-extra");
+    if (extra) extra.textContent = want ? " and channel points" : "";
+    if (pointsAllowBtn) pointsAllowBtn.hidden = !(want && login && !granted);
+    if (twTestRedeemBtn) twTestRedeemBtn.hidden = !(want && login);
+    if (!pointsNote) return;
+    pointsNote.dataset.state = "";
+    if (!want) pointsNote.textContent = "";
+    else if (!login) pointsNote.textContent = "Log in with Twitch above and Twitch will ask for this permission too.";
+    else if (!granted) { pointsNote.textContent = "Twitch needs one more yes to see channel points. Press Allow channel points."; pointsNote.dataset.state = "error"; }
+    else if (state === "error") { pointsNote.textContent = detail || "Twitch would not start channel points."; pointsNote.dataset.state = "error"; }
+    else if (state === "on") pointsNote.textContent = "Channel points are on: a redeemed reward shows up here and in your overlay.";
+    else pointsNote.textContent = "Connecting to Twitch for channel points…";
+  }
+
   function onWatcherStatus(s) {
     const before = watcherState;
     watcherState = s.state;
@@ -115,6 +156,9 @@ export function mountFollowBox({ getPlatform, onFollow, onChanged } = {}) {
       userId: login.userId,
       onFollow: onTwitchFollow,
       onStatus: onWatcherStatus,
+      points: wantsPoints() && granted,
+      onRedeem: onTwitchRedeem,
+      onPoints: (p) => showPoints(p.state, p.detail),
     });
     watcher.start();
     watcherClock = startClock(tickerJs, async () => {
@@ -136,6 +180,8 @@ export function mountFollowBox({ getPlatform, onFollow, onChanged } = {}) {
       if (twLoginBtn) { twLoginBtn.hidden = false; twLoginBtn.disabled = !clientId; }
       if (twLogoutBtn) twLogoutBtn.hidden = true;
       if (twTestFollowerBtn) twTestFollowerBtn.hidden = true;
+      granted = false;
+      showPoints();
       stopWatcher();
       return;
     }
@@ -160,6 +206,8 @@ export function mountFollowBox({ getPlatform, onFollow, onChanged } = {}) {
       return;
     }
 
+    granted = !who.error && hasPoints(who.scopes);
+    showPoints();
     if (hasTwitch(getPlatform?.())) startWatcher(login);
   }
 
@@ -196,6 +244,7 @@ export function mountFollowBox({ getPlatform, onFollow, onChanged } = {}) {
     followReader = new FollowReader({
       code: identity.code,
       onFollow: (f) => deliver(f, false),
+      onRedeem: (r) => deliverRedeem(r, false), // (only an editor that shows channel points asks for them; any other ignores them)
     }).start();
   }
 
@@ -205,7 +254,35 @@ export function mountFollowBox({ getPlatform, onFollow, onChanged } = {}) {
     if (!clientId) return;
     twLoginBtn.disabled = true;
     try { sessionStorage.setItem("frills:twitch:return", location.pathname + location.search); } catch {}
-    location.assign(beginLogin({ clientId, redirectUri }));
+    location.assign(beginLogin({ clientId, redirectUri, points: wantsPoints() }));
+  });
+
+  pointsAllowBtn?.addEventListener("click", () => {
+    if (!clientId) return;
+    pointsAllowBtn.disabled = true;
+    try { sessionStorage.setItem("frills:twitch:return", location.pathname + location.search); } catch {}
+    location.assign(beginLogin({ clientId, redirectUri, points: true }));
+  });
+
+  if (pointsCheck) pointsCheck.checked = pointsOn();
+  pointsCheck?.addEventListener("change", () => {
+    setPointsOn(pointsCheck.checked);
+    stopWatcher(); // it starts again with or without channel points
+    showPoints();
+    syncTwitchAuth();
+    onChanged?.();
+  });
+
+  twTestRedeemBtn?.addEventListener("click", async () => {
+    const test = { id: `test-${Date.now()}`, user: "frills_test", name: "Frills Test", reward: "Hydrate!", cost: 500, input: "" };
+    const sent = await publisher.send({ ...test, kind: "redeem" });
+    deliverRedeem(test, true);
+    if (pointsNote) {
+      pointsNote.textContent = sent
+        ? "Test reward sent! It pops up here in the preview and in your live overlay. This checks only the link to your overlay, not Twitch: to try a real one, redeem a reward yourself."
+        : "Sent to preview. (Could not reach bridge server: " + lastError + ")";
+      pointsNote.dataset.state = "";
+    }
   });
 
   twLogoutBtn?.addEventListener("click", () => {
@@ -237,6 +314,7 @@ export function mountFollowBox({ getPlatform, onFollow, onChanged } = {}) {
   function sync() {
     if (hasTwitch(getPlatform?.())) syncTwitchAuth();
     else stopWatcher();
+    showPoints();
     checkFollows();
     syncFollowReader();
   }

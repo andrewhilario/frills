@@ -14,6 +14,7 @@ import { luminance } from "./color.js";
 import { mountFollowBox } from "./twitch-follow-box.js";
 import { appendPlusCode } from "./plus-relay.js";
 import { mountCloudSave } from "./cloud-save.js";
+import { mountSetupCheck } from "./setup-check.js";
 import { mountEditorMode } from "./editor-mode.js";
 import { mountSizeGuide } from "./size-guide.js";
 import { loadPlatformPref, savePlatformPref } from "./platform-pref.js";
@@ -171,6 +172,7 @@ const TESTS = {
   bits: () => send(fakeAlert("bits", { size: 1 })),
   "bits-big": () => send(fakeAlert("bits", { size: 3 })),
   raid: () => send(fakeAlert("raid")),
+  redeem: () => send(fakeAlert("redeem")),
 };
 for (const button of document.querySelectorAll("[data-test]")) {
   button.addEventListener("click", async () => {
@@ -237,6 +239,7 @@ const linkInput = $("link");
 const copyBtn = $("copy-link");
 const linkHint = $("link-hint");
 copyButton(copyBtn, () => linkInput.value);
+mountSetupCheck({ link: linkInput });
 const cloud = mountCloudSave({ kind: "alerts", storeKey: STORE, anchor: linkInput.closest(".linkfield"), getUrl: () => linkInput.value, defaultName: "Stream alerts" });
 
 function refreshLink() {
@@ -272,11 +275,19 @@ linkInput.addEventListener("focus", () => linkInput.select());
 
 const followBox = mountFollowBox({
   getPlatform: () => platform,
+  points: true, // this editor also shows redeemed channel point rewards
   onFollow: (event, { fromWatcher }) => {
     sendLive(event, true);
     if (fromWatcher) {
       seen.follow += 1;
       showSeen("follow");
+    }
+  },
+  onRedeem: (event, { fromWatcher }) => {
+    sendLive(event, true);
+    if (fromWatcher) {
+      seen.redeem += 1;
+      showSeen("redeem");
     }
   },
   onChanged: () => refreshLink(),

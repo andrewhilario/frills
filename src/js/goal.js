@@ -15,6 +15,14 @@ export const GOAL_STYLES = [
   { id: "neon", name: "Neon glow" },
   { id: "ring", name: "Ring" },
   { id: "line", name: "Thin line" },
+  { id: "rainbow", name: "Rainbow" },
+  { id: "sticker", name: "Sticker" },
+  { id: "battery", name: "Battery" },
+  { id: "thermometer", name: "Thermometer" },
+  { id: "gauge", name: "Gauge" },
+  { id: "diamonds", name: "Diamonds" },
+  { id: "bubbles", name: "Bubbles" },
+  { id: "pixel", name: "Pixel" },
 ];
 
 /** What a goal can count. `kind` is the relay event it listens for; `small` and `big` are what the editor's test buttons add. */

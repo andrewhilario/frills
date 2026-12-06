@@ -3,7 +3,7 @@
 
 import test, { mock } from "node:test";
 import assert from "node:assert/strict";
-import { FollowPublisher, FollowReader, followIdentity, followsOn, setFollowsOn, validCode } from "../src/js/follow-bridge.js";
+import { FollowPublisher, FollowReader, followIdentity, followsOn, pointsOn, setFollowsOn, setPointsOn, validCode } from "../src/js/follow-bridge.js";
 import { alertsUrl, DEFAULTS, PLATFORM_KINDS, TWITCH_CHAT_KINDS } from "../src/js/alerts-settings.js";
 
 const memory = () => { const data = new Map(); return { getItem: (k) => data.get(k) ?? null, setItem: (k, v) => data.set(k, String(v)), removeItem: (k) => data.delete(k), data }; };
@@ -44,8 +44,8 @@ test("the link carries the code only for a Twitch link, and only a real code", (
   assert.equal(url("twitch", ""), "https://x.test/overlay/alerts/?channel=me&platform=twitch");
   assert.equal(url("twitch", "not a code!"), "https://x.test/overlay/alerts/?channel=me&platform=twitch", "nothing odd ever goes into a link");
   assert.equal(url("tiktok", code), "https://x.test/overlay/alerts/?channel=me&platform=tiktok", "TikTok has no follow box");
-  assert.deepEqual(PLATFORM_KINDS.twitch, ["follow", "sub", "subgift", "bits", "raid"]);
-  assert.deepEqual(TWITCH_CHAT_KINDS, ["sub", "subgift", "bits", "raid"], "follows are the one kind that does not come in the chat connection");
+  assert.deepEqual(PLATFORM_KINDS.twitch, ["follow", "sub", "subgift", "bits", "raid", "redeem"]);
+  assert.deepEqual(TWITCH_CHAT_KINDS, ["sub", "subgift", "bits", "raid"], "follows and redeemed channel point rewards are the two kinds that do not come in the chat connection");
 });
 
 test("the tab posts each follower with its key, keeps one that could not be sent and tries again, and says it is still here", async () => {
@@ -139,4 +139,58 @@ test("when the box cannot be reached the overlay just asks again, from the same 
     reader.stop();
     mock.timers.reset();
   }
+});
+
+// ── channel points ─────────────────────────────────────────────────────────────────────────────────────────────────────────
+
+test("whether to also listen for channel points is remembered, off to begin with, and separate from the follows choice", () => {
+  const storage = memory();
+  assert.equal(pointsOn(storage), false);
+  setPointsOn(true, storage);
+  assert.equal(pointsOn(storage), true);
+  assert.equal(followsOn(storage), false, "the two choices do not move each other");
+  setPointsOn(false, storage);
+  assert.equal(pointsOn(storage), false);
+  assert.equal(pointsOn({ getItem() { throw new Error("no"); } }), false);
+  assert.doesNotThrow(() => setPointsOn(true, { setItem() { throw new Error("blocked"); } }));
+});
+
+test("the tab posts a redeemed reward with who, what, how much and the words typed; a follow is still posted with nothing extra", async () => {
+  const sent = [];
+  const tab = new FollowPublisher({ code: "abcdefghij123456", key: "k".repeat(32), fetchImpl: async (url, options) => { sent.push(JSON.parse(options.body)); return { ok: true, status: 200 }; } });
+  await tab.send({ id: "1", user: "ann", name: "Ann" });
+  await tab.send({ id: "r1", user: "ben", name: "Ben", kind: "redeem", reward: "Hydrate!", cost: 500, input: "drink" });
+  await tab.send({ id: "r2", user: "cat", name: "Cat", kind: "redeem", reward: "Song", cost: 300, extra: "ignored" });
+  assert.deepEqual(sent, [
+    { id: "1", user: "ann", name: "Ann" },
+    { id: "r1", user: "ben", name: "Ben", kind: "redeem", reward: "Hydrate!", cost: 500, input: "drink" },
+    { id: "r2", user: "cat", name: "Cat", kind: "redeem", reward: "Song", cost: 300, input: "" },
+  ]);
+});
+
+test("the overlay hands a redeemed reward to onRedeem, never to onFollow, and a page that does not listen for rewards ignores them", async () => {
+  const items = [
+    { seq: 6, id: "a", user: "ann", name: "Ann" },
+    { seq: 7, id: "r1", user: "ben", name: "Ben", kind: "redeem", reward: "Hydrate!", cost: 500, input: "drink" },
+    { seq: 8, id: "r2", user: "cat", name: "Cat", kind: "redeem", reward: "Song", cost: "300" },
+  ];
+  const run = async (handlers) => {
+    mock.timers.enable({ apis: ["setTimeout", "setInterval", "Date"] });
+    let answer = { ok: true, now: 10, seq: 5, updatedAt: 5, items: [] };
+    const reader = new FollowReader({ code: "abcdefghij123456", fetchImpl: async () => ({ ok: true, json: async () => answer }), ...handlers }).start();
+    try {
+      await new Promise((r) => setImmediate(r));
+      answer = { ...answer, seq: 8, items };
+      mock.timers.tick(5000);
+      await new Promise((r) => setImmediate(r));
+    } finally { reader.stop(); mock.timers.reset(); }
+  };
+  const follows = [];
+  const redeems = [];
+  await run({ onFollow: (f) => follows.push(f.name), onRedeem: (r) => redeems.push(r) });
+  assert.deepEqual(follows, ["Ann"], "a reward is not a follower");
+  assert.deepEqual(redeems, [{ id: "r1", user: "ben", name: "Ben", reward: "Hydrate!", cost: 500, input: "drink" }, { id: "r2", user: "cat", name: "Cat", reward: "Song", cost: 300, input: "" }]);
+  const onlyFollows = [];
+  await run({ onFollow: (f) => onlyFollows.push(f.name) });
+  assert.deepEqual(onlyFollows, ["Ann"], "a page with no onRedeem (the labels, say) never shows a reward as a follow");
 });

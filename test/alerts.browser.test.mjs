@@ -438,15 +438,15 @@ const shown = (selector) => page.evaluate(`[...document.querySelectorAll(${JSON.
 test("editor: choosing Twitch shows its own test buttons and sections, and the link names Twitch", { skip }, async () => {
   const { base } = await withHelper();
   await page.goto(base + "/alerts/?platform=twitch&maxShown=3&subTime=2&subgiftTime=2&bitsTime=2&raidTime=2&speed=250", { settle: 700 });
-  assert.deepEqual(await shown(".preview__tests [data-test]"), ["follow", "sub", "resub", "subgift", "bits", "bits-big", "raid"]);
-  assert.deepEqual(await shown("details[data-platform]"), ["Follows", "Subs and resubs", "Gifted subs", "Bits", "Raids"]);
-  assert.equal((await shown(".seen__list [data-platform]")).length, 4, "four counters: subs, gifted subs, bits and raids");
+  assert.deepEqual(await shown(".preview__tests [data-test]"), ["follow", "sub", "resub", "subgift", "bits", "bits-big", "raid", "redeem"]);
+  assert.deepEqual(await shown("details[data-platform]"), ["Follows", "Subs and resubs", "Gifted subs", "Bits", "Raids", "Channel points"]);
+  assert.equal((await shown(".seen__list [data-platform]")).length, 5, "five counters: subs, gifted subs, bits, raids and channel points");
   await type("#source-channel", "pond_cafe");
   const link = new URL(await page.evaluate(`document.getElementById("link").value`));
   assert.equal(link.searchParams.get("platform"), "twitch");
   assert.equal(link.searchParams.get("channel"), "pond_cafe");
 
-  for (const [test, pattern] of [["sub", /subscribed!$/], ["resub", /resubscribed for \d+ months!$/], ["subgift", /gifted \d+ subs!$/], ["bits", /cheered \d+ bits!/], ["bits-big", /cheered \d+ bits!/], ["raid", /is raiding with \d+ viewers!$/]]) {
+  for (const [test, pattern] of [["sub", /subscribed!$/], ["resub", /resubscribed for \d+ months!$/], ["subgift", /gifted \d+ subs!$/], ["bits", /cheered \d+ bits!/], ["bits-big", /cheered \d+ bits!/], ["raid", /is raiding with \d+ viewers!$/], ["redeem", /redeemed \S/]]) {
     await click(`[data-test="${test}"]`);
     await until(async () => (await liveCards()).some((c) => pattern.test(c.text)), 6000);
   }

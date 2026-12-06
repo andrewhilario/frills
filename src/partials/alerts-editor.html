@@ -22,6 +22,7 @@
       <button class="btn btn--soft btn--sm" type="button" data-test="bits" data-platform="twitch both" hidden>Test bits</button>
       <button class="btn btn--soft btn--sm" type="button" data-test="bits-big" data-platform="twitch both" hidden>Test big cheer</button>
       <button class="btn btn--soft btn--sm" type="button" data-test="raid" data-platform="twitch both" hidden>Test raid</button>
+      <button class="btn btn--soft btn--sm" type="button" data-test="redeem" data-platform="twitch both" hidden>Test channel points</button>
       <span class="preview__sound" id="sound-state" role="status"></span>
     </div>
   </section>
@@ -47,7 +48,7 @@
         <span class="step-card__num" aria-hidden="true">2</span>
         <h2 class="step-card__title" id="s2">Words, sounds and effects</h2>
       </div>
-      <p class="ctl__hint">Use <code>{name}</code> and <code>{count}</code> in a text. On TikTok gifts also have <code>{gift}</code>, <code>{diamonds}</code> and <code>{total}</code>, and a crowd text can use <code>{others}</code>. Press a test button above after each change to hear it.</p>
+      <p class="ctl__hint">Use <code>{name}</code> and <code>{count}</code> in a text. On TikTok gifts also have <code>{gift}</code>, <code>{diamonds}</code> and <code>{total}</code>, and a crowd text can use <code>{others}</code>. On Twitch, a channel point reward has <code>{reward}</code>, <code>{cost}</code> and <code>{input}</code>. Press a test button above after each change to hear it.</p>
       <label class="media__consent"><input type="checkbox" id="media-ok"> I have the right to use any image, GIF or sound I upload here. Pictures and GIFs can be up to 1 MB, sounds up to 300 KB.</label>
       <details class="more" open data-platform="tiktok both">
         <summary>Gifts</summary>
@@ -76,6 +77,10 @@
       <details class="more" data-platform="twitch both" hidden>
         <summary>Raids</summary>
         <div class="stack" id="raid-controls"></div>
+      </details>
+      <details class="more" data-platform="twitch both" hidden>
+        <summary>Channel points</summary>
+        <div class="stack" id="redeem-controls"></div>
       </details>
     </section>
 
@@ -111,6 +116,7 @@
           <div data-platform="twitch both" hidden><dt>Gifted subs</dt><dd id="seen-subgift">0</dd></div>
           <div data-platform="twitch both" hidden><dt>Bits</dt><dd id="seen-bits">0</dd></div>
           <div data-platform="twitch both" hidden><dt>Raids</dt><dd id="seen-raid">0</dd></div>
+          <div data-platform="twitch both" hidden><dt>Channel points</dt><dd id="seen-redeem">0</dd></div>
         </dl>
         <p class="ctl__hint" id="seen-note" role="status"></p>
       </div>

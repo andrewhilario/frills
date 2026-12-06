@@ -56,7 +56,7 @@ test("goal designs: each one is drawn its own way, as one piece (the words and t
   assert.equal(await css(".goal__head", "background-color"), "rgba(0, 0, 0, 0)", "with no box of their own");
 
   // the card designs: one card around the words and the bar, the words with no box of their own, and the words and the bar the same width
-  for (const design of ["blocks", "hearts", "stars", "neon"]) {
+  for (const design of ["blocks", "hearts", "stars", "neon", "diamonds", "bubbles"]) {
     await open(`barStyle=${design}&showPercent=1`);
     assert.notEqual(await css(".goal", "border-top-width"), "0px", `${design}: one card around everything`);
     assert.equal(await css(".goal__head", "background-color"), "rgba(0, 0, 0, 0)", `${design}: the words have no box of their own`);
@@ -69,7 +69,7 @@ test("goal designs: each one is drawn its own way, as one piece (the words and t
   }
   await open("barStyle=blocks");
   assert.notEqual(await css(".goal__track", "content", "::after"), "none", "blocks: the gaps between the blocks are drawn over the fill");
-  for (const shape of ["hearts", "stars"]) {
+  for (const shape of ["hearts", "stars", "diamonds", "bubbles"]) {
     await open(`barStyle=${shape}`);
     assert.match(await css(".goal__track", "mask-image"), /svg/, `${shape}: the track is cut to little shapes`);
   }
@@ -97,9 +97,70 @@ test("goal designs: each one is drawn its own way, as one piece (the words and t
   assert.deepEqual(page.problems, [], page.problems.join(" | "));
 });
 
-test("goal designs: the small ones (hearts, stars, ring) sit where the alignment says, left, center or right", { skip }, async () => {
+test("goal designs, the newer ones: each is drawn its own way", { skip }, async () => {
+  // rainbow: like candy stripes, the words on the bar, over a fill that drifts
+  await open("barStyle=rainbow&showPercent=1");
+  assert.equal(await css(".goal__fill", "animation-name"), "goal-rainbow", "the rainbow drifts");
+  assert.match(await css(".goal__fill", "background-image"), /linear-gradient/);
+  const rainbow = { head: await rect(".goal__head"), track: await rect(".goal__track") };
+  assert.ok(rainbow.head.left >= rainbow.track.left && rainbow.head.right <= rainbow.track.right && rainbow.head.top >= rainbow.track.top && rainbow.head.bottom <= rainbow.track.bottom, `the words are on the bar: ${JSON.stringify(rainbow)}`);
+
+  // sticker: a tilted card with a hard shadow
+  await open("barStyle=sticker");
+  assert.notEqual(await css(".goal", "transform"), "none", "the sticker is tilted");
+  assert.match(await css(".goal", "box-shadow"), /^rgba?\([^)]*\) -?[\d.]+px -?[\d.]+px 0px/, "with a hard shadow (no blur), pushed down and to the right");
+  const stuck = { head: await rect(".goal__head"), track: await rect(".goal__track"), card: await rect(".goal") };
+  assert.ok(near(stuck.head.left, stuck.track.left, 4) && near(stuck.head.right, stuck.track.right, 4), `the words and the bar line up, give or take the tilt (${JSON.stringify(stuck)})`);
+  assert.ok(stuck.track.left > stuck.card.left && stuck.track.right < stuck.card.right && stuck.head.top > stuck.card.top && stuck.track.bottom < stuck.card.bottom, "both are inside the card");
+
+  // battery: cells over the fill, and a plug on the right
+  await open("barStyle=battery&showPercent=1");
+  assert.notEqual(await css(".goal__track", "content", "::after"), "none", "battery: the gaps between the cells are drawn over the fill");
+  const batteryTrack = await rect(".goal__track");
+  const plug = await rect(".goal__pct");
+  assert.ok(plug.right - plug.left > 4 && plug.bottom - plug.top > 4, `the plug has a size (${JSON.stringify(plug)})`);
+  assert.ok(plug.left >= batteryTrack.right - 1, "the plug is at the end of the battery");
+  assert.ok(near(plug.top + plug.bottom, batteryTrack.top + batteryTrack.bottom, 2), "and level with its middle");
+
+  // thermometer: a bulb with the percent in it, joined to the tube
+  await open("barStyle=thermometer&showPercent=1");
+  assert.equal(await css(".goal__pct", "border-radius"), "50%", "the bulb is round");
+  assert.match(await page.evaluate(`document.querySelector(".goal__pct").textContent`), /^\d+%$/);
+  assert.doesNotMatch(await page.evaluate(`document.querySelector(".goal__numbers").textContent`), /%/, "the percent is not said twice");
+  const bulb = await rect(".goal__pct");
+  const tube = await rect(".goal__track");
+  assert.ok(near(bulb.top + bulb.bottom, tube.top + tube.bottom, 2), "the bulb and the tube are level");
+  assert.ok(tube.left < bulb.right, "the tube starts under the bulb");
+  const thermoCard = await rect(".goal");
+  assert.ok(bulb.left > thermoCard.left && tube.right < thermoCard.right, "both are inside the card");
+
+  // gauge: half a ring, the percent inside the arch and the words under it
+  await open("barStyle=gauge&showPercent=1");
+  assert.notEqual(await css(".goal__track", "content", "::before"), "none", "the arch is drawn on the track");
+  assert.match(await css(".goal__track", "background-image", "::before"), /conic-gradient/);
+  assert.equal(await css(".goal__fill", "display"), "none");
+  const arch = await rect(".goal__track");
+  const gaugePct = await rect(".goal__pct");
+  assert.ok(near(gaugePct.left + gaugePct.right, arch.left + arch.right, 2), "the percent is in the middle of the arch");
+  assert.ok(gaugePct.bottom <= arch.bottom + 1 && gaugePct.top >= arch.top, "and inside its height");
+  assert.ok(arch.bottom - arch.top < (arch.right - arch.left) * 0.6, "the arch is half a ring, not a whole one");
+  const gaugeHead = await rect(".goal__head");
+  assert.ok(gaugeHead.top >= arch.bottom - 1, "the name and the count are under it");
+  assert.doesNotMatch(await page.evaluate(`document.querySelector(".goal__numbers").textContent`), /%/, "the percent is not said twice");
+
+  // pixel: square corners and a hard edge built from shadows
+  await open("barStyle=pixel");
+  assert.equal(await css(".goal", "border-top-width"), "0px");
+  assert.equal(await css(".goal", "border-radius"), "0px");
+  assert.notEqual(await css(".goal", "box-shadow"), "none");
+  assert.equal(await css(".goal", "text-transform"), "uppercase");
+  assert.notEqual(await css(".goal__track", "content", "::after"), "none", "pixel: the gaps between the cells are drawn over the fill");
+  assert.deepEqual(page.problems, [], page.problems.join(" | "));
+});
+
+test("goal designs: the small ones (hearts, stars, diamonds, bubbles, ring, gauge) sit where the alignment says, left, center or right", { skip }, async () => {
   const width = Number(await page.evaluate("innerWidth"));
-  for (const design of ["hearts", "stars", "ring"]) {
+  for (const design of ["hearts", "stars", "ring", "diamonds", "bubbles", "gauge"]) {
     await open(`barStyle=${design}&align=left`);
     let box = await rect(".goal");
     assert.ok(near(box.left, width * 0.04, 2), `${design} left: starts at the left margin (${box.left})`);
@@ -119,7 +180,7 @@ test("goal designs: the editor offers them as choices, the preview changes at on
   await page.goto(`${base}/goal/`, { settle: 900 });
   const row = (label) => `[...document.querySelectorAll("#main-controls .ctl, .panel .ctl")].find((r) => r.querySelector(".ctl__label")?.textContent.trim() === ${JSON.stringify(label)})`;
   const names = await page.evaluate(`[...${row("Bar design")}.querySelectorAll(".chip")].map((b) => b.textContent.trim())`);
-  assert.deepEqual(names, ["Classic", "Candy stripes", "Blocks", "Hearts", "Stars", "Neon glow", "Ring", "Thin line"]);
+  assert.deepEqual(names, ["Classic", "Candy stripes", "Blocks", "Hearts", "Stars", "Neon glow", "Ring", "Thin line", "Rainbow", "Sticker", "Battery", "Thermometer", "Gauge", "Diamonds", "Bubbles", "Pixel"]);
   assert.equal(await page.evaluate(`document.querySelector(".preview .goal").dataset.style`), "bar");
   await page.evaluate(`[...${row("Bar design")}.querySelectorAll(".chip")].find((b) => b.textContent.trim() === "Hearts").click()`);
   assert.equal(await page.evaluate(`document.querySelector(".preview .goal").dataset.style`), "hearts");

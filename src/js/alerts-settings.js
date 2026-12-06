@@ -10,11 +10,11 @@ import { DECOS } from "./decor.js";
 export const MEDIA_ID = /^[A-Za-z0-9_-]{16}$/;
 export const mediaUrl = (id) => `/api/media/${id}`;
 
-export const KINDS = ["follow", "gift", "share", "sub", "subgift", "bits", "raid"];
-export const KIND_NAMES = { follow: "Follow", gift: "Gift", share: "Share", sub: "Sub", subgift: "Gifted subs", bits: "Bits", raid: "Raid" };
+export const KINDS = ["follow", "gift", "share", "sub", "subgift", "bits", "raid", "redeem"];
+export const KIND_NAMES = { follow: "Follow", gift: "Gift", share: "Share", sub: "Sub", subgift: "Gifted subs", bits: "Bits", raid: "Raid", redeem: "Channel points" };
 /** Which kinds each place you stream can send. TikTok's come from the relay; Twitch's arrive in Twitch's public chat connection, with no login. */
-export const PLATFORM_KINDS = { tiktok: ["follow", "gift", "share"], twitch: ["follow", "sub", "subgift", "bits", "raid"] };
-/** The Twitch kinds that arrive in Twitch's public chat connection. Follows are not among them: Twitch gives those only to the logged-in streamer (see worker/follows.mjs). */
+export const PLATFORM_KINDS = { tiktok: ["follow", "gift", "share"], twitch: ["follow", "sub", "subgift", "bits", "raid", "redeem"] };
+/** The Twitch kinds that arrive in Twitch's public chat connection. Follows and redeemed channel point rewards are not among them: Twitch gives those only to the logged-in streamer (see worker/follows.mjs). */
 export const TWITCH_CHAT_KINDS = ["sub", "subgift", "bits", "raid"];
 
 /** The sounds, by id. The sounds themselves are made in sounds.js. */
@@ -93,7 +93,7 @@ export const SECRET_CARDS = ["frogpond"];
 
 
 /** What each placeholder in a text means, for the editor's hint and for filling a template. */
-export const PLACEHOLDERS = ["name", "gift", "count", "diamonds", "total", "others"];
+export const PLACEHOLDERS = ["name", "gift", "count", "diamonds", "total", "others", "reward", "cost", "input"];
 
 export const DEFAULTS = {
   ...LOOKS.sticker,
@@ -124,6 +124,7 @@ export const DEFAULTS = {
   subgiftOn: true, subgiftText: "{name} gifted {count} subs!", subgiftOneText: "{name} gifted a sub!", subgiftSound: "fanfare", subgiftTime: 6, subgiftFx: "confetti", subgiftImage: "", subgiftMySound: "", subgiftBigImage: "", subgiftBigMySound: "",
   bitsOn: true, bitsText: "{name} cheered {count} bits!", bitsBigText: "{name} cheered {count} bits!!", bitsSound: "coin", bitsTime: 5, bitsFx: "sparkles", bitsMin: 0, bitsMid: 100, bitsBig: 1000, bitsImage: "", bitsMySound: "", bitsBigImage: "", bitsBigMySound: "",
   raidOn: true, raidText: "{name} is raiding with {count} viewers!", raidSound: "fanfare", raidTime: 8, raidFx: "confetti", raidImage: "", raidMySound: "",
+  redeemOn: true, redeemText: "{name} redeemed {reward}", redeemSound: "pop", redeemTime: 6, redeemFx: "sparkles", redeemImage: "", redeemMySound: "",
 };
 
 const text = (key, label, hint) => ({ key, type: "text", label, max: 80, hint });
@@ -244,6 +245,14 @@ export const CONTROLS = [
   { section: "raid", ...range("raidTime", "Seconds on screen", 2, 15, 1, " s") },
   { section: "raid", ...media("raidImage", "Your own image or GIF", "image") },
   { section: "raid", ...media("raidMySound", "Your own sound", "sound", "Plays instead of the sound above.") },
+  // channel points (Twitch rewards a viewer redeems)
+  { section: "redeem", ...toggle("redeemOn", "Show redeemed rewards") },
+  { section: "redeem", ...text("redeemText", "Text", "{reward} is the reward's name, {cost} what it cost in channel points, and {input} the words the viewer typed (if the reward asks for them).") },
+  { section: "redeem", ...select("redeemSound", "Sound", SOUNDS.map(({ id, name }) => [id, name])) },
+  { section: "redeem", ...select("redeemFx", "Effect", FX.map(({ id, name }) => [id, name])) },
+  { section: "redeem", ...range("redeemTime", "Seconds on screen", 2, 15, 1, " s") },
+  { section: "redeem", ...media("redeemImage", "Your own image or GIF", "image") },
+  { section: "redeem", ...media("redeemMySound", "Your own sound", "sound", "Plays instead of the sound above.") },
 ].map((c) => (Array.isArray(c.options) && Array.isArray(c.options[0]) ? { ...c, options: list(...c.options) } : c));
 
 const byKey = Object.fromEntries(CONTROLS.map((c) => [c.key, c]));

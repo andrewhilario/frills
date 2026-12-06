@@ -20,6 +20,7 @@ import { sourcesOf } from "./both.js";
 import { DEFAULTS as ALERT_DEFAULTS, LOOKS as ALERT_LOOKS, alertsUrl } from "./alerts-settings.js";
 import { appendPlusCode } from "./plus-relay.js";
 import { mountCloudSave } from "./cloud-save.js";
+import { mountSetupCheck } from "./setup-check.js";
 import { mountSizeGuide } from "./size-guide.js";
 
 const $ = (id) => document.getElementById(id);
@@ -772,9 +773,11 @@ const alertsLink = $("alerts-link");
 const alertsCopy = $("copy-alerts-link");
 const alertsHint = $("alerts-hint");
 copyButton(alertsCopy, () => alertsLink.value, { label: "Copy alerts link" });
+mountSetupCheck({ link: alertsLink });
 alertsLink.addEventListener("focus", () => alertsLink.select());
 const copyBtn = $("copy-link");
 copyButton(copyBtn, () => link.value);
+mountSetupCheck({ link });
 link.addEventListener("focus", () => link.select());
 chatSizeGuide = mountSizeGuide({
   mode: "chat",

@@ -351,6 +351,32 @@ test("Twitch alerts outrank follows when the line is too long, and are never joi
   assert.ok(!shown.some((l) => l.includes("F2")), "a follow was dropped before the Twitch alerts");
 });
 
+test("a redeemed channel point reward has words, a size and a time of its own, and shows who, what and how much", () => {
+  const event = { kind: "redeem", id: "r1", user: "mochi", name: "Mochi", avatar: "", reward: "Hydrate!", cost: 500, input: "drink some water" };
+  const alert = makeAlert(event, DEFAULTS);
+  assert.equal(alert.kind, "redeem");
+  assert.deepEqual([alert.reward, alert.cost, alert.input], ["Hydrate!", 500, "drink some water"]);
+  assert.equal(alert.sound, DEFAULTS.redeemSound);
+  assert.equal(alert.fx, DEFAULTS.redeemFx);
+  assert.equal(alert.time, DEFAULTS.redeemTime * 1000 * 1, "a small reward stays the usual time");
+  assert.deepEqual(wording(alert, DEFAULTS).map((p) => [p.text, p.mark]), [["Mochi", true], [" redeemed ", false], ["Hydrate!", true]], "the name and the reward are marked, and a reward that ends in a mark is not given a second one");
+  const custom = { ...DEFAULTS, redeemText: "{name} paid {cost} for {reward}: {input}" };
+  assert.equal(wording(alert, custom).map((p) => p.text).join(""), "Mochi paid 500 for Hydrate!: drink some water");
+  assert.equal(wording({ ...alert, input: "" }, custom).map((p) => p.text).join(""), "Mochi paid 500 for Hydrate!: ", "no typed words: the place is left empty");
+  const bad = makeAlert({ ...event, reward: "<img src=x onerror=alert(1)>", input: "<b>hi</b>" }, DEFAULTS);
+  assert.equal(wording(bad, { ...DEFAULTS, redeemText: "{reward} {input}" }).map((p) => p.text).join(""), "<img src=x onerror=alert(1)> <b>hi</b>", "kept as plain text for the view to draw as text, never as HTML");
+});
+
+test("a costly reward stays longer: by what it cost in channel points, and a reward that is switched off makes no alert", () => {
+  const tier = (cost) => makeAlert({ kind: "redeem", name: "A", reward: "R", cost }, DEFAULTS).tier;
+  assert.deepEqual([tier(100), tier(999), tier(1000), tier(9999), tier(10000), tier(250000)], [1, 1, 2, 2, 3, 3]);
+  assert.ok(makeAlert({ kind: "redeem", name: "A", reward: "R", cost: 20000 }, DEFAULTS).time > makeAlert({ kind: "redeem", name: "A", reward: "R", cost: 100 }, DEFAULTS).time);
+  assert.equal(makeAlert({ kind: "redeem", name: "A", reward: "R", cost: 5 }, { ...DEFAULTS, redeemOn: false }), null);
+  const s = sanitize({ redeemText: "{name} got {reward}" + "x".repeat(200), redeemSound: "laser", redeemFx: "confetti", redeemTime: 99 });
+  assert.equal(s.redeemText.length, 80);
+  assert.deepEqual([s.redeemSound, s.redeemFx, s.redeemTime], [DEFAULTS.redeemSound, "confetti", 15]);
+});
+
 test("card styles: twelve formats, the plain card is the default, only a known one is accepted, and a starting look never changes it", () => {
   assert.deepEqual(CARDS.map((c) => c.id), ["card", "trading", "profile", "ticket", "polaroid", "stack", "note", "capsule", "banner", "bubble", "neon", "text"]);
   assert.equal(DEFAULTS.card, "card");

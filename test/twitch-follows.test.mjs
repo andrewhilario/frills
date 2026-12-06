@@ -3,7 +3,7 @@
 
 import test, { mock } from "node:test";
 import assert from "node:assert/strict";
-import { EVENTSUB, FollowWatcher, HELIX, SCOPE, VALIDATE, authorizeUrl, beginLogin, clearLogin, finishLogin, loadLogin, saveLogin, validate } from "../src/js/twitch-follows.js";
+import { EVENTSUB, FollowWatcher, HELIX, POINTS_EVENT, SCOPE, SCOPE_POINTS, VALIDATE, authorizeUrl, beginLogin, clearLogin, finishLogin, hasPoints, loadLogin, saveLogin, validate } from "../src/js/twitch-follows.js";
 
 const memory = () => { const data = new Map(); return { getItem: (k) => data.get(k) ?? null, setItem: (k, v) => data.set(k, String(v)), removeItem: (k) => data.delete(k), data }; };
 
@@ -92,7 +92,7 @@ const notice = (user, over = {}) => ({ metadata: { message_id: `m${++serial}`, m
 const flush = () => new Promise((resolve) => setImmediate(resolve)); // lets the subscribe call finish (real time: the fake fetch answers at once)
 
 /** A watcher on a pretend Twitch. `answers` are the statuses the subscribe call gets, one by one (then 202). */
-function watching(answers = []) {
+function watching(answers = [], extra = {}) {
   mock.timers.enable({ apis: ["setTimeout", "setInterval", "Date"] });
   FakeSocket.all = [];
   const calls = [];
@@ -111,6 +111,7 @@ function watching(answers = []) {
     socketFactory: (url) => new FakeSocket(url),
     onFollow: (f) => follows.push(f),
     onStatus: (s) => { states.push(s.state); details.push(s.detail); },
+    ...extra,
   });
   watcher.start();
   return { watcher, calls, follows, states, details, sockets: FakeSocket.all };
@@ -255,4 +256,120 @@ test("a subscribe that fails for another reason is tried again, and stop() ends 
     mock.timers.tick(120000);
     assert.equal(sockets.length, 2, "nothing opens after stop");
   } finally { mock.timers.reset(); }
+});
+
+// ── channel points ─────────────────────────────────────────────────────────────────────────────────────────────────────────
+
+const redemption = (user, reward = { title: "Hydrate!", cost: 500 }, over = {}) => ({ metadata: { message_id: `m${++serial}`, message_type: "notification" }, payload: { subscription: { type: POINTS_EVENT }, event: { id: `r-${serial}`, user_id: "7", user_login: user.toLowerCase(), user_name: user, user_input: "", status: "unfulfilled", reward: { id: "rw1", prompt: "", ...reward }, redeemed_at: "2026-12-06T10:00:00Z", ...over } } });
+const pointsWatching = (answers = []) => {
+  const redeems = [];
+  const notes = [];
+  const w = watching(answers, { points: true, onRedeem: (r) => redeems.push(r), onPoints: (n) => notes.push(n) });
+  return { ...w, redeems, notes };
+};
+
+test("the login asks to see redeemed channel points only when the person chose that, and says so in the scopes it asks for", () => {
+  const plain = new URL(authorizeUrl({ clientId: "abc", redirectUri: "https://x.test/cb/", state: "s" }));
+  assert.equal(plain.searchParams.get("scope"), SCOPE, "followers only, as before");
+  const both = new URL(authorizeUrl({ clientId: "abc", redirectUri: "https://x.test/cb/", state: "s", points: true }));
+  assert.equal(both.searchParams.get("scope"), "moderator:read:followers channel:read:redemptions");
+  assert.equal(SCOPE_POINTS, "channel:read:redemptions");
+  const begun = new URL(beginLogin({ clientId: "c", redirectUri: "https://x.test/cb/", points: true, storage: memory() }));
+  assert.match(begun.searchParams.get("scope"), /channel:read:redemptions/);
+  assert.equal(hasPoints(["moderator:read:followers", SCOPE_POINTS]), true);
+  assert.equal(hasPoints(["moderator:read:followers"]), false);
+  assert.equal(hasPoints(undefined), false);
+});
+
+test("without channel points chosen, nothing about them is asked of Twitch and a redemption is ignored", async () => {
+  const redeems = [];
+  const { watcher, calls, sockets } = watching([], { onRedeem: (r) => redeems.push(r) });
+  try {
+    sockets[0].say(welcome("s"));
+    await flush();
+    assert.equal(calls.length, 1, "only the follow notifications");
+    sockets[0].say(redemption("Mochi"));
+    assert.deepEqual(redeems, []);
+  } finally { done(watcher); }
+});
+
+test("with channel points chosen: follows are asked for first, then redeemed rewards on the same connection, for the person's own channel only", async () => {
+  const { watcher, calls, states, notes, sockets } = pointsWatching();
+  try {
+    mock.timers.tick(1000); // (the pretend clock starts at zero, which would look like "never")
+    sockets[0].say(welcome("session-9"));
+    await flush();
+    assert.equal(calls.length, 2);
+    assert.equal(JSON.parse(calls[0].options.body).type, "channel.follow");
+    assert.deepEqual(JSON.parse(calls[1].options.body), { type: "channel.channel_points_custom_reward_redemption.add", version: "1", condition: { broadcaster_user_id: "42" }, transport: { method: "websocket", session_id: "session-9" } });
+    assert.equal(calls[1].options.headers.Authorization, "Bearer tok123456789");
+    assert.deepEqual(states, ["connecting", "listening"]);
+    assert.deepEqual(notes, [{ state: "on", detail: "" }]);
+    assert.ok(watcher.pointsConfirmedAt > 0);
+    sockets[0].hangUp();
+    assert.equal(watcher.pointsConfirmedAt, 0, "the channel point notifications went with the connection");
+  } finally { done(watcher); }
+});
+
+test("a redeemed reward is passed on once, with who, what, how much and the words they typed; a damaged one is ignored", async () => {
+  const { watcher, redeems, follows, sockets } = pointsWatching();
+  try {
+    sockets[0].say(welcome("s"));
+    await flush();
+    const first = redemption("Mochi_Bun", { title: "Hydrate!", cost: 500 }, { user_name: "Mochi Bun", user_input: "drink water" });
+    sockets[0].say(first);
+    sockets[0].say(first); // Twitch can send a message twice
+    sockets[0].say(redemption("Croaker", { title: "Song request", cost: 2500.4 }));
+    sockets[0].say(redemption("Nobody", { title: "" })); // no reward title: nothing to show
+    sockets[0].say(notice("NewFollower")); // follows keep working beside it
+    assert.deepEqual(redeems.map((r) => [r.user, r.name, r.reward, r.cost, r.input]), [["mochi_bun", "Mochi Bun", "Hydrate!", 500, "drink water"], ["croaker", "Croaker", "Song request", 2500, ""]]);
+    assert.match(redeems[0].id, /^r-/);
+    assert.deepEqual(follows.map((f) => f.user), ["newfollower"]);
+  } finally { done(watcher); }
+});
+
+test("if Twitch says no to channel points, follows keep working and the person is told why; a permission taken back later is told too", async () => {
+  for (const [answer, words] of [[403, /did not allow channel points/], [401, /did not allow channel points/], [{ status: 400, message: "too many subscriptions" }, /\(400: too many subscriptions\)/], [500, /\(500\)/]]) {
+    const { watcher, calls, notes, states, follows, sockets } = pointsWatching([202, answer]);
+    try {
+      sockets[0].say(welcome("s"));
+      await flush();
+      assert.equal(calls.length, 2);
+      assert.equal(notes.at(-1).state, "error");
+      assert.match(notes.at(-1).detail, words);
+      assert.equal(states.at(-1), "listening", "follows are still on");
+      assert.equal(watcher.pointsConfirmedAt, 0);
+      sockets[0].say(notice("StillHere"));
+      assert.deepEqual(follows.map((f) => f.user), ["stillhere"]);
+    } finally { done(watcher); }
+  }
+  const { watcher, notes, states, sockets } = pointsWatching();
+  try {
+    sockets[0].say(welcome("s"));
+    await flush();
+    sockets[0].say({ metadata: { message_id: "rv-p", message_type: "revocation" }, payload: { subscription: { type: POINTS_EVENT } } });
+    assert.equal(notes.at(-1).state, "error");
+    assert.match(notes.at(-1).detail, /Allow channel points again/);
+    assert.equal(states.at(-1), "listening", "the follow notifications were not revoked");
+    assert.equal(sockets[0].closed, false);
+  } finally { done(watcher); }
+});
+
+test("a new connection asks for both again, but one Twitch asked us to move does not", async () => {
+  const { watcher, calls, sockets } = pointsWatching();
+  try {
+    sockets[0].say(welcome("s1"));
+    await flush();
+    assert.equal(calls.length, 2);
+    sockets[0].say({ metadata: { message_id: "rc", message_type: "session_reconnect" }, payload: { session: { reconnect_url: "wss://eventsub.example.test/ws" } } });
+    sockets[1].say(welcome("s1"));
+    await flush();
+    assert.equal(calls.length, 2, "carried over");
+    sockets[1].hangUp();
+    mock.timers.tick(3000);
+    sockets[2].say(welcome("s3"));
+    await flush();
+    assert.equal(calls.length, 4);
+    assert.deepEqual(calls.slice(2).map((c) => JSON.parse(c.options.body).type), ["channel.follow", POINTS_EVENT]);
+  } finally { done(watcher); }
 });

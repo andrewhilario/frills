@@ -331,6 +331,34 @@ body[data-editor-mode="advanced"] .ed-adv-link { display: none !important; }
 .linkfield__actions { display: flex; flex-wrap: wrap; gap: var(--space-sm); align-items: center; }
 .linkfield__hint { min-height: 1lh; font-size: var(--text-sm); color: var(--color-ink-2); }
 .linkfield__hint[data-state="error"] { color: var(--color-error); }
+
+/* Hallmark · component: "Check my setup" answer · genre: playful · theme: Hum (site tokens)
+ * states: wait (plain) · found (mint) · missing (yellow) · unknown (plain) · button 8-state via .btn · widths 320 / 375 / 414 / 768 / 1280 */
+.linkfield__check {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-2xs);
+  min-width: 0;
+  padding: var(--space-sm) var(--space-md);
+  border: var(--rule-hair) solid var(--color-rule-2);
+  border-radius: var(--radius-input);
+  background: var(--color-paper-2);
+  color: var(--color-ink);
+  font-size: var(--text-sm);
+  line-height: 1.45;
+  scroll-margin-bottom: var(--space-md);
+}
+.linkfield__check[hidden] { display: none; }
+.linkfield__check[data-state="found"] { border-color: var(--color-mint-deep); background: var(--color-mint-tint); }
+.linkfield__check[data-state="missing"] { border-color: var(--color-accent-deep); background: var(--color-accent-tint); }
+.linkfield__check-title { margin: 0; font-weight: 700; line-height: 1.35; overflow-wrap: anywhere; }
+.linkfield__check[data-state="found"] .linkfield__check-title { color: var(--color-mint-deep); }
+.linkfield__check-body { margin: 0; }
+.linkfield__check-links { display: flex; flex-wrap: wrap; gap: var(--space-2xs) var(--space-md); }
+.linkfield__check-links a { display: inline-flex; align-items: center; min-height: 44px; font-weight: 700; color: var(--color-ink); text-decoration: underline; text-underline-offset: 2px; white-space: nowrap; }
+@media (hover: hover) { .linkfield__check-links a:hover { color: var(--color-accent-2-deep); } }
+.linkfield__check-links a:active { transform: translateY(1px); }
+.linkfield__check-links a:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 2px; border-radius: var(--radius-sm); }
 .linkfield__hint a { font-weight: 600; }
 
 /* Hallmark · component: Overlay size bar & native setup popup (<dialog>) · genre: playful · theme: Hum (site tokens)

@@ -24,8 +24,12 @@ const giftPicture = (color) =>
 const AMOUNTS = { bits: [[10, 25, 50], [100, 250, 500], [1000, 5000]], subgift: [[1, 2, 3], [5, 10], [20, 50]], raid: [[8, 15], [25, 60], [150, 400]] };
 const pickAmount = (kind, size) => pick(AMOUNTS[kind][(size ?? 1 + Math.floor(Math.random() * 3)) - 1]);
 
+/** Made-up channel point rewards: [name, cost], from cheap to costly, and sometimes the words a viewer typed. */
+const REWARDS = [[["Hydrate!", 100], ["Say hi to me", 200], ["Pick a song", 300]], [["Show my pet", 1000], ["Choose my next game", 2500]], [["Dare of the day", 10000], ["Name a new emote", 25000]]];
+const REWARD_WORDS = ["drink some water", "for the pond!", "you've got this", ""];
+
 /**
- * One made-up alert of a kind: "follow", "share", "gift", or a Twitch one ("sub", "subgift", "bits", "raid"). `size` is 1 small, 2 medium,
+ * One made-up alert of a kind: "follow", "share", "gift", or a Twitch one ("sub", "subgift", "bits", "raid", "redeem"). `size` is 1 small, 2 medium,
  * 3 big, or leave it out for any (a gift, a batch of subs, bits, a raid). `resub` makes a sub a renewal, with a number of months.
  * Names that are given are used as they are; otherwise one is picked.
  */
@@ -34,6 +38,10 @@ export function fakeAlert(kind, { size, name, resub = false } = {}) {
   const base = { kind, id: `practice-${++counter}`, user: who, name: who, avatar: "" };
   if (kind === "sub") return { ...base, resub, count: resub ? 2 + Math.floor(Math.random() * 30) : 1, tier: "1000" };
   if (kind === "subgift" || kind === "bits" || kind === "raid") return { ...base, count: pickAmount(kind, size) };
+  if (kind === "redeem") {
+    const [reward, cost] = pick(REWARDS[(size ?? 1 + Math.floor(Math.random() * 3)) - 1]);
+    return { ...base, reward, cost, input: pick(REWARD_WORDS) };
+  }
   if (kind !== "gift") return base;
   const [gift, diamonds, color] = pick(GIFTS.filter(([, d]) => !size || (size === 1 ? d < 100 : size === 2 ? (d >= 100 && d < 1000) : d >= 1000)));
   const count = diamonds >= 100 ? 1 : 1 + Math.floor(Math.random() * 5);

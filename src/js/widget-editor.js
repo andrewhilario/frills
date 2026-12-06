@@ -11,6 +11,7 @@ import { mountMediaPicker } from "./alerts-media.js";
 import { acceptInfo } from "./info.js";
 import { appendPlusCode } from "./plus-relay.js";
 import { mountCloudSave } from "./cloud-save.js";
+import { mountSetupCheck } from "./setup-check.js";
 import { mountEditorMode } from "./editor-mode.js";
 import { mountSizeGuide } from "./size-guide.js";
 import { loadPlatformPref, savePlatformPref } from "./platform-pref.js";
@@ -168,6 +169,7 @@ export function startWidgetEditor({ widget, storeKey, overlayPath, events, needs
   const linkInput = $("link");
   const copyBtn = $("copy-link");
   copyButton(copyBtn, () => linkInput.value);
+  mountSetupCheck({ link: linkInput });
   const cloud = cloudKind ? mountCloudSave({ kind: cloudKind, storeKey: effectiveStoreKey, anchor: linkInput.closest(".linkfield"), getUrl: () => linkInput.value, defaultName: MATCHA ? `Matcha ${cloudKind}` : `My ${cloudKind} overlay`, onStatus: (st) => api.onPlusStatus?.(st) }) : { sync() {} };
   function refreshLink() {
     const platform = source.platform;
