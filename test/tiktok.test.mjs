@@ -244,6 +244,13 @@ test("the page side passes the account's details on as they came, and acceptInfo
   for (const odd of [{ followers: "lots" }, { followers: -5 }, { followers: 1e12 }, { viewers: -3 }, { viewers: 1e12 }, { viewers: "many" }, {}, null, undefined, "x"]) assert.equal(acceptInfo(odd), null, JSON.stringify(odd));
   assert.deepEqual(acceptInfo({ live: true }), { live: true, followers: 0, viewers: 0 }, "the room being LIVE is passed on on its own");
   assert.equal(acceptInfo({ live: "yes" }), null);
+  // the Gift Gallery editor is also told which gifts the account can be sent: [name, diamonds] pairs, anything unsound dropped
+  assert.deepEqual(acceptInfo({ gifts: [["Rose", 1], ["  Galaxy\n", 1000.4], ["", 5], ["Bad", -1], ["Huge", 1e9], "x", null, ["NoPrice"]] }), { live: false, followers: 0, viewers: 0, gifts: [["Rose", 1], ["Galaxy", 1000]] });
+  assert.equal(acceptInfo({ gifts: [] }), null);
+  assert.equal(acceptInfo({ gifts: "Rose" }), null);
+  assert.equal(acceptInfo({ followers: 5, gifts: [["Rose", 1]] }).gifts.length, 1);
+  assert.equal(acceptInfo({ followers: 5 }).gifts, undefined, "no list, no key");
+  assert.equal(acceptInfo({ gifts: Array.from({ length: 900 }, (_, i) => [`G${i}`, i]) }).gifts.length, 500, "capped");
 });
 
 // ── TikTok's own emotes: pictures put in the words at the places TikTok names ───────────────────────────────────────────────────

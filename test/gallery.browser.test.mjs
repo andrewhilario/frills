@@ -17,6 +17,7 @@ try { findChrome(); } catch { skip = "No Chrome or Edge on this computer"; }
 
 class FakeConnection extends EventEmitter {
   async connect() { await sleep(5); }
+  async fetchAvailableGifts() { return { data: { gifts: [{ name: "Moon Rabbit", diamond_count: 77 }, { name: "Rose", diamond_count: 3 }, { name: "Panda", diamond_count: 5 }] } }; } // this account's own gift list
   disconnect() { this.emit("disconnected"); }
 }
 const opened = [];
@@ -61,6 +62,28 @@ test("Gift Gallery editor & demo overlay load cleanly under CSP with no console 
     await page.goto(base + path, { settle: 700 });
     assert.deepEqual(page.problems, [], `${path}: ${page.problems.join(" | ")}`);
   }
+});
+
+test("editor: the account's own gift list becomes the suggestions and fills in the real price, and a price the streamer typed is kept", { skip }, async () => {
+  const { base } = await withHelper();
+  await page.goto(`${base}/gallery/`, { settle: 700 });
+  await page.evaluate("localStorage.clear()");
+  await page.goto(`${base}/gallery/`, { settle: 700 });
+  const names = () => page.evaluate(`[...document.querySelectorAll("#gal-gifts-dl option")].map((o) => o.value)`);
+  const prices = () => page.evaluate(`[...document.querySelectorAll(".gal-row")].map((r) => [r.querySelector(".gal-row__gift").value, r.querySelector(".gal-row__diamonds").value])`);
+  assert.ok((await names()).includes("Universe"), "before connecting: the built-in list");
+  await page.evaluate(`(() => { const d = document.querySelectorAll(".gal-row")[1].querySelector(".gal-row__diamonds"); d.value = "42"; d.dispatchEvent(new Event("input", { bubbles: true })); })()`); // row 2 is Heart Me; the streamer typed a price
+  await page.goto(`${base}/gallery/?channel=pond.pal`, { settle: 300 }); // the saved rows come back, and the account is read
+  await until(async () => (await names()).join() === "Rose,Panda,Moon Rabbit", 8000);
+  assert.equal(await page.evaluate(`document.getElementById("gal-scan-note").hidden`), false);
+  assert.match(await page.evaluate(`document.getElementById("gal-scan-note").textContent`), /Found 3 gifts on your account/);
+  const rows = await prices();
+  assert.deepEqual(rows[0], ["Rose", "3"], "Rose was still at the built-in price, so it takes the account's");
+  assert.deepEqual(rows[1], ["Heart Me", "42"], "a typed price is kept (and a gift the account does not list is left alone)");
+  await page.evaluate(`(() => { const g = document.querySelectorAll(".gal-row")[2].querySelector(".gal-row__gift"); g.value = "Moon Rabbit"; g.dispatchEvent(new Event("input", { bubbles: true })); })()`);
+  assert.equal((await prices())[2][1], "77", "picking a gift from the list fills in its real price");
+  await click("#gal-add");
+  assert.deepEqual((await prices()).at(-1), ["Panda", "5"], "a new row takes the next gift on the account's list that is not in use, with its price");
 });
 
 test("editor: Gift Gallery supports starter packs, custom gift rows, Test light up unlock celebration, and clean link generation", { skip }, async () => {

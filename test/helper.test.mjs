@@ -9,6 +9,7 @@ import { existsSync } from "node:fs";
 import { join } from "node:path";
 import { buildWorkerArgs, createHelper, VERSION } from "../helper/server.mjs";
 import { checkHelperUpdate, compareSemver, formatDiagnostics } from "../helper/local-bridge.mjs";
+import { giftPairs } from "../helper/rooms.mjs";
 
 const dist = join(import.meta.dirname, "..", "dist");
 if (!existsSync(join(dist, "index.html"))) throw new Error("dist/ is empty. Run `npm run build` first (`npm test` does that for you).");
@@ -27,6 +28,11 @@ class FakeConnection extends EventEmitter {
   async connect() {
     await sleep(5);
     if (this.script.failWith) throw this.script.failWith;
+  }
+  async fetchAvailableGifts() { // the room's gift list (the real connection asks TikTok); `script.gifts` is what it answers
+    this.giftAsks = (this.giftAsks ?? 0) + 1;
+    if (this.script.giftsFail) throw new Error("gift list refused");
+    return this.script.gifts;
   }
   disconnect() {
     if (this.gone) return;
@@ -58,9 +64,9 @@ const start = async (factory, tuning = {}) => {
 after(async () => { for (const h of everyHelper) await h.close(); });
 
 /** Listens to a stream like a page would, and collects its events. */
-function listen(user) {
+function listen(user, overlay = "") {
   const events = [];
-  const req = http.get({ host: "127.0.0.1", port, path: `/tiktok/stream?user=${encodeURIComponent(user)}`, headers: { Host: `127.0.0.1:${port}` } });
+  const req = http.get({ host: "127.0.0.1", port, path: `/tiktok/stream?user=${encodeURIComponent(user)}${overlay ? `&overlay=${overlay}` : ""}`, headers: { Host: `127.0.0.1:${port}` } });
   const done = new Promise((resolve) => {
     req.on("response", (res) => {
       res.setEncoding("utf8");
@@ -313,6 +319,49 @@ test("the owner's list: a LIVE that ended is no longer LIVE, and a room with no 
   await sleep(450);
   assert.equal(helper.hub.roster().accounts.length, 0, "and it is gone from the list once the wait is over");
   await helper.close();
+});
+
+test("the room asks TikTok for its gift list only when the Gift Gallery editor is open, keeps it, and tells only that editor", async () => {
+  const gifts = { data: { gifts: [{ name: "Galaxy", diamond_count: 1000 }, { name: "Rose", diamond_count: 1 }, { name: "rose", diamond_count: 9 }, { name: "", diamond_count: 5 }, { name: "NoPrice" }] } };
+  const { factory, made } = scripted({ gifts });
+  await start(factory);
+  const plain = listen("pond.pal"); // a chat overlay: not told, and nothing is asked on its account
+  await plain.until(() => plain.states().includes("connected"));
+  await sleep(60);
+  assert.equal(made[0].conn.giftAsks ?? 0, 0, "nobody who needs the list is there, so TikTok is not asked");
+  const editor = listen("pond.pal", "gallery-editor");
+  await editor.until(() => editor.events.some((e) => e.name === "info" && e.data.gifts));
+  assert.deepEqual(editor.events.find((e) => e.name === "info" && e.data.gifts).data.gifts, [["Rose", 1], ["Galaxy", 1000]], "cheapest first, one per name, anything without a name and a price left out");
+  assert.equal(made[0].conn.giftAsks, 1);
+  assert.ok(!plain.events.some((e) => e.name === "info" && e.data.gifts), "the other page is not sent the long list");
+  const matcha = listen("pond.pal", "matcha-gallery-editor"); // the Matcha twin of the editor is told at once, from what the room kept
+  await matcha.until(() => matcha.events.some((e) => e.name === "info" && e.data.gifts?.length === 2));
+  assert.equal(made[0].conn.giftAsks, 1, "kept, not asked again");
+  for (const p of [plain, editor, matcha]) await p.close();
+  await helper.close();
+});
+
+test("a refused gift list leaves the editor with its own list, and is not asked again within a minute", async () => {
+  const { factory, made } = scripted({ giftsFail: true });
+  await start(factory);
+  const editor = listen("pond.pal", "gallery-editor");
+  await editor.until(() => editor.states().includes("connected"));
+  await editor.until(() => made[0].conn.giftAsks === 1);
+  const second = listen("pond.pal", "gallery-editor");
+  await second.until(() => second.states().includes("connected"));
+  await sleep(60);
+  assert.equal(made[0].conn.giftAsks, 1, "one try per minute");
+  assert.ok(!editor.events.some((e) => e.data.gifts) && !second.events.some((e) => e.data.gifts));
+  for (const p of [editor, second]) await p.close();
+  await helper.close();
+});
+
+test("giftPairs reads a list, or { data: { gifts } }, and nothing else", () => {
+  assert.deepEqual(giftPairs([{ name: "Rose", diamondCount: 1 }]), [["Rose", 1]]);
+  assert.deepEqual(giftPairs({ gifts: [{ name: "Rose", diamond_count: 1 }] }), [["Rose", 1]]);
+  for (const odd of [null, undefined, "x", 5, {}, { data: {} }, { data: { gifts: "x" } }, [null, 3, {}]]) assert.deepEqual(giftPairs(odd), [], JSON.stringify(odd));
+  assert.equal(giftPairs(Array.from({ length: 800 }, (_, i) => ({ name: "G" + i, diamond_count: i }))).length, 500);
+  assert.equal(giftPairs([{ name: "x".repeat(80), diamond_count: 1 }])[0][0].length, 36);
 });
 
 test("when the last page leaves, the connection to TikTok is let go", async () => {

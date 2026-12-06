@@ -4,6 +4,26 @@
 
 import { mapChat, mapDelete, mapEmoteChat, mapFollow, mapGift, mapGiftAlert, mapLike, mapShare } from "./map.mjs";
 
+/**
+ * The gifts TikTok says can be sent to a room, as [name, diamonds] pairs: one per name, cheapest first, at most 500. TikTok's answer is not typed (a list, or
+ * { data: { gifts } }, each with diamond_count), so anything that is not a gift with a name and a price is left out.
+ */
+export function giftPairs(raw) {
+  const list = Array.isArray(raw) ? raw : (raw?.data?.gifts ?? raw?.gifts ?? raw?.data);
+  const seen = new Set();
+  const pairs = [];
+  for (const g of Array.isArray(list) ? list : []) {
+    const name = String(g?.name ?? "").replace(/[\u0000-\u001f\u007f]+/g, " ").trim().slice(0, 36);
+    const diamonds = Math.round(Number(g?.diamond_count ?? g?.diamondCount));
+    if (!name || !(diamonds >= 0 && diamonds <= 1e6) || seen.has(name.toLowerCase())) continue;
+    seen.add(name.toLowerCase());
+    pairs.push([name, diamonds]);
+  }
+  return pairs.sort((a, b) => a[1] - b[1]).slice(0, 500);
+}
+
+const isGalleryEditor = (client) => /(^|-)gallery-editor$/.test(client?.overlay ?? ""); // /gallery/ and its Matcha twin
+
 /** Turns any TikTok / Euler / network error into a concise, safe, owner-readable reason string (never leaks keys). */
 export function describeError(err) {
   const names = [err?.constructor?.name, err?.name].filter(Boolean);
@@ -101,6 +121,8 @@ export class Room {
     this.followed = 0; // follows seen since then, so a page that joins later is told a current number
     this.likeTimer = 0;
     this.viewers = 0; // how many are watching, as TikTok last said (0: not known yet)
+    this.gifts = []; // the gifts viewers can send this account, [name, diamonds] (see readGifts); only the Gift Gallery editor is told
+    this.giftsAskedAt = 0;
     this.viewerTimer = 0;
     this.viewerSentAt = 0;
     this.lastLookAt = 0; // when we last asked TikTok whether the account is LIVE (see add)
@@ -140,7 +162,8 @@ export class Room {
     this.clients.add(client);
     this.emptySince = 0;
     client.send("status", this.status);
-    if (this.base > 0 || this.live || this.viewers > 0) client.send("info", this.info());
+    if (this.base > 0 || this.live || this.viewers > 0 || (this.gifts.length && isGalleryEditor(client))) client.send("info", this.info(isGalleryEditor(client)));
+    if (isGalleryEditor(client) && this.status.state === "connected") this.readGifts(this.conn);
     if (!this.running) this.start();
     // A page that opens while the room is between two looks for a LIVE (the account is offline, and looked at less and less often the longer
     // that lasts) makes it look right now, so a streamer who just went LIVE and reloads the overlay is not made to wait. Not more than once
@@ -151,8 +174,21 @@ export class Room {
   }
 
   /** What the room knows about the account itself: whether it is LIVE, its follower count when TikTok gave one (0 when not), and how many are watching (only once known). */
-  info() {
-    return { live: this.live, followers: this.base > 0 ? this.base + this.followed : 0, ...(this.viewers > 0 ? { viewers: this.viewers } : {}) };
+  info(withGifts = false) {
+    return { live: this.live, followers: this.base > 0 ? this.base + this.followed : 0, ...(this.viewers > 0 ? { viewers: this.viewers } : {}), ...(withGifts && this.gifts.length ? { gifts: this.gifts } : {}) };
+  }
+
+  /**
+   * Asks TikTok which gifts can be sent to this account, so the Gift Gallery editor can offer them with their real prices. It is one signed request, so it is only made when that
+   * editor is open, the answer is kept for as long as the room lives, and a failed try is not repeated within a minute. Only that editor is sent the list (a long one).
+   */
+  async readGifts(conn) {
+    if (this.gifts.length || typeof conn?.fetchAvailableGifts !== "function" || Date.now() - this.giftsAskedAt < 60000) return;
+    this.giftsAskedAt = Date.now();
+    try {
+      this.gifts = giftPairs(await conn.fetchAvailableGifts());
+    } catch { return; /* the editor keeps the built-in list */ }
+    for (const client of [...this.clients]) if (isGalleryEditor(client)) { try { client.send("info", this.info(true)); } catch { this.clients.delete(client); } }
   }
 
   /**
@@ -676,6 +712,7 @@ export class Room {
     this.hub.log(`@${this.user}: connected in ${(tookMs / 1000).toFixed(1)} s${usedProvider === "tiktools" ? " (TikTools)" : ""}`);
     this.readInfo(conn, directProbe);
     this.setStatus("connected", conn.pretend ? "Practice chat made up by Frills. Nothing comes from TikTok." : "");
+    if ([...this.clients].some(isGalleryEditor)) this.readGifts(conn);
     const watch = this.watchSilence(finish);
     const how = await ended;
     clearInterval(watch);

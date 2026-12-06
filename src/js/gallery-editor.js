@@ -10,6 +10,7 @@ import {
   catalogGift,
   decodeGalleryItems,
   encodeGalleryItems,
+  normalizeGiftKey,
   sanitizeGalleryItems,
 } from "./gallery.js";
 import { createGalleryView } from "./widgets-view.js";
@@ -65,9 +66,13 @@ startWidgetEditor({
     const addBtn = $("gal-add");
     const dl = $("gal-gifts-dl");
 
-    if (dl) {
-      dl.replaceChildren(...GALLERY_GIFT_NAMES.map((name) => el("option", { value: name })));
-    }
+    // The gifts this account can be sent, once the relay or helper has asked TikTok (see onInfo): name -> { gift, diamonds }. Until then the built-in list is used.
+    let scanned = new Map();
+    const scanNote = $("gal-scan-note");
+    const giftNames = () => (scanned.size ? [...scanned.values()].map((g) => g.gift) : GALLERY_GIFT_NAMES);
+    const priceOf = (name) => scanned.get(normalizeGiftKey(name))?.diamonds ?? catalogGift(name).diamonds;
+    const fillSuggestions = () => dl?.replaceChildren(...giftNames().map((name) => el("option", { value: name })));
+    fillSuggestions();
 
     const syncModeUi = () => {
       const isLive = current.mode === "live";
@@ -143,10 +148,10 @@ startWidgetEditor({
         giftInput.addEventListener("input", () => {
           const val = giftInput.value.trim().slice(0, 36);
           item.gift = val || item.gift;
-          const cat = catalogGift(val);
-          if (cat.diamonds > 0 && val.toLowerCase() === cat.gift.toLowerCase()) {
-            item.diamonds = cat.diamonds;
-            diamondsInput.value = String(cat.diamonds);
+          const price = priceOf(val);
+          if (price > 0) {
+            item.diamonds = price;
+            diamondsInput.value = String(price);
           }
           commitItems();
         });
@@ -189,9 +194,8 @@ startWidgetEditor({
     addBtn?.addEventListener("click", () => {
       if (items.length >= MAX_GALLERY_ITEMS) return;
       const used = new Set(items.map((i) => i.gift.toLowerCase()));
-      const pickName = GALLERY_GIFT_NAMES.find((g) => !used.has(g.toLowerCase())) || `Gift ${items.length + 1}`;
-      const cat = catalogGift(pickName);
-      items.push({ gift: pickName, diamonds: cat.diamonds || 10, caption: "" });
+      const pickName = giftNames().find((g) => !used.has(g.toLowerCase())) || `Gift ${items.length + 1}`;
+      items.push({ gift: pickName, diamonds: priceOf(pickName) || 10, caption: "" });
       commitItems({ rerender: true });
     });
 
@@ -213,6 +217,21 @@ startWidgetEditor({
         renderRows();
       },
       onEvent: (event) => gallery.add(event),
+      // The relay or helper says which gifts this account can be sent. They become the suggestions, and a gift still at the built-in price gets the account's real one.
+      onInfo(info) {
+        if (!info.gifts?.length) return;
+        scanned = new Map(info.gifts.map(([gift, diamonds]) => [normalizeGiftKey(gift), { gift, diamonds }]));
+        fillSuggestions();
+        if (scanNote) {
+          scanNote.hidden = false;
+          scanNote.textContent = `Found ${scanned.size} ${scanned.size === 1 ? "gift" : "gifts"} on your account. Pick a gift from the list in a name box and its real diamond price fills in.`;
+        }
+        for (const item of items) {
+          const found = scanned.get(normalizeGiftKey(item.gift));
+          if (found && item.diamonds === catalogGift(item.gift).diamonds) item.diamonds = found.diamonds;
+        }
+        commitItems({ rerender: true });
+      },
       tests: {
         unlock: () => {
           const target = gallery.nextUnlitGift();
