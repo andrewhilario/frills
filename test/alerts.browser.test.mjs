@@ -61,6 +61,16 @@ const spyOnAudio = () => page.send("Page.addScriptToEvaluateOnNewDocument", { so
     resume() { return Promise.resolve(); } createGain() { return { gain: { value: 1, setValueAtTime() {}, exponentialRampToValueAtTime() {} }, connect() {} }; }
     createOscillator() { const o = { frequency: { setValueAtTime(f) { window.__notes.push(Math.round(f)); }, exponentialRampToValueAtTime() {} }, connect() {}, start() {}, stop() {} }; return o; } };` });
 
+/**
+ * Makes the practice alerts small and the same every time: the made-up events pick their gift size at random, and a big one (a "VIP gift") has a
+ * different label and a wider card, which made the tests that look at a plain card fail now and then. A page opened after this gets random
+ * numbers that only run from 0 to 0.3 (smallest size, small counts). Returns the function that puts the real ones back.
+ */
+async function smallPracticeAlerts() {
+  const { identifier } = await page.send("Page.addScriptToEvaluateOnNewDocument", { source: `(() => { let x = 12345; Math.random = () => ((x = (x * 1103515245 + 12345) % 2147483648) / 2147483648) * 0.3; })();` });
+  return () => page.send("Page.removeScriptToEvaluateOnNewDocument", { identifier });
+}
+
 test("the alerts pages load under the security policy with no console errors", { skip }, async () => {
   for (const path of ["/alerts/", "/overlay/alerts/?demo=1"]) {
     const { base } = await withHelper();
@@ -217,6 +227,7 @@ test("overlay: an old relay that cannot send alerts is called out on the page, a
 
 test("overlay: each card style draws its own format, and a style that does not exist is ignored", { skip }, async () => {
   const { base } = await withHelper();
+  const restoreRandom = await smallPracticeAlerts();
   const probe = async (card) => {
     await page.goto(`${base}/overlay/alerts/?demo=1&only=gift&pace=300&maxShown=1&hpos=left&offset=0&card=${card}`, { settle: 500 });
     await until(async () => (await cards()).length > 0, 8000);
@@ -237,7 +248,13 @@ test("overlay: each card style draws its own format, and a style that does not e
   };
   const IDS = ["card", "trading", "profile", "ticket", "polaroid", "stack", "note", "capsule", "banner", "bubble", "neon", "text"];
   const all = {};
-  for (const id of IDS) all[id] = await probe(id);
+  let sideways;
+  try {
+    for (const id of IDS) all[id] = await probe(id);
+    sideways = await probe("sideways");
+  } finally {
+    await restoreRandom();
+  }
   for (const [id, r] of Object.entries(all)) assert.equal(r.style, id);
   assert.deepEqual([all.card.dir, all.card.edge, all.card.tagShown], ["row", "solid", "none"], "the simple card: a row with an edge, and no label");
   assert.ok(all.card.top > 0 && all.card.bg !== "rgba(0, 0, 0, 0)" && all.card.wide < 80, "with a color and the width of its words");
@@ -259,16 +276,21 @@ test("overlay: each card style draws its own format, and a style that does not e
   assert.ok(!["none", "normal"].includes(all.bubble.before), "the bubble has a tail: " + all.bubble.before);
   assert.ok(all.neon.shadow.includes("inset"), "the neon edge glows inside as well as out: " + all.neon.shadow);
   assert.ok(all.text.bg === "rgba(0, 0, 0, 0)" && all.text.top === 0 && all.text.shadow === "none" && all.text.words !== "none", "text only has no box and an outline on the words");
-  assert.equal((await probe("sideways")).style, "card", "a made-up style is the plain card");
+  assert.equal(sideways.style, "card", "a made-up style is the plain card");
 });
 
 test("overlay: the label on a card says what the alert is (follow, gift, share)", { skip }, async () => {
   const { base } = await withHelper();
+  const restoreRandom = await smallPracticeAlerts();
   const labels = [];
-  for (const only of ["follow", "gift", "share"]) {
-    await page.goto(`${base}/overlay/alerts/?demo=1&only=${only}&pace=300&maxShown=1&card=trading`, { settle: 500 });
-    await until(async () => (await cards()).length > 0, 8000);
-    labels.push(await page.evaluate(`document.querySelector(".alert__tag").textContent`));
+  try {
+    for (const only of ["follow", "gift", "share"]) {
+      await page.goto(`${base}/overlay/alerts/?demo=1&only=${only}&pace=300&maxShown=1&card=trading`, { settle: 500 });
+      await until(async () => (await cards()).length > 0, 8000);
+      labels.push(await page.evaluate(`document.querySelector(".alert__tag").textContent`));
+    }
+  } finally {
+    await restoreRandom();
   }
   assert.deepEqual(labels, ["New follower", "Gift", "Shared the LIVE"]);
 });

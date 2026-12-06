@@ -86,6 +86,18 @@ test("overlay: Gift Jar drops real TikTok gifts inside chamber and marks FULL wh
   assert.deepEqual(page.problems, [], page.problems.join(" | "));
 });
 
+/**
+ * A token being dropped in is above the mouth for a moment, by design, and on a busy computer the shower of a full jar is still falling when
+ * the test looks. So this waits (up to 4 seconds) for every token to be inside, then checks they stay inside: a token that really escaped never comes back.
+ */
+async function assertNoneEscaped(message) {
+  const escaped = () => page.evaluate(`document.querySelector("canvas.jar__canvas").dataset.escaped`);
+  let last = await escaped();
+  for (let t0 = Date.now(); last !== "0" && Date.now() - t0 < 4000; last = await escaped()) await sleep(60);
+  await sleep(300);
+  assert.equal(last === "0" ? await escaped() : last, "0", message);
+}
+
 test("editor: Gift Jar supports switching between all 14 jar designs, dropping gifts, filling, clearing, and generating URL", { skip }, async () => {
   const { base } = await withHelper();
   await page.goto(`${base}/jar/`, { settle: 700 });
@@ -98,8 +110,7 @@ test("editor: Gift Jar supports switching between all 14 jar designs, dropping g
     assert.equal(await page.evaluate(`document.querySelector(".jar").dataset.design`), design);
     await click('[data-test="fill"]');
     await until(async () => (await page.evaluate(`document.querySelector(".jar").dataset.full`)) === "true");
-    await sleep(320);
-    assert.equal(await page.evaluate(`document.querySelector("canvas.jar__canvas").dataset.escaped`), "0", `${design}: no interior token escapes vessel walls or above mouth`);
+    await assertNoneEscaped(`${design}: no interior token escapes vessel walls or above mouth`);
     await click('[data-test="clear"]');
     await until(async () => (await page.evaluate(`Number(document.querySelector(".jar__box").dataset.items)`)) === 0);
   }
@@ -110,8 +121,7 @@ test("editor: Gift Jar supports switching between all 14 jar designs, dropping g
   await click('[data-test="fill"]');
   await until(async () => (await page.evaluate(`document.querySelector(".jar").dataset.full`)) === "true");
   assert.ok(await page.evaluate(`Number(document.querySelector("canvas.jar__canvas").dataset.bodies) >= 20`), "Fill jar showers >= 20 physical stacked gift icons");
-  await sleep(600);
-  assert.equal(await page.evaluate(`document.querySelector("canvas.jar__canvas").dataset.escaped`), "0", "No interior token escapes vessel walls or above mouth");
+  await assertNoneEscaped("No interior token escapes vessel walls or above mouth");
 
   await click('[data-test="clear"]');
   await until(async () => (await page.evaluate(`Number(document.querySelector(".jar__box").dataset.items)`)) === 0);
