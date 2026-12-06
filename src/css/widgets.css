@@ -479,6 +479,15 @@
 .widget__deco .deco__spark--2 { top: 34%; right: 1.5%; width: 0.85em; }
 .widget__deco .deco__spark--3 { bottom: 24%; left: 40%; width: 0.7em; }
 .giftlist[data-deco]:not([data-deco="none"]), .counter[data-deco]:not([data-deco="none"]), .timer[data-deco]:not([data-deco="none"]), .likers[data-deco]:not([data-deco="none"]), .songs[data-deco]:not([data-deco="none"]) { padding-bottom: calc(2% + 3.4em); }
+/* A ranking is a stack of rows, so nothing sits in the middle of it: the friends have the strip at the bottom (the list stops above it, see layout in widgets-view.js),
+   two sparkles sit beside the title and the third in the strip. With no title there is no room beside it, so those two are left out. */
+.likers .widget__deco .deco__spark--1 { top: 0.5em; right: 5%; }
+.likers .widget__deco .deco__spark--2 { top: 0.7em; right: calc(5% + 1.6em); }
+.likers .widget__deco .deco__spark--3 { bottom: 0.2em; left: 42%; }
+.likers[data-align="right"] .widget__deco .deco__spark--1 { right: auto; left: 5%; }
+.likers[data-align="right"] .widget__deco .deco__spark--2 { right: auto; left: calc(5% + 1.6em); }
+.likers__title[hidden] ~ .widget__deco .deco__spark--1, .likers__title[hidden] ~ .widget__deco .deco__spark--2 { display: none; }
+.liker--over { opacity: 0; }
 .goal .widget__deco .deco__peek { right: 4%; bottom: calc(100% - 3px); }
 .goal .widget__deco .deco__corner { left: -1.2em; bottom: -1.5em; width: 3.2em; }
 .goal .widget__deco .deco__spark--1 { top: -0.9em; left: 30%; right: auto; }

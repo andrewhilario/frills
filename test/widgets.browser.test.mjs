@@ -260,6 +260,34 @@ test("overlay: top likers spotlight and compact designs apply cleanly with non-o
   assert.deepEqual(page.problems, [], page.problems.join(" | "));
 });
 
+test("overlay: with a season's pictures on, the likers list stops above the friends at the bottom, and the sparkles stay off the rows", { skip }, async () => {
+  const { base } = await withHelper();
+  await page.viewport(338, 420);
+  await page.goto(`${base}/overlay/likers/?demo=1&pace=300&celebrate=0&max=10&size=14&deco=christmas`, { settle: 500 });
+  await page.waitFor(`[...document.querySelectorAll(".deco__peek, .deco__corner")].length === 2 && [...document.querySelectorAll(".deco img")].every((i) => i.complete) && document.querySelectorAll(".liker:not(.liker--out)").length >= 8`, { timeout: 30000 });
+  const measure = () => page.evaluate(`(() => {
+    const box = (e) => e.getBoundingClientRect();
+    const rows = [...document.querySelectorAll(".liker:not(.liker--out)")];
+    const shown = rows.filter((e) => !e.classList.contains("liker--over"));
+    const friends = Math.min(...[...document.querySelectorAll(".deco__peek, .deco__corner")].map((e) => box(e).top));
+    const hits = (s) => shown.some((e) => !(box(s).right < box(e).left || box(s).left > box(e).right || box(s).bottom < box(e).top || box(s).top > box(e).bottom));
+    return { all: rows.length, shown: shown.length, lowest: Math.max(...shown.map((e) => box(e).bottom)), friends, first: shown[0] ? Number(shown[0].dataset.rank) : 0, sparksOnRows: [...document.querySelectorAll(".deco__spark")].filter(hits).length };
+  })()`);
+  const tall = await measure();
+  assert.ok(tall.all >= 8 && tall.shown < tall.all, `some rows make way (${tall.shown} of ${tall.all})`);
+  assert.ok(tall.lowest <= tall.friends, `the last row ends at ${tall.lowest}, above the friends at ${tall.friends}`);
+  assert.equal(tall.sparksOnRows, 0, "no sparkle sits on a row");
+  await page.viewport(338, 900); // taller: more rows fit, still none under the friends
+  await page.waitFor(`document.querySelectorAll(".liker--over").length < ${tall.all - tall.shown}`, { timeout: 4000 });
+  const taller = await measure();
+  assert.ok(taller.shown > tall.shown && taller.lowest <= taller.friends, `after growing: ${taller.shown} rows, last ends at ${taller.lowest}, friends at ${taller.friends}`);
+  await page.goto(`${base}/overlay/likers/?demo=1&pace=300&celebrate=0&max=10&size=14`, { settle: 500 }); // no pictures: nothing is held back
+  await page.waitFor(`document.querySelectorAll(".liker:not(.liker--out)").length >= 8`, { timeout: 30000 });
+  assert.equal(await page.evaluate(`document.querySelectorAll(".liker--over").length`), 0);
+  await page.viewport(1280, 900);
+  assert.deepEqual(page.problems, [], page.problems.join(" | "));
+});
+
 test("overlay: top likers stacked minimal puts the number of likes neatly under the name", { skip }, async () => {
   const { base, made } = await withHelper();
   await page.goto(`${base}/overlay/likers/?channel=pond_cafe&platform=tiktok&layout=stacked&max=3`, { settle: 800 });

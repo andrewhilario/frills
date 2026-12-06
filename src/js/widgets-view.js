@@ -280,6 +280,8 @@ function createLeaderboardView(host, { defaultUnit = "likes", formatRow = (p) =>
   let last = [];
   const waiting = [];
   let showing = false;
+  // a streaming app can resize the page while it runs, and how many rows fit above the pictures of a season depends on it
+  if (typeof ResizeObserver === "function") new ResizeObserver(() => layout()).observe(root);
 
   /** One celebration: the card that zooms in, with the confetti behind it. */
   function party(person, ms) {
@@ -319,6 +321,10 @@ function createLeaderboardView(host, { defaultUnit = "likes", formatRow = (p) =>
   /** Puts each row at its place: reads heights first, places fresh rows directly, and glides existing rows smoothly. */
   function layout() {
     const gap = parseFloat(getComputedStyle(rows).fontSize || "24") * (settings?.layout === "compact" ? 0.3 : 0.5);
+    // With the pictures of a season on, the bottom of the overlay belongs to the friends sitting there (widgets.css keeps that strip free), so a row that would
+    // reach into it is let go instead of running under them. The first row is always kept.
+    const decorated = Boolean(root.dataset.deco) && root.dataset.deco !== "none";
+    const free = decorated ? root.clientHeight - (parseFloat(getComputedStyle(root).paddingBottom) || 0) - rows.offsetTop : Infinity;
     let y = 0;
     const placements = [];
     for (const p of last) {
@@ -327,6 +333,7 @@ function createLeaderboardView(host, { defaultUnit = "likes", formatRow = (p) =>
       placements.push([n, Math.round(y)]);
       y += n.node.offsetHeight + gap;
     }
+    placements.forEach(([n, topY], i) => n.node.classList.toggle("liker--over", i > 0 && topY + n.node.offsetHeight > free));
     for (const [n, topY] of placements) {
       if (n.fresh) {
         n.node.style.transition = "none";
@@ -343,6 +350,8 @@ function createLeaderboardView(host, { defaultUnit = "likes", formatRow = (p) =>
 
   function build(person) {
     const node = el("div", { className: "liker liker--in" });
+    // The entrance is played once; afterwards the row's own opacity is free to change (a row that makes way for the pictures of a season fades out, see layout).
+    node.addEventListener("animationend", (e) => { if (e.target === node) node.classList.remove("liker--in"); });
     const rank = el("span", { className: "liker__rank" });
     node.append(rank);
     let av = null;
