@@ -41,11 +41,30 @@ function inkOn(hex) {
 }
 
 /** Truncates text cleanly to fit inside an SVG box width estimate. */
-function fitText(str, maxChars) {
+/**
+ * A one-line SVG <text> that always shows every letter of `str`. The words people type have no limit, so a long line gets a smaller size to fit `availW`
+ * (never below `min`), and an extremely long one is squeezed together (SVG textLength) instead of being cut off or running out of its strip.
+ * The width is a guess (about 0.62 of the size per letter, plus any letter-spacing), so it errs on the side of a slightly smaller size.
+ */
+function fitTextEl(attrs, str, availW, { min = 9, perChar = 0.62 } = {}) {
   const s = String(str ?? "").trim();
-  if (!s) return "";
-  if (s.length <= maxChars) return s;
-  return s.slice(0, Math.max(1, maxChars - 1)).trimEnd() + "…";
+  const out = { ...attrs };
+  const room = Math.max(20, Math.floor(availW));
+  const spacing = parseFloat(out["letter-spacing"]) || 0; // (given in em, like "0.06em")
+  const width = (size) => s.length * size * (perChar + spacing);
+  let size = Number(out["font-size"]) || 16;
+  let squeeze = false;
+  if (s && width(size) > room) {
+    size = Math.max(min, Math.floor((room / (s.length * (perChar + spacing))) * 10) / 10);
+    out["font-size"] = size;
+    squeeze = width(size) > room;
+  }
+  const node = svgEl("text", out, s);
+  if (squeeze) {
+    node.setAttribute("textLength", String(room));
+    node.setAttribute("lengthAdjust", "spacingAndGlyphs");
+  }
+  return node;
 }
 
 /** Builds an SVG path `d` for a cutout shape: rect (rounded), circle, arch, cyber chamfer, or 8-bit pixel staircase. */
@@ -464,61 +483,42 @@ function buildNameplate(rect, s, ids, socialIdx) {
     cursorX += badgeW + 18;
   }
 
-  const handle = fitText(s.handle || "@yourhandle", 26);
-  const tagline = fitText(s.tagline || "", w > 900 ? 48 : 28);
+  const handle = String(s.handle || "@yourhandle").trim();
+  const tagline = String(s.tagline || "").trim();
   const handleSize = h >= 80 ? 28 : 24;
+  const hasSocials = s.socials.length > 0 && w >= 620;
+  const rightEdge = x + w - (hasSocials ? 360 : 22); // (the social pill, when there is one, takes the right end)
+  const stackedLines = Boolean(tagline) && w < 720;
 
-  g.append(
-    svgEl("text", {
-      x: cursorX,
-      y: tagline && w < 720 ? midY - 4 : midY + 9,
-      fill: textCol,
-      "font-family": font,
-      "font-size": handleSize,
-      "font-weight": 700,
-    }, handle),
-  );
-
-  if (tagline) {
-    if (w < 720) {
-      g.append(
-        svgEl("text", {
-          x: cursorX,
-          y: midY + 21,
-          fill: textCol,
-          opacity: 0.78,
-          "font-family": font,
-          "font-size": 15,
-          "font-weight": 600,
-        }, tagline),
-      );
-    } else {
-      const approxHandleW = Math.min(340, handle.length * (handleSize * 0.58) + 28);
-      g.append(
-        svgEl("circle", { cx: cursorX + approxHandleW, cy: midY, r: 4, fill: s.accent }),
-        svgEl("text", {
-          x: cursorX + approxHandleW + 16,
-          y: midY + 7,
-          fill: textCol,
-          opacity: 0.86,
-          "font-family": font,
-          "font-size": 21,
-          "font-weight": 600,
-        }, tagline),
-      );
-    }
+  if (stackedLines) {
+    g.append(
+      fitTextEl({ x: cursorX, y: midY - 4, fill: textCol, "font-family": font, "font-size": handleSize, "font-weight": 700 }, handle, x + w - 22 - cursorX),
+      fitTextEl({ x: cursorX, y: midY + 21, fill: textCol, opacity: 0.78, "font-family": font, "font-size": 15, "font-weight": 600 }, tagline, x + w - 22 - cursorX),
+    );
+  } else if (tagline) {
+    // Side by side: the handle gets up to 340px (less when the strip is narrow), and the status line the room that is left.
+    const handleRoom = Math.max(80, Math.min(340, (rightEdge - cursorX) * 0.55));
+    const handleW = Math.min(handleRoom, handle.length * handleSize * 0.62 + 4);
+    const tagX = cursorX + handleW + 28;
+    g.append(
+      fitTextEl({ x: cursorX, y: midY + 9, fill: textCol, "font-family": font, "font-size": handleSize, "font-weight": 700 }, handle, handleRoom),
+      svgEl("circle", { cx: cursorX + handleW + 12, cy: midY, r: 4, fill: s.accent }),
+      fitTextEl({ x: tagX, y: midY + 7, fill: textCol, opacity: 0.86, "font-family": font, "font-size": 21, "font-weight": 600 }, tagline, rightEdge - tagX),
+    );
+  } else {
+    g.append(fitTextEl({ x: cursorX, y: midY + 9, fill: textCol, "font-family": font, "font-size": handleSize, "font-weight": 700 }, handle, x + w - 22 - cursorX));
   }
 
   // Frills Plus rotating social chip on the right side
-  if (s.socials.length > 0 && w >= 620) {
-    const label = fitText(s.socials[socialIdx % s.socials.length], 28);
+  if (hasSocials) {
+    const label = String(s.socials[socialIdx % s.socials.length]).trim();
     const pillW = Math.min(320, Math.max(150, label.length * 10.5 + 34));
     const pillH = 38;
     const px = x + w - pillW - 22;
     const py = midY - pillH / 2;
     g.append(
       svgEl("rect", { class: "ol-social-pill", x: px, y: py, width: pillW, height: pillH, rx: pillH / 2, fill: rgba(s.accent, 0.22), stroke: s.accent, "stroke-width": 2 }),
-      svgEl("text", {
+      fitTextEl({
         x: px + pillW / 2,
         y: midY + 6,
         "text-anchor": "middle",
@@ -526,7 +526,7 @@ function buildNameplate(rect, s, ids, socialIdx) {
         "font-family": font,
         "font-size": 16,
         "font-weight": 700,
-      }, label),
+      }, label, pillW - 28),
     );
   }
 
@@ -551,12 +551,12 @@ function buildSideCardPanel(rect, s, ids, { onRowClick } = {}) {
 
   const padX = 22;
   const defaultHead = isGifts ? "Gift Rewards" : "Stream Commands";
-  const heading = fitText(s.cardTitle || defaultHead, 26);
+  const heading = String(s.cardTitle || defaultHead).trim();
 
   if (useTicker) {
     const headY = y + 32;
     g.append(
-      svgEl("text", { x: x + padX, y: headY, fill: s.accent, "font-family": font, "font-size": 15, "font-weight": 800, "letter-spacing": "0.08em" }, heading.toUpperCase()),
+      fitTextEl({ x: x + padX, y: headY, fill: s.accent, "font-family": font, "font-size": 15, "font-weight": 800, "letter-spacing": "0.08em" }, heading.toUpperCase(), w - padX * 2 - 100),
       svgEl("text", { x: x + w - padX, y: headY, "text-anchor": "end", fill: textCol, opacity: 0.72, "font-family": font, "font-size": 13, "font-weight": 700 }, isGifts ? "GIFT MENU" : "INFO"),
     );
     const maxVisible = Math.min(rows.length, w >= 1100 ? 4 : 3);
@@ -583,18 +583,18 @@ function buildSideCardPanel(rect, s, ids, { onRowClick } = {}) {
           stroke: isHot ? s.pop : rgba(s.accent, 0.45),
           "stroke-width": isHot ? 3 : 1.5,
         }),
-        svgEl("text", {
+        fitTextEl({
           x: px + 14,
           y: pillY + (row.value ? pillH * 0.44 : pillH / 2 + 6),
           fill: isHot ? accentInk : textCol,
           "font-family": font,
           "font-size": 16,
           "font-weight": 800,
-        }, fitText(row.label, Math.max(10, Math.floor((pillW - 28) / 10)))),
+        }, row.label, pillW - 28),
       );
       if (row.value) {
         itemG.append(
-          svgEl("text", {
+          fitTextEl({
             x: px + 14,
             y: pillY + pillH * 0.78,
             fill: isHot ? accentInk : textCol,
@@ -602,7 +602,7 @@ function buildSideCardPanel(rect, s, ids, { onRowClick } = {}) {
             "font-family": font,
             "font-size": 14,
             "font-weight": 600,
-          }, fitText(row.value, Math.max(12, Math.floor((pillW - 28) / 8.5)))),
+          }, row.value, pillW - 28),
         );
       }
       if (onRowClick) itemG.addEventListener("click", () => onRowClick(realIdx));
@@ -620,12 +620,12 @@ function buildSideCardPanel(rect, s, ids, { onRowClick } = {}) {
     g.append(
       svgEl("rect", { x: x + 16, y: y + 14, width: w - 32, height: 42, rx: 10, fill: rgba(s.accent, 0.22), stroke: s.accent, "stroke-width": 2 }),
       svgEl("path", { d: star4Path(x + 36, y + 35, 9), fill: s.pop }),
-      svgEl("text", { x: x + 54, y: y + 41, fill: textCol, "font-family": font, "font-size": 19, "font-weight": 800, "letter-spacing": "0.06em" }, heading.toUpperCase()),
+      fitTextEl({ x: x + 54, y: y + 41, fill: textCol, "font-family": font, "font-size": 19, "font-weight": 800, "letter-spacing": "0.06em" }, heading.toUpperCase(), w - 54 - 90),
       svgEl("text", { x: x + w - 28, y: y + 40, "text-anchor": "end", fill: s.pop, "font-family": font, "font-size": 13, "font-weight": 800 }, isGifts ? "LOOT" : "GUIDE"),
     );
   } else {
     g.append(
-      svgEl("text", { x: x + padX, y: y + 40, fill: textCol, "font-family": font, "font-size": 23, "font-weight": 800 }, heading),
+      fitTextEl({ x: x + padX, y: y + 40, fill: textCol, "font-family": font, "font-size": 23, "font-weight": 800 }, heading, w - padX - 100),
       svgEl("rect", { x: x + w - 92, y: y + 18, width: 70, height: 28, rx: 14, fill: rgba(s.accent, 0.24), stroke: s.accent, "stroke-width": 1.5 }),
       svgEl("text", { x: x + w - 57, y: y + 37, "text-anchor": "middle", fill: textCol, "font-family": font, "font-size": 12, "font-weight": 800, "letter-spacing": "0.06em" }, isGifts ? "GIFTS" : "INFO"),
     );
@@ -675,7 +675,7 @@ function buildSideCardPanel(rect, s, ids, { onRowClick } = {}) {
           rx: isQuest ? 8 : Math.round(pillH / 2),
           fill: isHot ? s.pop : s.accent,
         }),
-        svgEl("text", {
+        fitTextEl({
           x: pillX + pillMaxW / 2,
           y: cy + 6,
           "text-anchor": "middle",
@@ -683,26 +683,26 @@ function buildSideCardPanel(rect, s, ids, { onRowClick } = {}) {
           "font-family": font,
           "font-size": rowH >= 56 ? 16 : 14,
           "font-weight": 800,
-        }, fitText(row.label, Math.max(8, Math.floor((pillMaxW - 18) / 9.5)))),
-        svgEl("text", {
+        }, row.label, pillMaxW - 18),
+        fitTextEl({
           x: pillX + pillMaxW + 14,
           y: cy + 6,
           fill: textCol,
           "font-family": font,
           "font-size": rowH >= 56 ? 18 : 15,
           "font-weight": 700,
-        }, fitText(row.value, Math.max(10, Math.floor((w - padX * 2 - pillMaxW - 36) / 10)))),
+        }, row.value, w - padX * 2 - pillMaxW - 36),
       );
     } else {
       itemG.append(
-        svgEl("text", {
+        fitTextEl({
           x: pillX + 6,
           y: cy + 6,
           fill: textCol,
           "font-family": font,
           "font-size": rowH >= 56 ? 18 : 16,
           "font-weight": 700,
-        }, fitText(row.label, Math.max(14, Math.floor((w - padX * 2 - 28) / 10)))),
+        }, row.label, w - padX * 2 - 28),
       );
     }
 
@@ -731,7 +731,7 @@ function buildBanner(rect, s, ids) {
     svgEl("rect", { x, y, width: w, height: h, rx: rad, fill: fillCol, stroke: s.accent, "stroke-width": Math.min(4, Math.max(2, s.strokeW * 0.7)) }),
     svgEl("path", { d: star4Path(x + 28, y + h / 2, 9), fill: s.pop }),
     svgEl("path", { d: star4Path(x + w - 28, y + h / 2, 9), fill: s.pop }),
-    svgEl("text", {
+    fitTextEl({
       x: x + w / 2,
       y: y + h / 2 + 7,
       "text-anchor": "middle",
@@ -740,7 +740,7 @@ function buildBanner(rect, s, ids) {
       "font-size": Math.min(23, Math.max(16, Math.round(h * 0.38))),
       "font-weight": 800,
       "letter-spacing": "0.06em",
-    }, fitText(s.bannerText, Math.max(24, Math.floor((w - 90) / 13)))),
+    }, s.bannerText, w - 90),
   );
   return g;
 }
@@ -755,7 +755,7 @@ function buildPromoStrip(rect, s) {
   const ink = inkOn(bgCol);
   g.append(
     svgEl("rect", { x, y, width: w, height: h, rx: rad, fill: bgCol, stroke: rgba("#ffffff", 0.5), "stroke-width": 2 }),
-    svgEl("text", {
+    fitTextEl({
       x: x + w / 2,
       y: y + h / 2 + 6,
       "text-anchor": "middle",
@@ -763,7 +763,7 @@ function buildPromoStrip(rect, s) {
       "font-family": font,
       "font-size": Math.min(20, Math.max(15, Math.round(h * 0.37))),
       "font-weight": 800,
-    }, fitText(s.promoText, Math.max(28, Math.floor((w - 44) / 11)))),
+    }, s.promoText, w - 44),
   );
   return g;
 }

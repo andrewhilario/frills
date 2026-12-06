@@ -790,7 +790,6 @@ function renderCardRows() {
     const labelIn = document.createElement("input");
     labelIn.type = "text";
     labelIn.className = "ol-seg-time";
-    labelIn.maxLength = 28;
     labelIn.value = rowData.label;
     labelIn.placeholder = isGifts ? "🌹 Rose" : "!sr";
     labelIn.setAttribute("aria-label", `Row ${idx + 1} badge`);
@@ -803,7 +802,6 @@ function renderCardRows() {
     const valIn = document.createElement("input");
     valIn.type = "text";
     valIn.className = "ol-seg-title";
-    valIn.maxLength = 38;
     valIn.value = rowData.value;
     valIn.placeholder = isGifts ? "Shoutout" : "Request a song";
     valIn.setAttribute("aria-label", `Row ${idx + 1} description`);

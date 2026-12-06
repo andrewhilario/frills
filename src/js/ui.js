@@ -140,7 +140,8 @@ export function buildControl(control, value, onSet, { id = "c-" + control.key } 
     write = (v) => { input.value = String(v); };
   } else if (control.type === "text") {
     row.classList.add("ctl--wide");
-    const input = el("input", { type: "text", id, maxLength: control.max, autocomplete: "off", spellcheck: false });
+    const input = el("input", { type: "text", id, autocomplete: "off", spellcheck: false });
+    if (Number.isFinite(control.max)) input.maxLength = control.max; // (a control with no limit, like the Stream Outline words, sets none)
     input.addEventListener("input", () => onSet(input.value));
     row.append(label(), input);
     write = (v) => { input.value = v; };

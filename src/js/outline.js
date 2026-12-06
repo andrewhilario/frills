@@ -9,6 +9,8 @@ import { PACKS } from "./decor.js";
 
 export const FREE_ROW_LIMIT = 5;
 export const PLUS_ROW_LIMIT = 10;
+/** No limit on how many characters a text box takes (the words on the banner, the callout, the nameplate and the side card). */
+const NO_LIMIT = Infinity;
 // Legacy aliases kept so existing imports stay compatible
 export const FREE_AGENDA_LIMIT = FREE_ROW_LIMIT;
 export const PLUS_AGENDA_LIMIT = PLUS_ROW_LIMIT;
@@ -229,22 +231,22 @@ export const OUTLINE = defineWidget({
     { section: "frame", ...range("decorScale", "Mascot size", 60, 150, 5, "%") },
     { section: "frame", ...imageOf("customBadge", "Custom corner mascot / logo (Plus)", "Upload a transparent PNG/WebP to pin onto the frame corner (Frills Plus).") },
 
-    // Branding & TikTok callouts
+    // Branding & TikTok callouts. The words people type here have no limit (NO_LIMIT): the picture squeezes a long line to fit its strip instead of cutting it off.
     { section: "brand", group: "TikTok header & gift callout", ...toggle("showBanner", "Show top stream title banner", "Helps FYP viewers know what your LIVE is about in 1 second.") },
-    { section: "brand", ...text("bannerText", "Top banner text", 54) },
+    { section: "brand", ...text("bannerText", "Top banner text", NO_LIMIT) },
     { section: "brand", ...toggle("showPromo", "Show gift / tap callout strip", "Pin your gift menu, Rose challenge, or tap reminder right on the outline.") },
-    { section: "brand", ...text("promoText", "Callout text", 64) },
+    { section: "brand", ...text("promoText", "Callout text", NO_LIMIT) },
     { section: "brand", group: "Channel nameplate", ...toggle("showName", "Show nameplate & status bar") },
-    { section: "brand", ...text("handle", "Channel / @handle", 36) },
-    { section: "brand", ...text("tagline", "Status line", 64) },
-    { section: "brand", ...text("socials", "Rotating socials (Plus · separate with |)", 120, "Example: TikTok @you | Twitch /you | Discord .gg/you") },
+    { section: "brand", ...text("handle", "Channel / @handle", NO_LIMIT) },
+    { section: "brand", ...text("tagline", "Status line", NO_LIMIT) },
+    { section: "brand", ...text("socials", "Rotating socials (Plus · separate with |)", NO_LIMIT, "Example: TikTok @you | Twitch /you | Discord .gg/you") },
     { section: "brand", ...chipsOf("namePos", "Nameplate edge", NAME_POSITIONS) },
     { section: "brand", ...toggle("liveBadge", "Show pulsing ● LIVE pill") },
 
     // Gift Menu / Commands Card panel
-    { section: "card", group: "Gift Menu / Commands Card", ...text("cardTitle", "Card heading", 36) },
+    { section: "card", group: "Gift Menu / Commands Card", ...text("cardTitle", "Card heading", NO_LIMIT) },
     { section: "card", ...selectOf("cardStyle", "Card layout style", CARD_STYLES) },
-    { section: "card", ...text("cardItems", "Card rows (encoded)", 600), hidden: true },
+    { section: "card", ...text("cardItems", "Card rows (encoded)", NO_LIMIT), hidden: true },
     { section: "card", ...number("highlightRow", "Highlighted row index", -1, PLUS_ROW_LIMIT - 1), hidden: true },
     { section: "mode", ...text("customBoxes", "Custom box positions & sizes (Plus · encoded)", 700), hidden: true },
   ],
@@ -269,8 +271,8 @@ export function parseCardRows(raw, { limit = PLUS_ROW_LIMIT } = {}) {
     const tilde = trimmed.indexOf("~");
     const rawLabel = tilde >= 0 ? trimmed.slice(0, tilde) : trimmed;
     const rawValue = tilde >= 0 ? trimmed.slice(tilde + 1) : "";
-    const label = cleanRowField(rawLabel, 28);
-    const value = cleanRowField(rawValue, 38);
+    const label = cleanRowField(rawLabel, NO_LIMIT);
+    const value = cleanRowField(rawValue, NO_LIMIT);
     if (!label && !value) continue;
     items.push({ label: label || value, value: label ? value : "" });
     if (items.length >= cap) break;
@@ -283,8 +285,8 @@ export function encodeCardRows(items, { limit = PLUS_ROW_LIMIT } = {}) {
   const cap = Math.max(1, Math.min(PLUS_ROW_LIMIT, Math.round(Number(limit) || PLUS_ROW_LIMIT)));
   return (items ?? [])
     .map((it) => {
-      const label = cleanRowField(typeof it === "string" ? it : (it?.label ?? it?.title), 28);
-      const value = cleanRowField(typeof it === "string" ? "" : (it?.value ?? it?.time), 38);
+      const label = cleanRowField(typeof it === "string" ? it : (it?.label ?? it?.title), NO_LIMIT);
+      const value = cleanRowField(typeof it === "string" ? "" : (it?.value ?? it?.time), NO_LIMIT);
       if (!label) return "";
       return value ? `${label}~${value}` : label;
     })
@@ -297,7 +299,7 @@ export function encodeCardRows(items, { limit = PLUS_ROW_LIMIT } = {}) {
 export function parseSocials(raw) {
   return String(raw ?? "")
     .split("|")
-    .map((s) => s.replace(/[\u0000-\u001f\u007f]+/g, " ").replace(/\s+/g, " ").trim().slice(0, 32))
+    .map((s) => s.replace(/[\u0000-\u001f\u007f]+/g, " ").replace(/\s+/g, " ").trim())
     .filter(Boolean)
     .slice(0, 5);
 }
