@@ -46,6 +46,13 @@ export const WHO_OPTIONS = [
   ["mods", "Mods only (Plus)"],
 ];
 
+export const COHOST_VIBES = [
+  ["cozy", "Cozy & sweet"],
+  ["sassy", "Playfully sassy"],
+  ["hype", "High-energy hype"],
+  ["chill", "Laid-back chill"],
+];
+
 export const TTS = defineWidget({
   defaults: {
     engine: "auto",
@@ -62,6 +69,9 @@ export const TTS = defineWidget({
     trigger: "both",
     who: "all",
     command: "!say",
+    cohost: false,
+    cohostVibe: "cozy",
+    askCommand: "!ask",
     minDiamonds: 5,
     announceGift: true,
     readUser: true,
@@ -76,6 +86,9 @@ export const TTS = defineWidget({
     { section: "voice", ...chipsOf("engine", "Voice mode", [["auto", "Auto (Plus AI voice, free voice if not)"], ["browser", "Browser voice (free)"], ["ai", "Plus AI voice only"]]) },
     { section: "voice", ...selectOf("voice", "Voice style (chat)", VOICES, "The AI voices are part of Frills Plus. Without Plus, each style is matched to a free voice installed in your browser.") },
     { section: "voice", ...selectOf("giftVoice", "Voice style · alerts (Plus)", GIFT_VOICES, "Pick a different voice persona for gift, sub, and cheer alerts, or keep it the same as chat.") },
+    { section: "voice", ...toggle("cohost", "AI Pet Co-Host replies (Frills Plus)", "Your pet reacts in-character to gifts, subs, bits, raids and !ask questions instead of reading flat templates.") },
+    { section: "voice", ...selectOf("cohostVibe", "Co-Host personality (Plus)", COHOST_VIBES, "Sets how your pet talks when AI Pet Co-Host is turned on.") },
+    { section: "voice", ...text("askCommand", "Ask pet command (Plus)", 20, "Viewers type this to ask your pet a question, e.g. !ask how is the stream?") },
     { section: "voice", ...text("browserVoice", "Browser voice filter", 64, "Auto-matches your voice style, or pick/type any installed Windows/Edge voice name.") },
     { section: "voice", ...range("rate", "Voice speed", 70, 150, 5, "%") },
     { section: "voice", ...range("volume", "Volume", 10, 100, 5, "%") },
@@ -162,6 +175,7 @@ export function ttsSpeechFor(input, settings) {
       text: line.slice(0, 220),
       message: badge,
       voice: alertVoice,
+      ...(cfg.cohost ? { cohost: { eventKind: "gift", author, detail: badge } } : {}),
     };
   }
 
@@ -198,6 +212,7 @@ export function ttsSpeechFor(input, settings) {
       text: line.slice(0, 220),
       message: badge,
       voice: alertVoice,
+      ...(cfg.cohost ? { cohost: { eventKind: input.kind, author, detail: badge } } : {}),
     };
   }
 
@@ -208,6 +223,30 @@ export function ttsSpeechFor(input, settings) {
 
   let rawText = input.text.trim();
   if (!rawText) return null;
+
+  if (cfg.cohost) {
+    const askPrefix = String(cfg.askCommand || "!ask").trim().toLowerCase() || "!ask";
+    if (rawText.toLowerCase().startsWith(askPrefix)) {
+      const afterAsk = rawText.slice(askPrefix.length);
+      if (afterAsk && /^\s/.test(afterAsk)) {
+        const question = cleanSpeechText(afterAsk.trim(), cfg.maxChars);
+        if (!question) return null;
+        const author = cleanName(input.name || input.user || "Viewer") || "Viewer";
+        const userKey = cleanName(input.user || author).toLowerCase() || "viewer";
+        const fullText = cfg.readUser ? `${author} asks: ${question}` : question;
+        return {
+          kind: "chat",
+          userKey,
+          author,
+          badge: "ask",
+          text: fullText.slice(0, 220),
+          message: question,
+          voice: chatVoice,
+          cohost: { eventKind: "ask", author, detail: question },
+        };
+      }
+    }
+  }
 
   if (cfg.trigger === "cmd" || cfg.trigger === "both") {
     const prefix = String(cfg.command || "!say").trim().toLowerCase() || "!say";

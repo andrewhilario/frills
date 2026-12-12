@@ -27,6 +27,18 @@ const PET_PERSONAS = {
   neko: "cute café cat",
   bunny: "sleepy pastel bunny",
   hamster: "cheeky golden hamster",
+  shiba: "playful shiba gamer pup",
+  capybara: "zen chill capybara",
+  dino: "retro arcade dino",
+  astro: "friendly mini space bot",
+  skatecat: "cool street-skater cat",
+  dragon: "pocket RPG dragon",
+  sakura: "sweet sakura blossom spirit",
+  valentine: "warmhearted valentine mascot",
+  summer: "sunny beachside mascot",
+  autumn: "cozy autumn maple buddy",
+  "anime-xmas": "festive winter holiday mascot",
+  "anime-halloween": "mischievous little witch mascot",
   custom: "custom stream mascot",
   none: "friendly stream buddy",
 };
@@ -283,7 +295,25 @@ export function sanitizeCohostReply(raw) {
 }
 
 function localCohostFallback({ eventKind, author, detail, vibe, pet }) {
-  const creature = pet === "neko" ? "purr-fect café" : pet === "bunny" ? "bunny cloud" : pet === "hamster" ? "cozy wheel" : "frog pond";
+  const homes = {
+    frog2: "frog pond",
+    neko: "purr-fect café",
+    bunny: "bunny cloud",
+    hamster: "cozy wheel",
+    shiba: "gamer den",
+    capybara: "warm hot spring",
+    dino: "retro arcade",
+    astro: "mini spaceship",
+    skatecat: "skate park",
+    dragon: "treasure hoard",
+    sakura: "blossom garden",
+    valentine: "heart lounge",
+    summer: "sunny beach",
+    autumn: "maple nook",
+    "anime-xmas": "winter cabin",
+    "anime-halloween": "cozy cauldron",
+  };
+  const creature = homes[pet] || "stream corner";
   if (eventKind === "ask") {
     if (vibe === "sassy") return `${author}, bold of you to ask me that — honestly my ${creature} stays iconic either way!`;
     if (vibe === "hype") return `Let's go ${author}! Awesome question for tonight's stream, my ${creature} is locked in!`;

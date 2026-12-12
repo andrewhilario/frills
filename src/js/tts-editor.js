@@ -144,6 +144,7 @@ startWidgetEditor({
 
     const TTS_PLUS_PERKS = [
       { lead: "Studio AI voices", text: "150,000 natural neural AI voice characters every month (about 3,000 spoken messages)." },
+      { lead: "AI Pet Co-Host", text: "Let your pet react in-character (cozy, sassy, hype, or chill) to gifts, subs, bits, raids, and !ask chat questions." },
       { lead: "Custom 3-frame PNGTuber", text: "Upload your own Idle, Talking (mouth open), and Excited PNG/WebP/GIF mascot frames." },
       { lead: "Alert voices & role filters", text: "Set a separate alert voice persona and limit !say chat TTS to Subs, VIPs, or Moderators." },
     ];
@@ -174,6 +175,13 @@ startWidgetEditor({
 
       const giftVoiceRow = document.getElementById("c-giftVoice")?.closest(".ctl");
       if (giftVoiceRow) giftVoiceRow.hidden = !discoverPlus && (settings.giftVoice || "same") === "same";
+      const cohostRow = document.getElementById("c-cohost")?.closest(".ctl");
+      if (cohostRow) cohostRow.hidden = !discoverPlus && !settings.cohost;
+      const showCohostOpts = Boolean(discoverPlus && settings.cohost);
+      const cohostVibeRow = document.getElementById("c-cohostVibe")?.closest(".ctl");
+      if (cohostVibeRow) cohostVibeRow.hidden = !showCohostOpts;
+      const askCmdRow = document.getElementById("c-askCommand")?.closest(".ctl");
+      if (askCmdRow) askCmdRow.hidden = !showCohostOpts;
       const whoRow = document.querySelector('[aria-label="Who can trigger chat TTS"]')?.closest(".ctl");
       if (whoRow) whoRow.hidden = !discoverPlus && (settings.who || "all") === "all";
 
@@ -502,6 +510,13 @@ startWidgetEditor({
           openTtsPlusModal(
             "Subscribe for separate gift & alert voices",
             "Matching your chat voice stays free. Subscribe to Frills Plus to assign a separate voice persona for gifts, subs, and cheers.",
+          );
+          return false;
+        }
+        if (key === "cohost" && value === true) {
+          openTtsPlusModal(
+            "Subscribe for AI Pet Co-Host",
+            "Standard gift and !say TTS stays free forever. Subscribe to Frills Plus to let your pet react in-character to gifts, subs, raids, and !ask viewer questions.",
           );
           return false;
         }

@@ -181,3 +181,33 @@ test("pickBrowserVoice maps personas onto distinct installed/Natural voices and 
   assert.equal(pickBrowserVoice(voices, { voice: "fable" }).name, "Microsoft Sonia Online (Natural)");
   assert.equal(pickBrowserVoice(voices, { voice: "nova", browserVoice: "Zira" }).name, "Microsoft Zira Desktop");
 });
+
+test("ttsSpeechFor attaches AI Pet Co-Host metadata for alerts and !ask chat only when cohost is enabled", () => {
+  const off = { ...TTS.defaults, trigger: "both", cohost: false };
+  const giftOff = ttsSpeechFor({ kind: "gift", name: "Maya", gift: "Doughnut", diamonds: 30, count: 1 }, off);
+  assert.equal(giftOff.cohost, undefined);
+  assert.equal(ttsSpeechFor({ name: "Kai", text: "!ask how is the pond?" }, off), null);
+
+  const on = { ...TTS.defaults, trigger: "both", cohost: true, cohostVibe: "sassy", askCommand: "!ask" };
+  const giftOn = ttsSpeechFor({ kind: "gift", name: "Maya", gift: "Doughnut", diamonds: 30, count: 2 }, on);
+  assert.deepEqual(giftOn.cohost, { eventKind: "gift", author: "Maya", detail: "2x Doughnut" });
+  assert.equal(giftOn.text, "Maya sent 2 Doughnut!", "keeps safe fallback line if Co-Host is skipped");
+
+  const raidOn = ttsSpeechFor({ kind: "raid", name: "Kai", count: 25 }, on);
+  assert.deepEqual(raidOn.cohost, { eventKind: "raid", author: "Kai", detail: "raid · 25" });
+
+  const ask = ttsSpeechFor({ name: "Mochi", text: "!ASK what game is next?" }, on);
+  assert.equal(ask.kind, "chat");
+  assert.equal(ask.badge, "ask");
+  assert.equal(ask.message, "what game is next?");
+  assert.deepEqual(ask.cohost, { eventKind: "ask", author: "Mochi", detail: "what game is next?" });
+
+  assert.equal(ttsSpeechFor({ name: "Mochi", text: "!asking something" }, on), null, "requires whitespace after !ask");
+  assert.equal(ttsSpeechFor({ name: "Mochi", text: "!ask   " }, on), null, "ignores empty question");
+  assert.equal(ttsSpeechFor({ name: "Viewer", text: "!ask blocked" }, { ...on, who: "subs" }), null, "respects role filter");
+  assert.equal(ttsSpeechFor({ name: "Mochi", text: "!ask blocked" }, { ...on, trigger: "gift" }), null, "respects gift-only trigger");
+
+  const params = TTS.toParams({ ...TTS.defaults, cohost: true, cohostVibe: "hype", askCommand: "!pet" });
+  const parsed = TTS.fromParams(params);
+  assert.deepEqual([parsed.cohost, parsed.cohostVibe, parsed.askCommand], [true, "hype", "!pet"]);
+});

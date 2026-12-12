@@ -3,7 +3,7 @@
   "title": "Frills Plus: what you get, cancelling and refunds | Frills",
   "description": "Frills stays free. Frills Plus ($5.99/mo) adds a 1-Link Master Scene for OBS & TikTok, 1-click theme sync, AI pet voices & PNGTuber uploads, and cloud backup.",
   "path": "/plus/",
-  "updated": "2026-12-05",
+  "updated": "2026-12-12",
   "published": "2026-11-15",
   "css": "page",
   "js": "account",
@@ -26,6 +26,43 @@
     </header>
 
     <div class="article__body">
+      <ul class="plus-highlights" aria-label="Frills Plus highlights">
+        <li class="plus-hi">
+          <span class="plus-hi__tag" data-tone="pear">AI Pet Co-Host</span>
+          <h2 class="plus-hi__title">Voices &amp; live pet reactions</h2>
+          <p class="plus-hi__body">150,000 neural AI voice characters a month, 4 pet personalities for gifts and <code>!ask</code> chat, plus custom 3-frame PNGTubers.</p>
+        </li>
+        <li class="plus-hi">
+          <span class="plus-hi__tag" data-tone="mint">1-Link Scene</span>
+          <h2 class="plus-hi__title">One OBS source for everything</h2>
+          <p class="plus-hi__body">Combine chat, alerts, jar, goals, timer and talking pet into one 16:9 or 9:16 link and swap themes in one click.</p>
+        </li>
+        <li class="plus-hi">
+          <span class="plus-hi__tag" data-tone="sky">Crash-Proof</span>
+          <h2 class="plus-hi__title">Cloud memory &amp; phone deck</h2>
+          <p class="plus-hi__body">Timers, jars, goals and leaderboards survive an OBS crash, and you can run alerts or add time right from your phone.</p>
+        </li>
+        <li class="plus-hi">
+          <span class="plus-hi__tag">Creator Tools</span>
+          <h2 class="plus-hi__title">Outlines, colors &amp; Actions</h2>
+          <p class="plus-hi__body">4 collector stream frames, 4K PNG export, custom jar and mascot colors, unlimited Actions and full VTube Studio triggers.</p>
+        </li>
+      </ul>
+
+      <section class="plus-voices" id="plus-voices" aria-labelledby="plus-voices-title" hidden>
+        <h2 class="plus-voices__title" id="plus-voices-title">Hear the AI voices</h2>
+        <p class="plus-voices__lede">Tap any voice below to hear a live neural sample before you subscribe. Every voice works for <code>!say</code> chat, alert callouts and AI Pet Co-Host replies.</p>
+        <div class="plus-voices__chips" role="group" aria-label="AI voice samples">
+          <button class="plus-voice-btn" type="button" data-voice="nova" aria-pressed="false">Nova <span class="plus-voice-btn__tone">warm</span></button>
+          <button class="plus-voice-btn" type="button" data-voice="shimmer" aria-pressed="false">Shimmer <span class="plus-voice-btn__tone">bright</span></button>
+          <button class="plus-voice-btn" type="button" data-voice="alloy" aria-pressed="false">Alloy <span class="plus-voice-btn__tone">balanced</span></button>
+          <button class="plus-voice-btn" type="button" data-voice="echo" aria-pressed="false">Echo <span class="plus-voice-btn__tone">calm</span></button>
+          <button class="plus-voice-btn" type="button" data-voice="onyx" aria-pressed="false">Onyx <span class="plus-voice-btn__tone">deep</span></button>
+          <button class="plus-voice-btn" type="button" data-voice="fable" aria-pressed="false">Fable <span class="plus-voice-btn__tone">British</span></button>
+        </div>
+        <p class="form__status" id="plus-voice-status" role="status" aria-live="polite"></p>
+      </section>
+
       <h2 class="subtitle" id="compare">Free and Frills Plus side by side</h2>
       <div class="compare-wrap">
         <table class="compare">
@@ -39,6 +76,7 @@
             <tr><th scope="row">One link for a whole scene</th><td>No</td><td>Yes, 16:9 or 9:16</td></tr>
             <tr><th scope="row">Totals after a crash</th><td>Only in that browser source</td><td>Backed up to your account</td></tr>
             <tr><th scope="row">Talking Pet voices</th><td>Browser voices</td><td>150,000 AI voice characters a month</td></tr>
+            <tr><th scope="row">AI Pet Co-Host</th><td>Template readouts</td><td>In-character reactions &amp; <code>!ask</code> replies</td></tr>
             <tr><th scope="row">Control from your phone</th><td>No</td><td>Yes</td></tr>
             <tr><th scope="row">Actions and sticky notes</th><td>10 of each</td><td>Unlimited</td></tr>
             <tr><th scope="row">Gift jar colors</th><td>5 colors</td><td>Any color</td></tr>
@@ -60,7 +98,7 @@
         <ul class="plus-card__list">
           <li><strong>One link for your whole scene.</strong> Combine chat, alerts, gift jar, goals, timer, top gifters and talking pet into one OBS or TikTok LIVE Studio source (16:9 or 9:16), and rearrange it any time without touching OBS.</li>
           <li><strong>Your totals survive a crash.</strong> Subathon timers, gift jars, goal bars and the weekly, monthly and all-time top gifters and likers back themselves up, so an OBS crash or PC restart never wipes them.</li>
-          <li><strong>Natural AI voices and your own mascot.</strong> 150,000 AI voice characters a month (about 3,000 messages) and custom idle, talking and excited mascot pictures on <a href="/tts/">Talking Pet</a>, plus golden ★ VIP spotlights with your own GIFs and sounds for big cheers and sub bombs in <a href="/alerts/">Alerts</a>.</li>
+          <li><strong>Natural AI voices, AI Pet Co-Host and your own mascot.</strong> 150,000 AI voice characters a month (about 3,000 messages), in-character pet reactions to gifts, subs, raids and <code>!ask</code> questions (cozy, sassy, hype or chill), and custom idle, talking and excited mascot pictures on <a href="/tts/">Talking Pet</a>, plus golden ★ VIP spotlights with your own GIFs and sounds for big cheers and sub bombs in <a href="/alerts/">Alerts</a>.</li>
           <li><strong>Change your look in one click.</strong> Save up to 50 permanent <code>/o/…</code> links, then switch every open OBS source to a new theme without pasting a link again.</li>
           <li><strong>Control it from your phone.</strong> Start, pause or add time to your <a href="/timer/">Subathon Timer</a>, fire test alerts, speak <a href="/tts/">Talking Pet</a> lines, fill <a href="/jar/">Gift Jars</a> and bump <a href="/goal/">Goal Bars</a> from your <a href="/account/">account page</a>, and download a post-stream MVP recap picture (9:16 or 16:9).</li>
           <li><strong>Collector Stream Outlines &amp; Freeform Box Resizing.</strong> Drag and resize every cutout, card, banner, or nameplate to exact pixels on <a href="/outline/">Stream Outline</a>, plus unlock 4 collector vector frames (Cyber Tactical HUD, Celestial Filigree, Scrapbook Washi, Plush Ribbon), custom backdrop wallpapers behind transparent cutouts, orbiting/twinkling border animations, 10-row Gift Rewards &amp; Commands boards, rotating socials, custom corner mascot uploads, 4K transparent PNG exports, and full-screen Master Scene framing.</li>
@@ -136,11 +174,12 @@
         <li>While your <code>/o/…</code> link runs in OBS, your Gift Jar, Goal Bar, Subathon Timer, Top Gifters, and Top Likers automatically checkpoint their live totals to the cloud so an OBS crash or PC restart never resets your progress.</li>
       </ol>
 
-      <h3>5. Talking Pet Neural AI Voices (150,000 chars/mo) &amp; Custom 3-Frame PNGTuber</h3>
+      <h3>5. Talking Pet Neural AI Voices, AI Pet Co-Host &amp; Custom 3-Frame PNGTuber</h3>
       <ol>
         <li>After clicking <strong>Activate on this browser</strong> on your <a href="/account/">account page</a>, open the <a href="/tts/">Talking Pet TTS editor</a>.</li>
-        <li>In <strong>Step 2 (Voice &amp; speech)</strong>, pick your neural <strong>AI voice</strong> for viewer <code>!say</code> chat messages and a separate AI voice for gifts, subs, bits, or raids (you can also filter <code>!say</code> to Twitch subscribers, VIPs, or moderators).</li>
-        <li>To upload your own mascot, choose <strong>Your own PNGTuber</strong> under <strong>Pet character</strong> in Step 1 and upload up to 3 images (PNG, WebP, or GIF): <strong>Idle</strong>, <strong>Talking (mouth open)</strong>, and <strong>Excited (gift / sub alert)</strong>.</li>
+        <li>In <strong>Step 2 (Pet, voice &amp; triggers)</strong>, pick your neural <strong>AI voice</strong> for viewer <code>!say</code> chat messages and a separate AI voice for gifts, subs, bits, or raids (you can also filter <code>!say</code> to Twitch subscribers, VIPs, or moderators).</li>
+        <li>Turn on <strong>AI Pet Co-Host replies</strong> to let your pet respond in-character (<em>Cozy &amp; sweet</em>, <em>Playfully sassy</em>, <em>High-energy hype</em>, or <em>Laid-back chill</em>) to gifts, subs, bits, raids and viewer <code>!ask</code> questions.</li>
+        <li>To upload your own mascot, choose <strong>Custom PNG / GIF</strong> under <strong>Talking pet</strong> and upload up to 3 images (PNG, WebP, or GIF): <strong>Idle</strong>, <strong>Talking (mouth open)</strong>, and <strong>Excited (gift / sub alert)</strong>.</li>
         <li>Press <strong>Create live link</strong> (or <strong>Save live update</strong>) or copy your link into OBS. Track your remaining monthly AI characters (150,000 / month) anytime on your <a href="/account/">account page</a>; if the monthly allowance runs out, your pet automatically falls back to free browser voices.</li>
       </ol>
 

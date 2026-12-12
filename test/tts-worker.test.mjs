@@ -369,4 +369,14 @@ test("handleCohost gates Plus accounts, calls LLM, sanitizes prompt injections, 
   assert.equal(devRes.status, 200);
   assert.equal(devData.devFallback, true);
   assert.match(devData.reply, /Mochi/);
+
+  // Extended 16-pet personas (e.g. shiba, dragon, capybara) keep their own identity instead of falling back to frog
+  const dragonRes = await handleCohost(new Request(`${LOCAL}/api/cohost`, {
+    method: "POST",
+    headers: { origin: LOCAL, "content-type": "application/json" },
+    body: JSON.stringify({ eventKind: "gift", author: "Ainz", detail: "Galaxy", vibe: "cozy", pet: "dragon" }),
+  }), { DEV: true });
+  const dragonData = await dragonRes.json();
+  assert.equal(dragonRes.status, 200);
+  assert.match(dragonData.reply, /treasure hoard/i);
 });

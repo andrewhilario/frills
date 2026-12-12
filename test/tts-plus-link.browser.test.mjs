@@ -100,7 +100,13 @@ test("a visitor who is not signed in is pointed to sign in, and an account witho
     const whoPressed = subsBtn?.getAttribute("aria-pressed");
     document.getElementById("frills-plus-dlg")?.close();
 
-    return { petOpen, petPressed, aiOpen, aiPressed, gvOpen, gvReverted, whoOpen, whoPressed };
+    const cohostBox = document.getElementById("c-cohost");
+    cohostBox?.click();
+    const cohostOpen = Boolean(document.getElementById("frills-plus-dlg")?.open);
+    const cohostChecked = Boolean(cohostBox?.checked);
+    document.getElementById("frills-plus-dlg")?.close();
+
+    return { petOpen, petPressed, aiOpen, aiPressed, gvOpen, gvReverted, whoOpen, whoPressed, cohostOpen, cohostChecked };
   })()`);
   assert.equal(ttsGates.petOpen, true);
   assert.equal(ttsGates.petPressed, "false");
@@ -110,6 +116,8 @@ test("a visitor who is not signed in is pointed to sign in, and an account witho
   assert.equal(ttsGates.gvReverted, "same");
   assert.equal(ttsGates.whoOpen, true);
   assert.equal(ttsGates.whoPressed, "false");
+  assert.equal(ttsGates.cohostOpen, true);
+  assert.equal(ttsGates.cohostChecked, false);
 });
 
 test("with Plus: make a link (the code rides in the overlay link), replace it (the old stops working), keep it after a reload, turn it off", { skip }, async () => {
@@ -130,10 +138,19 @@ test("with Plus: make a link (the code rides in the overlay link), replace it (t
     const pressed = customBtn?.getAttribute("aria-pressed");
     const frogBtn = [...document.querySelectorAll("#opt-controls .chip")].find((b) => b.textContent.trim() === "Frog");
     frogBtn?.click();
-    return { open, pressed };
+    const cohostBox = document.getElementById("c-cohost");
+    cohostBox?.click();
+    const cohostOpen = Boolean(document.getElementById("frills-plus-dlg")?.open);
+    const cohostChecked = Boolean(cohostBox?.checked);
+    const vibeHidden = Boolean(document.getElementById("c-cohostVibe")?.closest(".ctl")?.hidden);
+    cohostBox?.click();
+    return { open, pressed, cohostOpen, cohostChecked, vibeHidden };
   })()`);
   assert.equal(ttsUnlocked.open, false);
   assert.equal(ttsUnlocked.pressed, "true");
+  assert.equal(ttsUnlocked.cohostOpen, false);
+  assert.equal(ttsUnlocked.cohostChecked, true);
+  assert.equal(ttsUnlocked.vibeHidden, false);
   await typeChannel();
   assert.equal(await codeOf(), null, "no code in the link yet");
 

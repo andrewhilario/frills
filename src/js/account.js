@@ -1176,3 +1176,94 @@ if ($("plus-direct-buy") && $("plus-inline-form")) {
     })
     .catch(() => {});
 }
+
+// ── /plus/ inline AI voice sample player (shown only when region is eligible and server AI key is ready) ───
+if ($("plus-voices")) {
+  const box = $("plus-voices");
+  const statusEl = $("plus-voice-status");
+  const buttons = [...box.querySelectorAll(".plus-voice-btn[data-voice]")];
+  let ac = null;
+  let activeSource = null;
+  let activeAbort = null;
+  let activeVoice = "";
+  const setStatus = (msg, bad = false) => {
+    if (!statusEl) return;
+    statusEl.textContent = msg;
+    statusEl.dataset.state = bad ? "error" : "";
+  };
+  const setPressed = (voice) => {
+    activeVoice = voice;
+    for (const btn of buttons) btn.setAttribute("aria-pressed", String(btn.dataset.voice === voice));
+  };
+  const stopSample = () => {
+    activeAbort?.abort();
+    activeAbort = null;
+    try { activeSource?.stop(); } catch { /* already stopped */ }
+    activeSource = null;
+    setPressed("");
+  };
+
+  for (const btn of buttons) {
+    btn.addEventListener("click", async () => {
+      const voice = btn.dataset.voice || "nova";
+      if (activeVoice === voice) {
+        stopSample();
+        setStatus("");
+        return;
+      }
+      stopSample();
+      setPressed(voice);
+      setStatus(`Loading ${voice} sample…`);
+      const ctl = new AbortController();
+      activeAbort = ctl;
+      try {
+        const res = await fetch(`/api/voice-sample?voice=${encodeURIComponent(voice)}`, { signal: ctl.signal });
+        if (!res.ok) {
+          if (activeAbort === ctl) {
+            setPressed("");
+            setStatus("Could not load that voice sample right now.", true);
+          }
+          return;
+        }
+        const buf = await res.arrayBuffer();
+        if (ctl.signal.aborted) return;
+        const Ctor = globalThis.AudioContext || globalThis.webkitAudioContext;
+        if (!Ctor) {
+          setPressed("");
+          setStatus("Audio playback is unavailable in this browser.", true);
+          return;
+        }
+        if (!ac) ac = new Ctor();
+        if (ac.state === "suspended") await ac.resume().catch(() => {});
+        const decoded = await ac.decodeAudioData(buf.slice(0));
+        if (ctl.signal.aborted) return;
+        const src = ac.createBufferSource();
+        src.buffer = decoded;
+        src.connect(ac.destination);
+        activeSource = src;
+        setStatus(`Playing ${voice} sample…`);
+        src.onended = () => {
+          if (activeSource === src) {
+            activeSource = null;
+            setPressed("");
+            setStatus(`Played ${voice}.`);
+          }
+        };
+        src.start();
+      } catch (err) {
+        if (err?.name === "AbortError") return;
+        setPressed("");
+        setStatus("Could not play that voice sample right now.", true);
+      } finally {
+        if (activeAbort === ctl) activeAbort = null;
+      }
+    });
+  }
+
+  fetch("/api/pro/status")
+    .then((res) => (res.ok ? res.json() : null))
+    .then((info) => {
+      if (info?.eligible && info?.aiReady) box.hidden = false;
+    })
+    .catch(() => {});
+}

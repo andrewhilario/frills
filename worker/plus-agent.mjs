@@ -26,6 +26,7 @@ export const TIPS = [
   { id: "phone-deck", text: `Run your stream from your phone. Frills Plus lets you start, pause or add time to your subathon timer, fire test alerts and bump your goals from your account page. ${PUBLIC_TAIL} ${SITE}/plus/` },
   { id: "actions", text: `Past 10 free rules in Actions? Frills Plus removes the limit and adds custom sticky-note shapes and the full VTube Studio controls. ${PUBLIC_TAIL} ${SITE}/actions/` },
   { id: "ai-voices", text: `Give your talking pet a natural voice. Frills Plus adds 150,000 AI voice characters a month, about 3,000 messages, and your own mascot pictures. The free browser voices stay free. ${PUBLIC_TAIL} ${SITE}/tts/` },
+  { id: "cohost", text: `Let your stream pet answer chat and react to gifts in character. Frills Plus adds AI Pet Co-Host (cozy, sassy, hype or chill) plus 150,000 AI voice characters a month. ${PUBLIC_TAIL} ${SITE}/tts/` },
   { id: "tiktok-connection", text: `Free TikTok overlays share a community relay that can queue when it is busy. Frills Plus gives yours its own always-on connection that falls back to the free one. ${PUBLIC_TAIL} ${SITE}/plus/` },
   { id: "vip-alerts", text: `Make your biggest moments look big. Frills Plus adds golden VIP spotlights with your own GIFs and sounds for big cheers and sub bombs. ${PUBLIC_TAIL} ${SITE}/alerts/` },
   { id: "recap", text: `End every stream with a recap card. Frills Plus fills in your top gifter, top liker and goal progress, and you download the picture to post. ${PUBLIC_TAIL} ${SITE}/plus/` },
