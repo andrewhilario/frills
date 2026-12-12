@@ -34,18 +34,67 @@ export const OVERLAY_KINDS = Object.freeze({
 
 export const SCENE_SLOTS = Object.freeze(["frame", "tl", "tc", "tr", "ml", "mc", "mr", "bl", "bc", "br"]);
 
-/** Parses a Master Scene query (`aspect=16x9|9x16&items=id1:slot1,id2:slot2`) into normalized layer specs. */
+const snapEven = (n, min, max) => {
+  const num = Number(n);
+  if (!Number.isFinite(num)) return min;
+  const clamped = Math.max(min, Math.min(max, num));
+  return Math.max(min, Math.min(max, Math.round(clamped / 2) * 2));
+};
+
+/** Default 2%-snapped canvas box for a named Master Scene zone. */
+export function slotRectFor(slot, aspect = "16x9") {
+  if (slot === "frame") return { x: 0, y: 0, w: 100, h: 100, z: 0 };
+  if (aspect === "9x16") {
+    const map = {
+      tl: { x: 2, y: 2, w: 46, h: 30, z: 2 },
+      tc: { x: 6, y: 2, w: 88, h: 24, z: 2 },
+      tr: { x: 52, y: 2, w: 46, h: 30, z: 2 },
+      ml: { x: 2, y: 34, w: 46, h: 30, z: 2 },
+      mc: { x: 8, y: 32, w: 84, h: 34, z: 2 },
+      mr: { x: 52, y: 34, w: 46, h: 30, z: 2 },
+      bl: { x: 2, y: 68, w: 46, h: 30, z: 2 },
+      bc: { x: 6, y: 74, w: 88, h: 24, z: 2 },
+      br: { x: 52, y: 68, w: 46, h: 30, z: 2 },
+    };
+    return map[slot] ?? map.mc;
+  }
+  const map = {
+    tl: { x: 2, y: 2, w: 32, h: 42, z: 2 },
+    tc: { x: 26, y: 2, w: 48, h: 28, z: 2 },
+    tr: { x: 66, y: 2, w: 32, h: 42, z: 2 },
+    ml: { x: 2, y: 28, w: 32, h: 42, z: 2 },
+    mc: { x: 24, y: 26, w: 52, h: 48, z: 2 },
+    mr: { x: 66, y: 28, w: 32, h: 42, z: 2 },
+    bl: { x: 2, y: 56, w: 32, h: 42, z: 2 },
+    bc: { x: 22, y: 68, w: 56, h: 30, z: 2 },
+    br: { x: 66, y: 56, w: 32, h: 42, z: 2 },
+  };
+  return map[slot] ?? map.mc;
+}
+
+/** Parses a Master Scene query (`aspect=16x9|9x16&items=id1:slot1,id2:x:y:w:h[:z]`) into normalized layer specs. */
 export function parseSceneQuery(rawQuery) {
   const params = new URLSearchParams(String(rawQuery ?? ""));
   const aspect = params.get("aspect") === "9x16" ? "9x16" : "16x9";
   const seen = new Set();
   const items = [];
   for (const part of String(params.get("items") ?? "").split(",")) {
-    const [rawId, rawSlot] = part.trim().split(":");
+    const segs = part.trim().split(":");
+    const rawId = segs[0] || "";
     if (!ID_RE.test(rawId) || seen.has(rawId)) continue;
-    const slot = SCENE_SLOTS.includes(rawSlot) ? rawSlot : "mc";
     seen.add(rawId);
-    items.push({ id: rawId, slot });
+    if (segs.length >= 5 && /^\d+$/.test(segs[1]) && /^\d+$/.test(segs[2]) && /^\d+$/.test(segs[3]) && /^\d+$/.test(segs[4])) {
+      const w = snapEven(segs[3], 8, 100);
+      const h = snapEven(segs[4], 8, 100);
+      const x = snapEven(segs[1], 0, 100 - w);
+      const y = snapEven(segs[2], 0, 100 - h);
+      const z = segs.length >= 6 && /^\d+$/.test(segs[5]) ? Math.max(0, Math.min(12, Math.round(Number(segs[5])))) : 2;
+      items.push({ id: rawId, slot: "custom", x, y, w, h, z });
+    } else {
+      const rawSlot = segs[1] || "";
+      const slot = SCENE_SLOTS.includes(rawSlot) ? rawSlot : "mc";
+      items.push({ id: rawId, slot, ...slotRectFor(slot, aspect) });
+    }
     if (items.length >= 12) break;
   }
   return { aspect, items };
@@ -342,6 +391,11 @@ export async function handleCloudOverlays(request, env, { now = Date.now() } = {
               kind: child.kind,
               name: child.name,
               slot: item.slot,
+              x: item.x,
+              y: item.y,
+              w: item.w,
+              h: item.h,
+              z: item.z,
               liveUrl: `/o/${child.id}`,
               version: Number(child.version) || 1,
             };

@@ -5,6 +5,7 @@ import { clearPlusCode, clearRelayTicketCache, savePlusCode, savedPlusCode } fro
 import { initNav } from "./nav.js";
 import { countPrompt } from "./stats.js";
 import { PLUS_MONTHLY_USD, PLUS_YEARLY_USD, dollars } from "./plus-prices.js";
+import { mountSceneBuilder } from "./account-scene.js";
 
 initNav();
 
@@ -746,134 +747,36 @@ if ($("acct-form")) {
     }
   };
 
-  let sceneSaveBound = false;
-  let activeSceneId = "";
-  const SCENE_SLOTS = [
-    ["frame", "Full-Screen Frame (background)"],
-    ["tl", "Top-Left"],
-    ["tc", "Top-Center"],
-    ["tr", "Top-Right"],
-    ["ml", "Middle-Left"],
-    ["mc", "Center"],
-    ["mr", "Middle-Right"],
-    ["bl", "Bottom-Left"],
-    ["bc", "Bottom-Center"],
-    ["br", "Bottom-Right"],
-  ];
-  const DEFAULT_SLOT_BY_KIND = {
-    outline: "frame",
-    chat: "bl",
-    matcha: "bl",
-    alerts: "tc",
-    jar: "br",
-    goal: "tr",
-    timer: "tl",
-    tts: "bc",
-    gifters: "mr",
-    likers: "mr",
-    gifts: "ml",
-    counter: "tl",
-    labels: "bc",
-    songs: "br",
-  };
-  const renderSceneBuilder = (plusOn, items) => {
-    const box = $("acct-scene-box");
-    const layersEl = $("acct-scene-layers");
-    const linkWrap = $("acct-scene-link-wrap");
-    const urlOut = $("acct-scene-url");
-    if (!box || !layersEl) return;
-    const childItems = items.filter((o) => o.kind !== "scene");
-    box.hidden = !(plusOn && childItems.length > 0);
-    if (box.hidden) return;
-
-    const existingScene = items.find((o) => o.kind === "scene") ?? null;
-    activeSceneId = existingScene?.id ?? "";
-    if ($("acct-scene-name") && existingScene?.name) $("acct-scene-name").value = existingScene.name;
-    const savedMap = new Map();
-    if (existingScene?.query) {
-      const sp = new URLSearchParams(existingScene.query);
-      if ($("acct-scene-aspect")) $("acct-scene-aspect").value = sp.get("aspect") === "9x16" ? "9x16" : "16x9";
-      for (const pair of String(sp.get("items") ?? "").split(",")) {
-        const [cid, slot] = pair.trim().split(":");
-        if (cid && slot) savedMap.set(cid, slot);
-      }
-    }
-    if (linkWrap && urlOut) {
-      linkWrap.hidden = !existingScene;
-      if (existingScene) urlOut.textContent = existingScene.liveUrl;
-    }
-
-    layersEl.replaceChildren();
-    for (const child of childItems) {
-      const row = document.createElement("div");
-      row.className = "acct-scene__row";
-      row.dataset.layerId = child.id;
-
-      const label = document.createElement("label");
-      label.className = "acct-scene__pick";
-      const cb = document.createElement("input");
-      cb.type = "checkbox";
-      cb.checked = existingScene ? savedMap.has(child.id) : true;
-      label.append(cb, document.createTextNode(`${child.name} (${child.label || child.kind})`));
-
-      const sel = document.createElement("select");
-      sel.setAttribute("aria-label", `Screen zone for ${child.name}`);
-      for (const [val, textLabel] of SCENE_SLOTS) {
-        const opt = document.createElement("option");
-        opt.value = val;
-        opt.textContent = textLabel;
-        sel.append(opt);
-      }
-      sel.value = savedMap.get(child.id) || DEFAULT_SLOT_BY_KIND[child.kind] || "mc";
-      row.append(label, sel);
-      layersEl.append(row);
-    }
-
-    if (!sceneSaveBound) {
-      sceneSaveBound = true;
-      bindCopy($("acct-scene-copy"), () => $("acct-scene-url")?.textContent || "", "Copy scene link");
-      $("acct-scene-save")?.addEventListener("click", async () => {
-        const btn = $("acct-scene-save");
-        const note = $("acct-cloud-status");
-        const picked = [];
-        for (const r of layersEl.querySelectorAll(".acct-scene__row")) {
-          const cb = r.querySelector("input[type='checkbox']");
-          const sel = r.querySelector("select");
-          if (cb?.checked && r.dataset.layerId) picked.push(`${r.dataset.layerId}:${sel?.value || "mc"}`);
-        }
-        if (!picked.length) {
-          if (note) { note.dataset.state = "error"; note.textContent = "Select at least one overlay to include in your Master Scene."; }
-          return;
-        }
-        const name = ($("acct-scene-name")?.value || "").trim() || "Main Stream Scene";
-        const aspect = $("acct-scene-aspect")?.value === "9x16" ? "9x16" : "16x9";
-        const query = `aspect=${aspect}&items=${picked.join(",")}`;
-        btn.disabled = true;
-        try {
-          const res = await fetch(activeSceneId ? `/api/cloud-overlays/${activeSceneId}` : "/api/cloud-overlays", {
-            method: activeSceneId ? "PUT" : "POST",
-            headers: { "content-type": "application/json" },
-            credentials: "same-origin",
-            body: JSON.stringify(activeSceneId ? { name, query } : { kind: "scene", name, query }),
-          });
-          const data = await res.json().catch(() => null);
-          if (res.ok && data?.overlay) {
-            activeSceneId = data.overlay.id;
-            if (linkWrap && urlOut) { linkWrap.hidden = false; urlOut.textContent = data.overlay.liveUrl; }
-            if (note) { note.dataset.state = ""; note.textContent = `Saved Master Scene (v${data.overlay.version}) — paste ${data.overlay.liveUrl} into OBS once.`; }
-            await loadCloudOverlays(true);
-          } else if (note) {
-            note.dataset.state = "error";
-            note.textContent = "Could not save Master Scene right now.";
-          }
-        } catch {
-          if (note) { note.dataset.state = "error"; note.textContent = "Could not reach Frills."; }
-        } finally {
-          btn.disabled = false;
-        }
+  const sceneBuilder = mountSceneBuilder({
+    box: $("acct-scene-box"),
+    nameInput: $("acct-scene-name"),
+    aspectSelect: $("acct-scene-aspect"),
+    stageEl: $("acct-scene-stage"),
+    toolbarEl: $("acct-scene-toolbar"),
+    layersEl: $("acct-scene-layers"),
+    autoBtn: $("acct-scene-auto"),
+    saveBtn: $("acct-scene-save"),
+    copyBtn: $("acct-scene-copy"),
+    linkWrap: $("acct-scene-link-wrap"),
+    urlOut: $("acct-scene-url"),
+    statusEl: $("acct-cloud-status"),
+    bindCopy,
+    async onSave({ activeSceneId, name, query }) {
+      const res = await fetch(activeSceneId ? `/api/cloud-overlays/${activeSceneId}` : "/api/cloud-overlays", {
+        method: activeSceneId ? "PUT" : "POST",
+        headers: { "content-type": "application/json" },
+        credentials: "same-origin",
+        body: JSON.stringify(activeSceneId ? { name, query } : { kind: "scene", name, query }),
       });
-    }
-  };
+      const data = await res.json().catch(() => null);
+      if (res.ok && data?.overlay) {
+        await loadCloudOverlays(true);
+        return { ok: true, overlay: data.overlay };
+      }
+      return { ok: false };
+    },
+  });
+  const renderSceneBuilder = (plusOn, items) => sceneBuilder.render(plusOn, items);
 
   // Coming back from paying (the product's confirmation page is /account/?welcome=1): the payment notice from Polar can take a few seconds, so ask again until Plus is on.
   const confirmPayment = async () => {

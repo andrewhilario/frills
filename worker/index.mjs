@@ -60,6 +60,10 @@ export default {
       const headers = new Headers(res.headers);
       headers.set("cache-control", "no-store");
       headers.set("x-robots-tag", "noindex, nofollow");
+      const csp = headers.get("content-security-policy");
+      if (csp && csp.includes("frame-ancestors 'none'")) {
+        headers.set("content-security-policy", csp.replace("frame-ancestors 'none'", "frame-ancestors 'self'"));
+      }
       return new Response(request.method === "HEAD" ? null : res.body, { status: res.status, statusText: res.statusText, headers });
     }
     if (pathname === "/api/webhooks/lemonsqueezy") return handlePlusWebhook(request, env);

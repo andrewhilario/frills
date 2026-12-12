@@ -123,13 +123,41 @@
           <ul class="acct-cloud__list" id="acct-cloud-list" role="list"></ul>
           <div class="acct-sub" id="acct-scene-box" hidden>
             <h3 class="acct-sub__title">1-Link Master Stream Scene</h3>
-            <p class="form__hint">Combine your saved cloud overlays into one master URL for OBS Studio (16:9 Twitch/YouTube) or TikTok LIVE Studio (9:16 Vertical).</p>
+            <p class="form__hint">Drag and resize your saved cloud overlays on the canvas below, then paste one URL into OBS Studio (16:9) or TikTok LIVE Studio (9:16). Changes slide into place live without reloading your overlays.</p>
             <div class="acct-row">
               <input type="text" id="acct-scene-name" maxlength="60" value="Main Stream Scene" aria-label="Master scene name">
               <select id="acct-scene-aspect" aria-label="Scene canvas aspect ratio">
                 <option value="16x9">16:9 Landscape (OBS / Twitch)</option>
                 <option value="9x16">9:16 Vertical (TikTok LIVE Studio)</option>
               </select>
+              <button class="btn btn--soft btn--sm" type="button" id="acct-scene-auto">Auto-arrange</button>
+            </div>
+            <div class="scene-stage-wrap">
+              <div class="scene-stage" id="acct-scene-stage" data-aspect="16x9" aria-label="Visual Master Scene layout canvas"></div>
+            </div>
+            <div class="scene-toolbar" id="acct-scene-toolbar" hidden>
+              <div class="scene-toolbar__info">
+                <strong class="scene-toolbar__name" data-scene-selected></strong>
+                <span class="scene-toolbar__meta" data-scene-coords></span>
+              </div>
+              <div class="scene-toolbar__actions">
+                <select class="scene-toolbar__zone" data-scene-zone aria-label="Snap selected layer to zone">
+                  <option value="frame">Full-Screen Frame</option>
+                  <option value="tl">Top-Left</option>
+                  <option value="tc">Top-Center</option>
+                  <option value="tr">Top-Right</option>
+                  <option value="ml">Middle-Left</option>
+                  <option value="mc">Center</option>
+                  <option value="mr">Middle-Right</option>
+                  <option value="bl">Bottom-Left</option>
+                  <option value="bc">Bottom-Center</option>
+                  <option value="br">Bottom-Right</option>
+                  <option value="custom">Custom (dragged)</option>
+                </select>
+                <button class="btn btn--soft btn--sm" type="button" data-scene-act="front">Forward</button>
+                <button class="btn btn--soft btn--sm" type="button" data-scene-act="back">Back</button>
+                <button class="btn btn--soft btn--sm" type="button" data-scene-act="full">Full screen</button>
+              </div>
             </div>
             <div class="acct-scene__layers" id="acct-scene-layers"></div>
             <div class="acct-row">

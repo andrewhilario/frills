@@ -8,7 +8,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { COOKIE, handleAccount } from "../worker/account-routes.mjs";
-import { cleanOverlayQuery, cloudHostIdFromPath, handleCloudOverlays } from "../worker/cloud-overlays.mjs";
+import { cleanOverlayQuery, cloudHostIdFromPath, handleCloudOverlays, parseSceneQuery } from "../worker/cloud-overlays.mjs";
+import { autoArrangeLayers, clampBox, parseSceneItems, serializeSceneQuery, snapEven } from "../src/js/account-scene.js";
 import { deleteAccount } from "../worker/accounts.mjs";
 import worker from "../worker/index.mjs";
 import { localDatabase } from "../scripts/lib/d1-sqlite.mjs";
@@ -248,11 +249,17 @@ test("cloud overlays CRUD, Plus gating, CSRF, cross-account isolation, OBS polli
   assert.equal((await handleCloudOverlays(new Request(`${SITE}/api/o/${overlay.id}`), env, { now: T0 + 10000 })).status, 404);
 });
 
-test("Worker serves /o/<id> shell with noindex & no-store and returns 404 for malformed /o/ paths", async () => {
+test("Worker serves /o/<id> shell with noindex, no-store, and frame-ancestors 'self' for Master Scene child layers", async () => {
   const assets = {
     fetch: async (req) => {
       const p = new URL(req.url).pathname;
-      return new Response(p === "/o/index.html" ? "<div id=cloud-root></div>" : "Not found", { status: 200, headers: { "content-type": "text/html" } });
+      return new Response(p === "/o/index.html" ? "<div id=cloud-root></div>" : "Not found", {
+        status: 200,
+        headers: {
+          "content-type": "text/html",
+          "content-security-policy": "default-src 'self'; frame-ancestors 'none'",
+        },
+      });
     },
   };
   const env = { ASSETS: assets };
@@ -260,8 +267,41 @@ test("Worker serves /o/<id> shell with noindex & no-store and returns 404 for ma
   assert.equal(ok.status, 200);
   assert.equal(ok.headers.get("cache-control"), "no-store");
   assert.equal(ok.headers.get("x-robots-tag"), "noindex, nofollow");
+  assert.equal(ok.headers.get("content-security-policy"), "default-src 'self'; frame-ancestors 'self'");
   assert.equal(await ok.text(), "<div id=cloud-root></div>");
 
   const bad = await worker.fetch(new Request(`${SITE}/o/not-valid`), env, {});
   assert.equal(bad.status, 404);
+});
+
+test("Master Scene supports custom quantized x:y:w:h:z coordinates alongside legacy named slots", async () => {
+  const parsed = parseSceneQuery("aspect=16x9&items=AbCd1234_-X1:bl,AbCd1234_-X2:13:21:41:33:5,AbCd1234_-X3:95:95:30:30:99");
+  assert.equal(parsed.aspect, "16x9");
+  assert.deepEqual(parsed.items[0], { id: "AbCd1234_-X1", slot: "bl", x: 2, y: 56, w: 32, h: 42, z: 2 });
+  assert.deepEqual(parsed.items[1], { id: "AbCd1234_-X2", slot: "custom", x: 14, y: 22, w: 42, h: 34, z: 5 }, "odd values snap to 2% grid");
+  assert.deepEqual(parsed.items[2], { id: "AbCd1234_-X3", slot: "custom", x: 70, y: 70, w: 30, h: 30, z: 12 }, "out-of-bounds x/y/z clamp inside 100% canvas and z<=12");
+
+  // Client scene-builder round-trip preserves legacy slots and serializes dragged custom boxes cleanly
+  assert.equal(snapEven(15, 0, 100), 16);
+  assert.deepEqual(clampBox({ x: 85, y: 90, w: 30, h: 20, z: 4 }), { x: 70, y: 80, w: 30, h: 20, z: 4 });
+
+  const clientParsed = parseSceneItems("aspect=9x16&items=AbCd1234_-X1:tc,AbCd1234_-X2:10:40:44:36:4");
+  assert.equal(clientParsed.aspect, "9x16");
+  assert.equal(clientParsed.byId.get("AbCd1234_-X1").custom, false);
+  assert.equal(clientParsed.byId.get("AbCd1234_-X2").custom, true);
+  assert.equal(clientParsed.byId.get("AbCd1234_-X2").z, 4);
+
+  const serialized = serializeSceneQuery("9x16", [
+    { id: "AbCd1234_-X1", enabled: true, ...clientParsed.byId.get("AbCd1234_-X1") },
+    { id: "AbCd1234_-X2", enabled: true, ...clientParsed.byId.get("AbCd1234_-X2") },
+    { id: "AbCd1234_-X3", enabled: false, slot: "br", custom: false, x: 52, y: 68, w: 46, h: 30, z: 2 },
+  ]);
+  assert.equal(serialized, "aspect=9x16&items=AbCd1234_-X1:tc,AbCd1234_-X2:10:40:44:36:4");
+
+  const arranged = autoArrangeLayers([
+    { id: "L1", kind: "outline", enabled: true },
+    { id: "L2", kind: "chat", enabled: true },
+    { id: "L3", kind: "alerts", enabled: true },
+  ], "16x9");
+  assert.deepEqual(arranged.map((l) => [l.id, l.slot, l.z]), [["L1", "frame", 0], ["L2", "bl", 2], ["L3", "tc", 2]]);
 });

@@ -134,6 +134,17 @@ createServer(async (req, res) => {
     return;
   }
   if (cloudHostIdFromPath(path)) {
+    const origWriteHead = res.writeHead.bind(res);
+    res.writeHead = (status, headers) => {
+      if (headers && typeof headers === "object") {
+        for (const k of Object.keys(headers)) {
+          if (k.toLowerCase() === "content-security-policy" && typeof headers[k] === "string") {
+            headers[k] = headers[k].replace("frame-ancestors 'none'", "frame-ancestors 'self'");
+          }
+        }
+      }
+      return origWriteHead(status, headers);
+    };
     req.url = "/o/index.html";
     serveFiles(req, res);
     return;

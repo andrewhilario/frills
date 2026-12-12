@@ -161,14 +161,28 @@ if (!id) {
       let el = layerFrames.get(layer.id);
       if (!el) {
         el = document.createElement("iframe");
-        el.className = "cloud-layer";
+        el.className = "cloud-layer scene-pos";
         el.setAttribute("allow", "autoplay; local-network-access");
         el.title = layer.name || "Frills overlay layer";
         el.src = `/o/${encodeURIComponent(layer.id)}`;
         layerFrames.set(layer.id, el);
         sceneBox.append(el);
       }
-      el.dataset.slot = layer.slot || "mc";
+      if (layer.slot === "custom" && Number.isFinite(Number(layer.w)) && Number.isFinite(Number(layer.h))) {
+        el.dataset.slot = "custom";
+        el.dataset.x = String(layer.x ?? 0);
+        el.dataset.y = String(layer.y ?? 0);
+        el.dataset.w = String(layer.w);
+        el.dataset.h = String(layer.h);
+        el.dataset.z = String(layer.z ?? 2);
+      } else {
+        el.dataset.slot = layer.slot || "mc";
+        delete el.dataset.x;
+        delete el.dataset.y;
+        delete el.dataset.w;
+        delete el.dataset.h;
+        delete el.dataset.z;
+      }
     }
   };
 
