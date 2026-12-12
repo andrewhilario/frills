@@ -23,6 +23,7 @@ import { countOverlay, handleEvent } from "./stats.mjs";
 import { handleSeen, pruneSeen } from "./seen.mjs";
 import { handlePublicStatus } from "./stats-report.mjs";
 import { handleDownloads } from "./downloads.mjs";
+import { handleWebhookFire } from "./webhook-fire.mjs";
 import { runPlusAgent } from "./plus-agent.mjs";
 const PLUS_AGENT_CRON = "17 15 * * *"; // keep in step with "triggers" in wrangler.jsonc
 
@@ -71,6 +72,7 @@ export default {
     if (pathname === "/api/tts") return handleTts(request, env);
     if (pathname === "/api/voice-sample") return handleVoiceSample(request, env, { ctx });
     if (pathname === "/api/cohost") return handleCohost(request, env);
+    if (pathname === "/api/webhook/fire") return handleWebhookFire(request, env);
     if (pathname.startsWith("/api/admin/")) {
       const response = await handleAdmin(request, env);
       // a file the owner removed also goes from the copy this edge holds right now (other edges clear within the hour)

@@ -25,6 +25,8 @@ export const PLUS_STEPS = ["shown", "clicked"];
 export const HELPER_FILES = ["win_exe", "sha256", "ms_store", "source_repo"];
 /** Where a PC Helper download or link click came from: this site's own pages, direct, or a coarse external group. */
 export const HELPER_SOURCES = ["site", ...REFS];
+/** How a TikTok editor connected: the local PC Helper, the free shared relay, or the Frills Plus dedicated relay. */
+export const TRANSPORTS = ["helper", "relay", "plus_relay"];
 
 export const EVENTS = {
   /** A new visit to the site, once per browser tab session: the page it started on, and where it came from. */
@@ -39,6 +41,8 @@ export const EVENTS = {
   plus_prompt: { first: PLUS_MOMENTS, second: PLUS_STEPS },
   /** A PC Helper download (counted by the Worker for .exe / .sha256) or outbound Store/GitHub click: which target, and optionally where it came from. */
   helper_download: { first: HELPER_FILES, second: HELPER_SOURCES, optionalSecond: true },
+  /** Which TikTok transport an editor connected over, once per tab session (never carries a username or address). */
+  tiktok_transport: { first: TRANSPORTS, second: PAGES, optionalSecond: true },
 };
 
 const isEventName = (event) => Object.prototype.hasOwnProperty.call(EVENTS, event);

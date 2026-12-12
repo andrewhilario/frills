@@ -30,6 +30,8 @@ const BLANKS = {
   title: { id: "title", label: "Banner title", type: "text", path: "steps.0.title", max: 48, placeholder: "Thank you!" },
   soundFirst: { id: "sound", label: "Sound", type: "select", path: "steps.0.sound", options: SOUND_OPTIONS },
   soundSecond: { id: "sound", label: "Sound", type: "select", path: "steps.1.sound", options: SOUND_OPTIONS },
+  webhookUrl: { id: "webhookUrl", label: "Webhook HTTPS URL (Discord, IFTTT, Home Assistant)", type: "text", path: "steps.0.url", max: 500, required: true, placeholder: "https://discord.com/api/webhooks/..." },
+  webhookBody: { id: "webhookBody", label: "Message / JSON body", type: "text", path: "steps.0.body", max: 500, placeholder: '{"content":"{name} sent {gift}!"}' },
 };
 
 /** Every action in Simple mode also gets this one, so nobody can spam it. */
@@ -64,6 +66,11 @@ export const RECIPES = [
     rule: { name: "Play a sound", cooldownSec: 10, trigger: { kind: "command", command: "boom", who: "everyone" }, steps: [sound("fanfare")] },
     blanks: [BLANKS.command, BLANKS.who, BLANKS.soundFirst],
   },
+  {
+    id: "chat-webhook", group: "chat", on: ["tiktok", "twitch"], title: "Send a web request",
+    rule: { name: "Command sends webhook", cooldownSec: 15, trigger: { kind: "command", command: "lights", who: "mods" }, steps: [{ type: "web.webhook", url: "", method: "POST", body: '{"content":"{name} ran !{rule}: {text}"}' }] },
+    blanks: [BLANKS.command, BLANKS.who, BLANKS.webhookUrl, BLANKS.webhookBody],
+  },
   // ── a TikTok gift
   {
     id: "thank-gift", group: "gift", on: ["tiktok"], title: "Thank big gifts",
@@ -89,6 +96,11 @@ export const RECIPES = [
     id: "gift-sticky", group: "gift", on: ["tiktok"], title: "Name on your avatar",
     rule: { name: "Gifter's name on your avatar", cooldownSec: 5, trigger: { kind: "gift", giftName: "", minDiamonds: 100 }, steps: [{ type: "vts.sticky", title: "{name}", subtitle: "{gift}", shape: "note", color: "random", pinMode: "face", artMesh: "", size: 22, rotation: -6, duration: 0 }, sound("pop")] },
     blanks: [BLANKS.minDiamonds, BLANKS.soundSecond],
+  },
+  {
+    id: "gift-webhook", group: "gift", on: ["tiktok"], title: "Send a web request",
+    rule: { name: "Gift triggers webhook", cooldownSec: 15, trigger: { kind: "gift", giftName: "", minDiamonds: 50 }, steps: [{ type: "web.webhook", url: "", method: "POST", body: '{"content":"{name} sent {gift} on stream!"}' }] },
+    blanks: [BLANKS.minDiamonds, BLANKS.webhookUrl, BLANKS.webhookBody],
   },
   // ── a follow (on Twitch it comes through the Twitch login)
   {
@@ -230,6 +242,7 @@ function doWords(s) {
     case "vts.tint": return "tint your avatar";
     case "frills.sound": return "play a sound";
     case "frills.banner": return `show ${quoted(s.title, "a banner")}`;
+    case "web.webhook": return "send a web request";
     case "flow.wait": return `wait ${s.seconds} second${s.seconds === 1 ? "" : "s"}`;
     default: return "do something";
   }

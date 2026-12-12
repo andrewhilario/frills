@@ -39,6 +39,19 @@ export function countHelper(target) {
   count("helper_download", target, downloadSourceOf(document.referrer, location.host, new URLSearchParams(location.search).get("ref") ?? ""));
 }
 
+const transportsSeen = new Set();
+/** Anonymous Helper-vs-Relay TikTok transport count, once per tab session (honours DNT/GPC, never sends usernames). */
+export function countTransport(kind) {
+  if (transportsSeen.has(kind)) return;
+  transportsSeen.add(kind);
+  try {
+    const key = "frills:transport:" + kind;
+    if (sessionStorage.getItem(key) === "1") return;
+    sessionStorage.setItem(key, "1");
+  } catch { /* storage blocked */ }
+  count("tiktok_transport", kind, pageOf(location.pathname));
+}
+
 const promptsSeen = new Set();
 /** A Frills Plus prompt was seen ("shown") or clicked. "Shown" counts once per moment for each tab session, however often the page redraws the prompt, so it means people, not redraws. */
 export function countPrompt(moment, step) {

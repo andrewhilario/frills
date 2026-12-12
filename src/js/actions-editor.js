@@ -25,6 +25,7 @@ import {
   cleanVtsPort,
   createObsStepExecutor,
   createVtsStepExecutor,
+  createWebhookStepExecutor,
   decodeRules,
   encodeRules,
   hasFreeVtsSteps,
@@ -334,6 +335,11 @@ startWidgetEditor({
       onStickyPreview: (note) => view.showSticky(note),
     });
 
+    const webhookExecutor = createWebhookStepExecutor({
+      previewFallback: true,
+      onToast: (t) => view.showToast(t),
+    });
+
     const engine = new ActionEngine({
       rules,
       limit: FREE_ACTIONS_LIMIT,
@@ -341,6 +347,7 @@ startWidgetEditor({
       channel: ctx.channel(),
       runObs: (step, runCtx) => obsExecutor.run(step, runCtx),
       runVts: (step, runCtx) => vtsExecutor.run(step, runCtx),
+      runWebhook: (step, runCtx) => webhookExecutor.run(step, runCtx),
       playSound: (soundId, opts) => { if (soundId && soundId !== "none") sounds.play(soundId, { volume: opts?.volume ?? 75, tier: 2 }); },
       showBanner: (banner) => view.showToast(banner),
       onLog: pushLog,
@@ -1275,6 +1282,22 @@ startWidgetEditor({
             onInput: (v) => { step.seconds = Math.min(15, Math.max(2, Math.round(Number(v) || 4))); commitRules(); },
           })),
           fieldRow("Effect", makeSelect(BANNER_FX, step.fx, (v) => { step.fx = v; commitRules(); })),
+        );
+      } else if (step.type === "web.webhook") {
+        hostEl.append(
+          fieldRow("HTTPS URL (Discord, IFTTT, Home Assistant)", makeInput({
+            value: step.url,
+            placeholder: "https://discord.com/api/webhooks/...",
+            maxLength: 500,
+            onInput: (v) => { step.url = v.trim().slice(0, 500); commitRules(); },
+          })),
+          fieldRow("Method", makeSelect([["POST", "POST (JSON / text)"], ["GET", "GET (ping URL)"]], step.method || "POST", (v) => { step.method = v; commitRules(); })),
+          fieldRow("Body ({name}, {gift}, {count}, {text}, {rule})", makeInput({
+            value: step.body,
+            placeholder: '{"content":"{name} sent {gift} on stream!"}',
+            maxLength: 500,
+            onInput: (v) => { step.body = v.slice(0, 500); commitRules(); },
+          })),
         );
       } else if (step.type === "flow.wait") {
         hostEl.append(fieldRow("Wait (seconds)", makeInput({

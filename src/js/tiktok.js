@@ -245,7 +245,22 @@ export function connectTikTok({ user, base = "", ticket = "", refreshTicket = nu
     });
     listen("status", (s) => {
       const fatal = s.fatal === true;
-      say(String(s.state ?? ""), typeof s.detail === "string" ? s.detail : "", fatal, { position: Number(s.position) || 0, total: Number(s.total) || 0 });
+      const st = String(s.state ?? "");
+      if (st === "connected" && (tag === "editor" || tag.endsWith("-editor"))) {
+        try {
+          const nav = globalThis.navigator;
+          if (nav && nav.doNotTrack !== "1" && nav.doNotTrack !== "yes" && nav.globalPrivacyControl !== true) {
+            const kind = !baseUrl || /^https?:\/\/(?:127\.0\.0\.1|localhost)\b/i.test(baseUrl) ? "helper" : currentTicket ? "plus_relay" : "relay";
+            const key = "frills:transport:" + kind;
+            if (!globalThis.sessionStorage?.getItem(key)) {
+              globalThis.sessionStorage?.setItem(key, "1");
+              const body = JSON.stringify({ e: "tiktok_transport", a: kind });
+              if (!nav.sendBeacon?.("/api/e", body)) void fetch("/api/e", { method: "POST", body, keepalive: true, credentials: "omit" }).catch(() => {});
+            }
+          }
+        } catch { /* telemetry must never affect live connections */ }
+      }
+      say(st, typeof s.detail === "string" ? s.detail : "", fatal, { position: Number(s.position) || 0, total: Number(s.total) || 0 });
       if (s.done === true || (fatal && s.state === "offline")) {
         // Relay stopped waiting after a long offline window: close cleanly so EventSource does not reopen the stale room 3s later.
         stopped = true;

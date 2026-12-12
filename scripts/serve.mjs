@@ -23,6 +23,7 @@ import { handlePlusRelayTicket } from "../worker/plus-relay.mjs";
 import { cloudHostIdFromPath, handleCloudOverlays } from "../worker/cloud-overlays.mjs";
 import { handleProStatus } from "../worker/region.mjs";
 import { handleDevPass, handleTts, handleVoiceSample, handleCohost } from "../worker/tts.mjs";
+import { handleWebhookFire } from "../worker/webhook-fire.mjs";
 import { handlePublicStatus } from "../worker/stats-report.mjs";
 
 const root = join(import.meta.dirname, "..");
@@ -147,6 +148,15 @@ createServer(async (req, res) => {
     };
     req.url = "/o/index.html";
     serveFiles(req, res);
+    return;
+  }
+  if (path === "/api/webhook/fire") {
+    const chunks = [];
+    for await (const chunk of req) chunks.push(chunk);
+    const request = new Request(`http://${req.headers.host}${req.url}`, { method: req.method, headers: req.headers, body: ["GET", "HEAD"].includes(req.method) ? undefined : Buffer.concat(chunks) });
+    const response = await handleWebhookFire(request, env);
+    res.writeHead(response.status, Object.fromEntries(response.headers));
+    res.end(Buffer.from(await response.arrayBuffer()));
     return;
   }
   if (path === "/api/pro/status" || path === "/api/pro/dev-pass" || path === "/api/plus/relay-ticket" || path === "/api/tts" || path === "/api/voice-sample" || path === "/api/cohost") {

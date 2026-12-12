@@ -19,9 +19,11 @@ import {
   VTS_STICKY_SHAPES,
   createObsStepExecutor,
   createVtsStepExecutor,
+  createWebhookStepExecutor,
   decodeRules,
   encodeRules,
   formatTemplate,
+  formatWebhookBody,
   hasFreeVtsSteps,
   hasPlusStickyShape,
   hasPlusVtsSteps,
@@ -666,4 +668,49 @@ test("SlobsClient speaks SockJS JSON-RPC, authenticates, resolves PROMISE emitte
   assert.equal(muted, true);
 
   slobs.close();
+});
+
+test("web.webhook step sanitizes HTTPS URLs, JSON-escapes viewer placeholders, and fires through ActionEngine", async () => {
+  assert.equal(sanitizeStep({ type: "web.webhook", url: "http://insecure.example/x" }).url, "", "strips non-HTTPS URLs");
+  const clean = sanitizeStep({ type: "web.webhook", url: "https://discord.com/api/webhooks/1/abc", method: "post", body: '{"content":"{name}: {text}"}' });
+  assert.deepEqual(clean, {
+    type: "web.webhook",
+    url: "https://discord.com/api/webhooks/1/abc",
+    method: "POST",
+    body: '{"content":"{name}: {text}"}',
+  });
+
+  // JSON-escaping prevents quotes in viewer chat from breaking JSON payloads
+  const jsonBody = formatWebhookBody('{"content":"{name} said: {text}"}', { who: 'Kai "Pro"', text: 'hello \\ "world"' });
+  assert.deepEqual(JSON.parse(jsonBody), { content: 'Kai "Pro" said: hello \\ "world"' });
+
+  const sent = [];
+  const webhookExec = createWebhookStepExecutor({
+    fetchFn: async (url, init) => {
+      sent.push({ url, body: JSON.parse(init.body) });
+      return Response.json({ ok: true, status: 204 });
+    },
+  });
+  const logs = [];
+  const engine = new ActionEngine({
+    rules: [{
+      id: "wh1",
+      name: "Discord alert",
+      trigger: { kind: "gift", minDiamonds: 10 },
+      steps: [{ type: "web.webhook", url: "https://discord.com/api/webhooks/1/abc", method: "POST", body: '{"content":"{name} sent {gift}!"}' }],
+    }],
+    runWebhook: (step, ctx) => webhookExec.run(step, ctx),
+    onLog: (entry) => logs.push(entry),
+  });
+  engine.handleEvent({ kind: "gift", id: "g1", name: "Mochi", gift: "Doughnut", diamonds: 30, count: 1 });
+  await new Promise((r) => setTimeout(r, 20));
+  assert.equal(sent.length, 1);
+  assert.equal(sent[0].url, "/api/webhook/fire");
+  assert.deepEqual(sent[0].body, {
+    url: "https://discord.com/api/webhooks/1/abc",
+    method: "POST",
+    body: '{"content":"Mochi sent Doughnut!"}',
+  });
+  assert.equal(logs[0].status, "ok");
+  assert.match(logs[0].detail, /Webhook POST \(204\)/);
 });

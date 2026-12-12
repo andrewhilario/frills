@@ -14,7 +14,7 @@ const post = (body, { origin = SITE, headers = {} } = {}) => new Request(`${SITE
 const sink = () => ({ points: [], writeDataPoint(p) { this.points.push(p); } });
 
 test("only the events and labels on the fixed lists can be counted, and an event survives the wire exactly", () => {
-  assert.deepEqual(Object.keys(EVENTS), ["visit", "link_copied", "overlay_load", "plus_interest", "plus_prompt", "helper_download"]);
+  assert.deepEqual(Object.keys(EVENTS), ["visit", "link_copied", "overlay_load", "plus_interest", "plus_prompt", "helper_download", "tiktok_transport"]);
   assert.equal(labelsValid("visit", "home", "tiktok"), true);
   assert.equal(labelsValid("visit", "home", "somewhere"), false, "a label that is not on the list");
   assert.equal(labelsValid("visit", "home"), false, "a visit needs where it came from");
@@ -35,6 +35,10 @@ test("only the events and labels on the fixed lists can be counted, and an event
   assert.equal(labelsValid("helper_download", "ms_store", "tiktok"), true);
   assert.equal(labelsValid("helper_download", "source_repo"), true);
   assert.equal(labelsValid("helper_download", "evil.exe", "site"), false);
+  assert.equal(labelsValid("tiktok_transport", "helper", "editor"), true);
+  assert.equal(labelsValid("tiktok_transport", "relay"), true);
+  assert.equal(labelsValid("tiktok_transport", "plus_relay", "actions"), true);
+  assert.equal(labelsValid("tiktok_transport", "bogus", "editor"), false);
   assert.equal(labelsValid("nothing", "a", ""), false);
   for (const [event, first, second] of [["visit", "editor", "reddit"], ["link_copied", "songs", ""], ["link_copied", "chat", "tiktok"], ["plus_interest", "remote_link", "editor"], ["plus_prompt", "vts_locked", "shown"], ["helper_download", "source_repo", "site"], ["helper_download", "ms_store", "tiktok"]]) assert.deepEqual(parseEvent(encodeEvent(event, first, second)), { event, first, second });
   for (const bad of ["", "not json", "[]", "null", '{"e":"visit","a":"home","b":"tiktok","c":"extra"}', '{"e":"visit","a":1}', '{"e":"visit","a":"home","b":5}', '{"e":"visit","a":"home","b":"<script>"}']) assert.equal(parseEvent(bad), null, bad);

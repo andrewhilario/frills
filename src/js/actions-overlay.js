@@ -11,6 +11,7 @@ import {
   PLUS_ACTIONS_LIMIT,
   createObsStepExecutor,
   createVtsStepExecutor,
+  createWebhookStepExecutor,
   decodeRules,
   hasFreeVtsSteps,
   hasVtsSteps,
@@ -140,6 +141,11 @@ const vtsExecutor = createVtsStepExecutor(vts, {
   onToast: (t) => view.showToast(t),
 });
 
+const webhookExecutor = createWebhookStepExecutor({
+  previewFallback: demo,
+  onToast: (t) => view.showToast(t),
+});
+
 const engine = new ActionEngine({
   rules,
   limit,
@@ -147,6 +153,7 @@ const engine = new ActionEngine({
   channel: both ? both.tiktok : channel,
   runObs: (step, runCtx) => obsExecutor.run(step, runCtx),
   runVts: (step, runCtx) => vtsExecutor.run(step, runCtx),
+  runWebhook: (step, runCtx) => webhookExecutor.run(step, runCtx),
   playSound: (soundId, opts) => { if (soundId && soundId !== "none") sounds.play(soundId, { volume: opts?.volume ?? 75, tier: 2 }); },
   showBanner: (banner) => view.showToast(banner),
 });

@@ -36,7 +36,7 @@ export function summarize(rows, now = Date.now()) {
   });
   const daily = (ev, extra) => Array.from({ length: DAYS }, (_, i) => ({ day: isoDay(today - (DAYS - 1 - i) * DAY), n: total(ev, DAYS - 1 - i, DAYS - 1 - i, extra) }));
   const perDay = daily("visit");
-  const shared = ["visit", "link_copied", "overlay_load", "plus_interest", "plus_prompt", "helper_download"];
+  const shared = ["visit", "link_copied", "overlay_load", "plus_interest", "plus_prompt", "helper_download", "tiktok_transport"];
   const others = {};
   for (const r of parsed) if (!shared.includes(r.ev)) others[r.ev] = (others[r.ev] ?? 0) + r.n;
   const live = (r) => r.b === "live";
@@ -54,6 +54,11 @@ export function summarize(rows, now = Date.now()) {
     byKindWeek: split("helper_download", "a", () => true, 6),
     bySource: split("helper_download", "b", (r) => Boolean(r.b) && isHelperInstall(r)),
     bySourceWeek: split("helper_download", "b", (r) => Boolean(r.b) && isHelperInstall(r), 6),
+  };
+  const transport = {
+    ...trio("tiktok_transport"),
+    byKind: split("tiktok_transport", "a"),
+    byKindWeek: split("tiktok_transport", "a", () => true, 6),
   };
   // Each moment a Plus prompt shows up in, seen and clicked. Only the moments with something in them are listed, busiest first.
   const stepOf = (step, maxAge) => split("plus_prompt", "a", (r) => r.b === step, maxAge);
@@ -76,6 +81,7 @@ export function summarize(rows, now = Date.now()) {
     loads,
     plus,
     helper,
+    transport,
     prompts,
     funnel,
     others: Object.entries(others).sort((x, y) => y[1] - x[1]).map(([label, n]) => ({ label, n })),

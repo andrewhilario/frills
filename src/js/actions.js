@@ -55,6 +55,7 @@ export const ACTION_TYPES = [
   ["vts.tint", "VTube Studio · Color tint avatar (Plus)"],
   ["frills.sound", "Overlay · Play sound"],
   ["frills.banner", "Overlay · Show banner"],
+  ["web.webhook", "Webhook · Send web request (Discord, IFTTT, Lights)"],
   ["flow.wait", "Flow · Wait (seconds)"],
 ];
 
@@ -266,6 +267,20 @@ export const ACTION_STARTERS = [
       ],
     },
   },
+  {
+    id: "webhook",
+    chip: "+ Webhook",
+    rule: {
+      name: "Send webhook (Discord / Lights)",
+      enabled: true,
+      cooldownSec: 15,
+      queue: true,
+      trigger: { kind: "gift", giftName: "", minDiamonds: 50 },
+      steps: [
+        { type: "web.webhook", url: "", method: "POST", body: '{"content":"{name} sent {gift} on stream!"}' },
+      ],
+    },
+  },
 ];
 
 export const DEFAULT_RULES = [
@@ -369,6 +384,13 @@ export function sanitizeStep(raw) {
       seconds: clampInt(s.seconds, 2, 15, 4),
       fx: FX_IDS.has(s.fx) ? s.fx : "sparkles",
     };
+  }
+  if (type === "web.webhook") {
+    const rawUrl = cleanStr(s.url ?? "", 500);
+    const url = /^https:\/\//i.test(rawUrl) ? rawUrl : "";
+    const method = String(s.method ?? "POST").toUpperCase() === "GET" ? "GET" : "POST";
+    const body = cleanStr(s.body ?? '{"content":"{name} triggered {rule} ({gift})!"}', 500);
+    return { type, url, method, body };
   }
   return { type: "flow.wait", seconds: clampInt(s.seconds, 1, 60, 3) };
 }
@@ -514,6 +536,62 @@ export function formatTemplate(tpl, ctx = {}) {
     if (key === "rule") return String(ctx.ruleName || "");
     return "";
   });
+}
+
+/** Expands webhook templates, escaping JSON special characters when the body looks like a JSON object/array. */
+export function formatWebhookBody(tpl, ctx = {}) {
+  const raw = String(tpl ?? "").trim();
+  if (!raw) return "";
+  const isJson = raw.startsWith("{") || raw.startsWith("[");
+  const esc = (v) => (isJson ? JSON.stringify(String(v)).slice(1, -1) : String(v));
+  return raw.replace(/\{(name|who|gift|count|text|rule)\}/gi, (_, k) => {
+    const key = k.toLowerCase();
+    if (key === "who" || key === "name") return esc(ctx.who || ctx.name || "Viewer");
+    if (key === "gift") return esc(ctx.gift || ctx.label || "");
+    if (key === "count") return esc(ctx.count ?? "");
+    if (key === "text") return esc(ctx.text || "");
+    if (key === "rule") return esc(ctx.ruleName || "");
+    return "";
+  });
+}
+
+/** Executes `web.webhook` steps through the SSRF-hardened same-origin `/api/webhook/fire` relay. */
+export function createWebhookStepExecutor({
+  fetchFn = globalThis.fetch?.bind(globalThis),
+  proxyUrl = "/api/webhook/fire",
+  previewFallback = false,
+  onToast = () => {},
+} = {}) {
+  return {
+    async run(step, ctx) {
+      const url = String(step?.url ?? "").trim();
+      if (!url) {
+        if (previewFallback) {
+          onToast({ title: ctx.ruleName || "Webhook (preview)", text: "Paste an HTTPS webhook URL to send live requests.", fx: "sparkles" });
+          return { ok: true, simulated: true, detail: "Preview webhook (add an HTTPS URL to send live)" };
+        }
+        return { ok: false, detail: "Add an HTTPS webhook URL first." };
+      }
+      if (!/^https:\/\//i.test(url)) return { ok: false, detail: "Webhook URL must start with https://" };
+      const method = String(step.method ?? "POST").toUpperCase() === "GET" ? "GET" : "POST";
+      const body = method === "POST" ? formatWebhookBody(step.body, ctx) : "";
+      if (previewFallback && !fetchFn) {
+        onToast({ title: ctx.ruleName || "Webhook (preview)", text: `${method} ${url.slice(0, 42)}`, fx: "sparkles" });
+        return { ok: true, simulated: true, detail: `Simulated ${method} webhook` };
+      }
+      const res = await fetchFn(proxyUrl, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ url, method, body }),
+      });
+      const data = await res.json().catch(() => null);
+      if (!res.ok || data?.ok === false) {
+        const err = data?.error || `HTTP ${res.status}`;
+        return { ok: false, detail: `Webhook failed (${err})` };
+      }
+      return { ok: true, detail: `Webhook ${method} (${data?.status || 200})` };
+    },
+  };
 }
 
 export const ACTIONS = defineWidget({
@@ -1188,6 +1266,7 @@ export class ActionEngine {
     now = () => Date.now(),
     runObs = async () => ({ ok: true }),
     runVts = async () => ({ ok: true }),
+    runWebhook = async () => ({ ok: true }),
     playSound = () => {},
     showBanner = () => {},
     wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms)),
@@ -1200,6 +1279,7 @@ export class ActionEngine {
     this.now = now;
     this.runObs = runObs;
     this.runVts = runVts;
+    this.runWebhook = runWebhook;
     this.playSound = playSound;
     this.showBanner = showBanner;
     this.wait = wait;
@@ -1324,6 +1404,13 @@ export class ActionEngine {
             fx: step.fx || "none",
           });
           notes.push("banner");
+        } else if (step.type === "web.webhook") {
+          const res = await this.runWebhook(step, ctx);
+          if (res?.ok === false) {
+            failed = res.detail || "Webhook error";
+            break;
+          }
+          if (res?.detail) notes.push(res.detail);
         } else if (step.type.startsWith("obs.")) {
           const res = await this.runObs(step, ctx);
           if (res?.ok === false) {
