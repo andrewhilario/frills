@@ -32,6 +32,7 @@ export const DEFAULT_SLOT_BY_KIND = Object.freeze({
   counter: "tl",
   labels: "bc",
   songs: "br",
+  giveaway: "mc",
 });
 
 /** Snaps a percentage value to the nearest 2% step within [min, max]. */

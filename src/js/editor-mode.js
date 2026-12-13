@@ -13,6 +13,7 @@ export const SIMPLE_KEYS = Object.freeze({
   jar: ["design", "jarColor", "jarCustom", "jarTint", "jarSize", "goalBy", "target"],
   goal: ["type", "barStyle", "target", "label"],
   wheel: ["design", "items", "triggerBy", "minDiamonds", "minBits"],
+  giveaway: ["title", "prize", "keyword", "layout", "subLuck"],
   gifts: ["max", "minDiamonds"],
   likers: ["layout", "max", "period"],
   gifters: ["layout", "max", "period", "twitchMode"],
