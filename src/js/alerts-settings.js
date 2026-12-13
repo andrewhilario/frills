@@ -1,7 +1,7 @@
 // Alerts are plain data, like chat looks: one list of options builds the editor, checks anything that arrives (saved in the browser, or in
 // a link), and writes the link. Everything here is pure, so it is tested without a page.
 
-import { HEX, rgba } from "./color.js";
+import { HEX, inkFor, rgba } from "./color.js";
 import { FONTS } from "./settings.js";
 import { SEASONAL_NAMES } from "./seasonal-looks.js";
 import { DECOS } from "./decor.js";
@@ -339,7 +339,9 @@ export function alertVars(s) {
     "--a-letter": s.letterSpacing + "px",
     "--a-text": s.text,
     "--a-accent": s.accent,
+    "--a-accent-ink": inkFor(s.accent),
     "--a-pop": s.pop,
+    "--a-pop-ink": inkFor(s.pop),
     "--a-bg": s.bgAlpha < 100 ? rgba(s.bg, s.bgAlpha / 100) : s.bg,
     // words with little or no card behind them need something to read against: a soft dark shadow, only then
     "--a-ts": s.bgAlpha <= 40 ? "0 1px 4px rgba(0,0,0,.7), 0 0 2px rgba(0,0,0,.5)" : "none",

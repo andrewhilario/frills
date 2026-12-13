@@ -1786,7 +1786,7 @@
   padding: 0.85em 1.05em 0.9em;
   background: var(--a-bg, #ffffff);
   color: var(--a-text, #1a1815);
-  border: var(--a-borderW, 2px) solid var(--a-border, var(--a-accent, #f2b705));
+  border: var(--a-border, 2px) solid var(--a-accent, #f2b705);
   border-radius: var(--a-radius, 20px);
   box-shadow: var(--a-shadow, 0 12px 28px rgba(0, 0, 0, 0.28));
 }
@@ -1809,7 +1809,7 @@
   letter-spacing: 0.08em;
   text-transform: uppercase;
   background: var(--a-accent, #f2b705);
-  color: #1a1508;
+  color: var(--a-accent-ink, #10141a);
   white-space: nowrap;
 }
 .giveaway[data-state="closed"] .gway__status {
@@ -1819,7 +1819,7 @@
 .giveaway[data-state="rolling"] .gway__status,
 .giveaway[data-state="winner"] .gway__status {
   background: var(--a-pop, #ff5d8f);
-  color: #ffffff;
+  color: var(--a-pop-ink, #ffffff);
 }
 .gway__luck {
   padding: 0.16em 0.56em;
@@ -1884,7 +1884,7 @@
   padding: 0.12em 0.52em;
   border-radius: 0.45em;
   background: var(--a-accent, #f2b705);
-  color: #1a1508;
+  color: var(--a-accent-ink, #10141a);
   font-weight: 900;
   letter-spacing: 0.02em;
 }
@@ -1972,7 +1972,7 @@
   border-radius: 50%;
   overflow: hidden;
   background: var(--a-accent, #f2b705);
-  color: #1a1508;
+  color: var(--a-accent-ink, #10141a);
   font-weight: 900;
 }
 .gway__av { width: 1.55em; height: 1.55em; font-size: 0.78em; }
@@ -2017,7 +2017,7 @@
   padding: 0.04em 0.38em;
   border-radius: 999px;
   background: var(--a-pop, #ff5d8f);
-  color: #ffffff;
+  color: var(--a-pop-ink, #ffffff);
   font-size: 0.84em;
   font-weight: 900;
 }
@@ -2139,16 +2139,16 @@
   padding: 0.85em 1.05em 0.9em;
   background: var(--a-bg, #ffffff);
   color: var(--a-text, #1a1815);
-  border: var(--a-borderW, 2px) solid var(--a-border, var(--a-accent, #f2b705));
+  border: var(--a-border, 2px) solid var(--a-accent, #f2b705);
   border-radius: var(--a-radius, 20px);
   box-shadow: var(--a-shadow, 0 12px 28px rgba(0, 0, 0, 0.28));
 }
 .pollcard__head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.4em; }
 .pollcard__status {
   padding: 0.18em 0.65em; border-radius: 999px; font-size: 0.55em; font-weight: 900;
-  letter-spacing: 0.08em; text-transform: uppercase; background: var(--a-accent, #f2b705); color: #1a1508; white-space: nowrap;
+  letter-spacing: 0.08em; text-transform: uppercase; background: var(--a-accent, #f2b705); color: var(--a-accent-ink, #10141a); white-space: nowrap;
 }
-.pollw[data-state="closed"] .pollcard__status { background: var(--a-pop, #ff5d8f); color: #ffffff; }
+.pollw[data-state="closed"] .pollcard__status { background: var(--a-pop, #ff5d8f); color: var(--a-pop-ink, #ffffff); }
 .pollcard__timer {
   padding: 0.16em 0.55em; border-radius: 999px; font-size: 0.56em; font-weight: 900;
   font-variant-numeric: tabular-nums; background: color-mix(in srgb, var(--a-text, #222) 12%, transparent);
@@ -2182,9 +2182,9 @@
 }
 .pollrow__key {
   flex: none; padding: 0.1em 0.46em; border-radius: 0.45em;
-  background: var(--a-accent, #f2b705); color: #1a1508; font-size: 0.84em; font-weight: 900; font-variant-numeric: tabular-nums;
+  background: var(--a-accent, #f2b705); color: var(--a-accent-ink, #10141a); font-size: 0.84em; font-weight: 900; font-variant-numeric: tabular-nums;
 }
-.pollrow[data-winner="true"] .pollrow__key { background: var(--a-pop, #ff5d8f); color: #ffffff; }
+.pollrow[data-winner="true"] .pollrow__key { background: var(--a-pop, #ff5d8f); color: var(--a-pop-ink, #ffffff); }
 .pollrow__label { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .pollrow__stat { flex: none; font-size: 0.84em; font-weight: 900; font-variant-numeric: tabular-nums; opacity: 0.88; white-space: nowrap; }
 .pollrow__stat[hidden] { display: none; }
@@ -2222,7 +2222,7 @@
   padding: 0.85em 1.05em 0.9em;
   background: var(--a-bg, #ffffff);
   color: var(--a-text, #1a1815);
-  border: var(--a-borderW, 2px) solid var(--a-border, var(--a-accent, #f2b705));
+  border: var(--a-border, 2px) solid var(--a-accent, #f2b705);
   border-radius: var(--a-radius, 20px);
   box-shadow: var(--a-shadow, 0 12px 28px rgba(0, 0, 0, 0.28));
 }
@@ -2245,7 +2245,7 @@
 .throne__banner {
   position: relative; z-index: 1;
   padding: 0.34em 0.68em; border-radius: 0.65em;
-  background: var(--a-pop, #ff5d8f); color: #ffffff;
+  background: var(--a-pop, #ff5d8f); color: var(--a-pop-ink, #ffffff);
   font-size: 0.68em; font-weight: 900; text-align: center;
   animation: gway-reel-pop 280ms ease both;
 }
