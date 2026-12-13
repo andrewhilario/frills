@@ -19,6 +19,8 @@ export const OVERLAY_KINDS = Object.freeze({
   jar: { path: "/overlay/jar/", editorPath: "/jar/", label: "Gift jar" },
   wheel: { path: "/overlay/wheel/", editorPath: "/wheel/", label: "Spin the wheel" },
   giveaway: { path: "/overlay/giveaway/", editorPath: "/giveaway/", label: "Giveaway raffle" },
+  poll: { path: "/overlay/poll/", editorPath: "/poll/", label: "Live chat poll" },
+  throne: { path: "/overlay/throne/", editorPath: "/throne/", label: "Throne King" },
   actions: { path: "/overlay/actions/", editorPath: "/actions/", label: "OBS Actions" },
   outline: { path: "/overlay/outline/", editorPath: "/outline/", label: "Stream outline" },
   goal: { path: "/overlay/goal/", editorPath: "/goal/", label: "Goal" },
@@ -619,7 +621,7 @@ export async function handleCloudOverlays(request, env, { now = Date.now() } = {
       const existing = await db.prepare("SELECT * FROM cloud_overlays WHERE id = ? AND account_id = ?").bind(id, who.accountId).first();
       if (!existing) return json(404, { ok: false, error: "not_found" });
       const rawAction = String(body.action ?? "").trim();
-      const ALLOWED_ACTIONS = ["alerts:gift", "alerts:sub", "alerts:sound", "tts:say", "tts:clear", "jar:drop", "jar:fill", "jar:clear", "wheel:spin", "wheel:clear", "giveaway:open", "giveaway:close", "giveaway:draw", "giveaway:clear", "actions:run", "actions:clear", "outline:prev", "outline:next", "outline:set", "outline:reset", "goal:add", "goal:reach", "goal:reset", "gifters:reset", "likers:reset"];
+      const ALLOWED_ACTIONS = ["alerts:gift", "alerts:sub", "alerts:sound", "tts:say", "tts:clear", "jar:drop", "jar:fill", "jar:clear", "wheel:spin", "wheel:clear", "giveaway:open", "giveaway:close", "giveaway:draw", "giveaway:clear", "poll:open", "poll:close", "poll:reset", "throne:demo", "throne:reset", "actions:run", "actions:clear", "outline:prev", "outline:next", "outline:set", "outline:reset", "goal:add", "goal:reach", "goal:reset", "gifters:reset", "likers:reset"];
       if (!ALLOWED_ACTIONS.includes(rawAction)) return json(400, { ok: false, error: "bad_command" });
       const val = Math.max(-1000000, Math.min(1000000, Math.round(Number(body.value) || 0)));
       const needsText = rawAction === "tts:say" || rawAction === "actions:run" || rawAction === "alerts:sound";

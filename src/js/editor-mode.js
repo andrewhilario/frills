@@ -14,6 +14,8 @@ export const SIMPLE_KEYS = Object.freeze({
   goal: ["type", "barStyle", "target", "label"],
   wheel: ["design", "items", "triggerBy", "minDiamonds", "minBits"],
   giveaway: ["title", "prize", "keyword", "layout", "subLuck"],
+  poll: ["question", "options", "layout", "durationSec"],
+  throne: ["title", "layout", "mode", "minDiamonds"],
   gifts: ["max", "minDiamonds"],
   likers: ["layout", "max", "period"],
   gifters: ["layout", "max", "period", "twitchMode"],

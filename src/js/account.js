@@ -554,7 +554,7 @@ if ($("acct-form")) {
             actRow.append(btn);
           }
           li.append(actRow);
-        } else if (plusOn && (item.kind === "alerts" || item.kind === "jar" || item.kind === "wheel" || item.kind === "giveaway" || item.kind === "goal" || item.kind === "gifters" || item.kind === "likers" || item.kind === "outline")) {
+        } else if (plusOn && (item.kind === "alerts" || item.kind === "jar" || item.kind === "wheel" || item.kind === "giveaway" || item.kind === "poll" || item.kind === "throne" || item.kind === "goal" || item.kind === "gifters" || item.kind === "likers" || item.kind === "outline")) {
           const deckRow = document.createElement("div");
           deckRow.className = "acct-row acct-cloud__timer";
           const deckBtns = item.kind === "alerts"
@@ -565,7 +565,11 @@ if ($("acct-form")) {
                 ? [["Spin Wheel Now", "wheel:spin", 0], ["Clear Queue", "wheel:clear", 0]]
                 : item.kind === "giveaway"
                   ? [["Open", "giveaway:open", 0], ["Draw winner", "giveaway:draw", 0], ["Close", "giveaway:close", 0], ["Clear", "giveaway:clear", 0]]
-                  : item.kind === "outline"
+                  : item.kind === "poll"
+                    ? [["Open poll", "poll:open", 0], ["Close poll", "poll:close", 0], ["Reset votes", "poll:reset", 0]]
+                    : item.kind === "throne"
+                      ? [["Test Dethrone", "throne:demo", 0], ["Reset Throne", "throne:reset", 0]]
+                      : item.kind === "outline"
                     ? [["◀ Prev spotlight", "outline:prev", 0], ["Next spotlight ▶", "outline:next", 0], ["Clear spotlight", "outline:reset", 0]]
                     : item.kind === "goal"
                       ? [["+1", "goal:add", 1], ["+10", "goal:add", 10], ["Celebrate Goal", "goal:reach", 0], ["Reset", "goal:reset", 0]]

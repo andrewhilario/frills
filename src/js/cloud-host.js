@@ -65,6 +65,8 @@ if (!id) {
       if (!channel) return null;
       if (kind === "jar") return (k) => k === `frills:jar:${channel}`;
       if (kind === "giveaway") return (k) => k === `frills:giveaway:${channel}`;
+      if (kind === "poll") return (k) => k === `frills:poll:${channel}`;
+      if (kind === "throne") return (k) => k === `frills:throne:${channel}`;
       if (kind === "gallery") return (k) => k === `frills:gallery:tiktok:${channel}`;
       if (kind === "goal") {
         const t = String(p.get("type") || "follow").trim() || "follow";
@@ -124,7 +126,7 @@ if (!id) {
       try {
         frame.contentWindow.dispatchEvent(new CustomEvent("frills:cloud-cmd", { detail: item }));
         const c = String(item?.cmd ?? "");
-        if (c === "gifters:reset" || c === "likers:reset" || c === "jar:clear" || c === "goal:reset" || c.startsWith("outline:") || c.startsWith("giveaway:")) shouldFlush = true;
+        if (c === "gifters:reset" || c === "likers:reset" || c === "jar:clear" || c === "goal:reset" || c.startsWith("outline:") || c.startsWith("giveaway:") || c.startsWith("poll:") || c.startsWith("throne:")) shouldFlush = true;
       } catch { /* ignore */ }
     }
     if (shouldFlush) setTimeout(checkpointState, 600);
