@@ -23,6 +23,7 @@ export function giftPairs(raw) {
 }
 
 const isGalleryEditor = (client) => /(^|-)gallery-editor$/.test(client?.overlay ?? ""); // /gallery/ and its Matcha twin
+const isEditorTag = (client) => { const tag = client?.overlay || ""; return tag === "editor" || tag.endsWith("-editor"); };
 
 /** Turns any TikTok / Euler / network error into a concise, safe, owner-readable reason string (never leaks keys). */
 export function describeError(err) {
@@ -139,6 +140,7 @@ export class Room {
     this.nextTryAt = 0; // when the next offline/retry check is scheduled (ms, 0 when connected/stopped)
     this.offlineSince = 0; // when this wait for a LIVE began (0 when not waiting offline)
     this.demoted = null; // Waiting entry if this room yielded its slot while offline (so release() still cleans up)
+    this.editorHeld = false; // the room is waiting only because every open page is an editor preview (see add)
     const preloaded = typeof hub.consumePreloadedRoom === "function" ? hub.consumePreloadedRoom(user) : null;
     if (preloaded?.roomId) {
       this.cachedRoomId = preloaded.roomId;
@@ -150,10 +152,7 @@ export class Room {
   /** True when every connected page for this account is an editor preview tab (zero live OBS overlays). */
   isEditorOnly() {
     if (!this.clients.size) return false;
-    for (const client of this.clients) {
-      const tag = client?.overlay || "";
-      if (!(tag === "editor" || tag.endsWith("-editor"))) return false;
-    }
+    for (const client of this.clients) if (!isEditorTag(client)) return false;
     return true;
   }
 
@@ -161,7 +160,12 @@ export class Room {
     clearTimeout(this.idleTimer);
     this.clients.add(client);
     this.emptySince = 0;
-    client.send("status", this.status);
+    // The room is held back only because just editor tabs were open. A real overlay opening ends that, so it is told "connecting", never the editor's "paused" text (which is long and wrong for an OBS or LIVE Studio source).
+    const freed = this.editorHeld && this.status.state === "limited" && !isEditorTag(client);
+    if (freed) {
+      this.editorHeld = false;
+      this.setStatus("connecting");
+    } else client.send("status", this.status);
     if (this.base > 0 || this.live || this.viewers > 0 || (this.gifts.length && isGalleryEditor(client))) client.send("info", this.info(isGalleryEditor(client)));
     if (isGalleryEditor(client) && this.status.state === "connected") this.readGifts(this.conn);
     if (!this.running) this.start();
@@ -170,7 +174,7 @@ export class Room {
     // every wakeGapMs, because each look costs a request to the signing service and a page can be opened as often as anyone likes.
     else if (this.sleeper && this.status.state === "offline" && Date.now() - this.lastLookAt >= this.hub.opts.wakeGapMs) this.sleeper();
     // If the room was held back only because it had editor-only preview tabs near the daily room cap, wake immediately when a real OBS overlay opens.
-    else if (this.sleeper && this.status.state === "limited" && !this.isEditorOnly()) this.sleeper();
+    else if (this.sleeper && (freed || (this.status.state === "limited" && !this.isEditorOnly()))) this.sleeper();
   }
 
   /** What the room knows about the account itself: whether it is LIVE, its follower count when TikTok gave one (0 when not), and how many are watching (only once known). */
@@ -565,7 +569,7 @@ export class Room {
                 : reason === "room_reserve"
                   ? "Distinct-room reserve guard paused new free room"
                   : "Daily Euler distinct-room cap reached";
-            return { kind: "room_limited", waitMs: 60000, detail, reason: label };
+            return { kind: "room_limited", waitMs: 60000, detail, reason: label, editorHeld: reason === "editor_room_guard" };
           }
           this.hub.busy();
           return { kind: "limited", detail: "Daily TikTok signing budget reached. Waiting for quota reset…", reason: "Daily Euler budget guard paused" };
@@ -818,6 +822,7 @@ export class Room {
         await this.sleep(Math.min(left, 60000));
       } else if (how.kind === "room_limited") {
         this.lastError = how.reason || how.detail || "Distinct room cap reached";
+        this.editorHeld = Boolean(how.editorHeld);
         this.setStatus("limited", how.detail ?? "");
         await this.sleep(Math.max(1000, Math.min(how.waitMs || 60000, 120000)));
       } else if (how.kind === "limited") {

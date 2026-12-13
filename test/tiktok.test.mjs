@@ -694,12 +694,13 @@ test("overlayFromPath tags live overlays and editors cleanly and connectTikTok s
   assert.equal(parsed.searchParams.get("events"), "gift");
 });
 
-test("connectTikTok closes EventSource and stops reconnecting when the relay stops looking (offline fatal/done)", () => {
+test("an editor tab closes its EventSource and stops reconnecting when the relay stops looking (offline fatal/done)", () => {
   const opened = [];
   const statuses = [];
   connectTikTok({
     user: "pond.pal",
     base: "https://relay.example",
+    overlay: "jar-editor",
     eventSourceFactory: () => {
       const s = fakeEventSource();
       opened.push(s);
@@ -716,4 +717,36 @@ test("connectTikTok closes EventSource and stops reconnecting when the relay sto
   opened[0].readyState = 2;
   opened[0].onerror?.();
   assert.equal(opened.length, 1, "no reconnect attempt after offline give-up");
+});
+
+test("an overlay with no Connect button keeps looking by itself after the relay stops looking, and says so briefly", () => {
+  mock.timers.enable({ apis: ["setTimeout", "setInterval", "Date"] });
+  try {
+    const opened = [];
+    const statuses = [];
+    const conn = connectTikTok({
+      user: "pond.pal",
+      base: "https://relay.example",
+      overlay: "chat",
+      eventSourceFactory: () => {
+        const s = fakeEventSource();
+        opened.push(s);
+        return s;
+      },
+      onStatus: (s) => statuses.push(s),
+    });
+    opened[0].send("status", { state: "offline", detail: "Still not live after a long wait, so Frills stopped looking. Reload this link or press Connect again when you go LIVE.", fatal: true, done: true });
+    assert.equal(opened[0].closed, true, "the old stream is closed at once");
+    assert.equal(statuses.at(-1).state, "offline");
+    assert.equal(statuses.at(-1).fatal, false, "not a dead end");
+    assert.ok(statuses.at(-1).detail.length < 60 && !/Connect/.test(statuses.at(-1).detail), "short, and no button to press");
+    assert.equal(opened.length, 1);
+    mock.timers.tick(200000);
+    assert.equal(opened.length, 1, "not before a few minutes");
+    mock.timers.tick(200000);
+    assert.equal(opened.length, 2, "it asks again by itself");
+    conn.stop();
+  } finally {
+    mock.timers.reset();
+  }
 });

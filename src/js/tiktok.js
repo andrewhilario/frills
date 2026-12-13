@@ -220,6 +220,7 @@ export function connectTikTok({ user, base = "", ticket = "", refreshTicket = nu
   // A relay is told which page this is (see makePageId); the helper on this PC does not count pages, so it is not.
   const pageId = base ? makePageId() : "";
   const tag = (overlay || overlayFromPath()).toLowerCase().replace(/[^a-z0-9-]/g, "").slice(0, 24);
+  const editorTab = tag === "editor" || tag.endsWith("-editor");
   const buildAddress = () => `${baseUrl}/tiktok/stream?user=${encodeURIComponent(name)}${wanted.length ? `&events=${wanted.join(",")}` : ""}${pageId ? `&page=${pageId}` : ""}${tag ? `&overlay=${tag}` : ""}${currentTicket ? `&ticket=${encodeURIComponent(currentTicket)}` : ""}`;
   let refusals = 0; // how many times a stream was turned away, so only the answer about the latest one is shown
   const lost = base ? (currentTicket ? "Lost the Frills Plus relay. Reconnecting…" : "Lost the free Frills relay. This reconnects by itself.") : "";
@@ -246,7 +247,7 @@ export function connectTikTok({ user, base = "", ticket = "", refreshTicket = nu
     listen("status", (s) => {
       const fatal = s.fatal === true;
       const st = String(s.state ?? "");
-      if (st === "connected" && (tag === "editor" || tag.endsWith("-editor"))) {
+      if (st === "connected" && editorTab) {
         try {
           const nav = globalThis.navigator;
           if (nav && nav.doNotTrack !== "1" && nav.doNotTrack !== "yes" && nav.globalPrivacyControl !== true) {
@@ -260,8 +261,13 @@ export function connectTikTok({ user, base = "", ticket = "", refreshTicket = nu
           }
         } catch { /* telemetry must never affect live connections */ }
       }
-      say(st, typeof s.detail === "string" ? s.detail : "", fatal, { position: Number(s.position) || 0, total: Number(s.total) || 0 });
-      if (s.done === true || (fatal && s.state === "offline")) {
+      const gaveUp = s.done === true || (fatal && s.state === "offline");
+      // An overlay in OBS or LIVE Studio has no Connect button, so it keeps looking by itself; the relay's "press Connect again" text is for editors.
+      const looksAgain = gaveUp && !editorTab;
+      say(st, looksAgain ? "Not live yet. Checking again soon." : typeof s.detail === "string" ? s.detail : "", fatal && !looksAgain, { position: Number(s.position) || 0, total: Number(s.total) || 0 });
+      if (looksAgain) {
+        comeBack(false, 3e5); // in about 5 minutes; closes this stream now, so EventSource does not reopen the stale room 3s later
+      } else if (gaveUp) {
         // Relay stopped waiting after a long offline window: close cleanly so EventSource does not reopen the stale room 3s later.
         stopped = true;
         clearTimeout(again);
@@ -318,14 +324,14 @@ export function connectTikTok({ user, base = "", ticket = "", refreshTicket = nu
   }
 
   /** Closes the stream we have and opens a new one after a wait that grows (2, 4, 8, 15 then 30 seconds, with a little jitter). */
-  function comeBack(now = false) {
+  function comeBack(now = false, waitMs = 0) {
     clearTimeout(again);
     try { source?.close(); } catch { /* already closed */ }
     source = null;
     beatAt = 0;
     lastEventAt = 0;
     lostSince = 0;
-    const wait = now ? 0 : Math.min(30000, 2000 * 2 ** Math.min(tries, 4)) * (0.8 + Math.random() * 0.4);
+    const wait = (now ? 0 : waitMs || Math.min(30000, 2000 * 2 ** Math.min(tries, 4))) * (0.8 + Math.random() * 0.4);
     tries += 1;
     again = setTimeout(() => {
       if (stopped) return;

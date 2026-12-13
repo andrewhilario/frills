@@ -520,6 +520,8 @@ test("distinct room guard: seen rooms reconnect past cap, VIP uses reserved room
     const obsTab = listen("ed.only", {}, "gift", "", "jar");
     await connected(obsTab);
     assert.equal(helper.signing.distinctRoomsUsed(), 2);
+    assert.equal(obsTab.states()[0], "connecting", "a real overlay is never shown the editor's 'paused' text");
+    assert.ok(obsTab.events.every((e) => !/frills_demo/.test(JSON.stringify(e.data))), "the editor message stays in the editor");
 
     // Non-priority unseen room hits roomReserve=1 without freezing the Hub
     const pFree = listen("free.two", {}, "", "", "chat");
