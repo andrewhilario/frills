@@ -305,3 +305,83 @@ test("Master Scene supports custom quantized x:y:w:h:z coordinates alongside leg
   ], "16x9");
   assert.deepEqual(arranged.map((l) => [l.id, l.slot, l.z]), [["L1", "frame", 0], ["L2", "bl", 2], ["L3", "tc", 2]]);
 });
+
+test("Phone Deck Soundboard validates sound IDs and Past Streams Recap Archive supports CRUD + cascade delete", async () => {
+  const env = { DB: localDatabase(":memory:") };
+  const plusA = await signedIn(env, "sb-a@example.com", true);
+  const freeB = await signedIn(env, "sb-b@example.com", false);
+
+  // Create an Alerts cloud overlay for Plus A
+  const createRes = await handleCloudOverlays(new Request(`${SITE}/api/cloud-overlays`, {
+    method: "POST",
+    headers: { origin: SITE, cookie: plusA.cookie, "content-type": "application/json" },
+    body: JSON.stringify({ kind: "alerts", name: "Main Alerts", query: "platform=tiktok&channel=mochi" }),
+  }), env, { now: T0 });
+  const { overlay: alertsOv } = await createRes.json();
+
+  // Built-in sound pad succeeds
+  const okBuiltin = await handleCloudOverlays(new Request(`${SITE}/api/cloud-overlays/${alertsOv.id}/cmd`, {
+    method: "POST",
+    headers: { origin: SITE, cookie: plusA.cookie, "content-type": "application/json" },
+    body: JSON.stringify({ action: "alerts:sound", text: "fanfare" }),
+  }), env, { now: T0 + 100 });
+  assert.equal(okBuiltin.status, 200);
+
+  // Valid 16-char custom uploaded sound ID succeeds
+  const okCustom = await handleCloudOverlays(new Request(`${SITE}/api/cloud-overlays/${alertsOv.id}/cmd`, {
+    method: "POST",
+    headers: { origin: SITE, cookie: plusA.cookie, "content-type": "application/json" },
+    body: JSON.stringify({ action: "alerts:sound", text: "AbCdEfGh12345678" }),
+  }), env, { now: T0 + 200 });
+  assert.equal(okCustom.status, 200);
+
+  // Arbitrary invalid sound text is rejected with 400 bad_sound
+  const badSound = await handleCloudOverlays(new Request(`${SITE}/api/cloud-overlays/${alertsOv.id}/cmd`, {
+    method: "POST",
+    headers: { origin: SITE, cookie: plusA.cookie, "content-type": "application/json" },
+    body: JSON.stringify({ action: "alerts:sound", text: "https://evil.example/a.mp3" }),
+  }), env, { now: T0 + 300 });
+  assert.equal(badSound.status, 400);
+  assert.equal((await badSound.json()).error, "bad_sound");
+
+  // Past Streams Recap Archive: free user blocked on POST, Plus user saves, lists, deletes, and cascade-deletes
+  const freeRecap = await handleCloudOverlays(new Request(`${SITE}/api/cloud-overlays/recaps`, {
+    method: "POST",
+    headers: { origin: SITE, cookie: freeB.cookie, "content-type": "application/json" },
+    body: JSON.stringify({ title: "Stream #1", gifter: "Mochi · 1,000 diamonds" }),
+  }), env, { now: T0 + 400 });
+  assert.equal(freeRecap.status, 403);
+
+  const savedRecapRes = await handleCloudOverlays(new Request(`${SITE}/api/cloud-overlays/recaps`, {
+    method: "POST",
+    headers: { origin: SITE, cookie: plusA.cookie, "content-type": "application/json" },
+    body: JSON.stringify({ title: "Friday Night LIVE", gifter: "Mochi · 2,500 diamonds", liker: "Pond · 10k likes", goal: "Jar Filled!", format: "9x16", theme: "night", channel: "mochi" }),
+  }), env, { now: T0 + 500 });
+  assert.equal(savedRecapRes.status, 201);
+  const savedRecap = await savedRecapRes.json();
+  assert.equal(savedRecap.recap.title, "Friday Night LIVE");
+  assert.equal(savedRecap.recaps.length, 1);
+
+  // GET returns saved recaps for Plus A, empty for Free B
+  const listA = await (await handleCloudOverlays(new Request(`${SITE}/api/cloud-overlays/recaps`, { headers: { cookie: plusA.cookie } }), env, { now: T0 + 600 })).json();
+  assert.equal(listA.recaps.length, 1);
+  const listB = await (await handleCloudOverlays(new Request(`${SITE}/api/cloud-overlays/recaps`, { headers: { cookie: freeB.cookie } }), env, { now: T0 + 600 })).json();
+  assert.equal(listB.recaps.length, 0);
+
+  // Save a second recap, delete the first, verify 1 remains, then deleteAccount wipes the archive row
+  await handleCloudOverlays(new Request(`${SITE}/api/cloud-overlays/recaps`, {
+    method: "POST",
+    headers: { origin: SITE, cookie: plusA.cookie, "content-type": "application/json" },
+    body: JSON.stringify({ title: "Saturday Stream" }),
+  }), env, { now: T0 + 700 });
+  const delRes = await handleCloudOverlays(new Request(`${SITE}/api/cloud-overlays/recaps/${savedRecap.recap.id}`, {
+    method: "DELETE",
+    headers: { origin: SITE, cookie: plusA.cookie },
+  }), env, { now: T0 + 800 });
+  assert.equal(delRes.status, 200);
+  assert.equal((await delRes.json()).recaps.length, 1);
+
+  await deleteAccount(env.DB, plusA.id);
+  const leftover = env.DB.raw.prepare("SELECT * FROM timer_boxes WHERE code = ?").get(`recaps_${plusA.id}`);
+  assert.equal(leftover, undefined);
+});

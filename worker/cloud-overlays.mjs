@@ -102,12 +102,36 @@ export function parseSceneQuery(rawQuery) {
 }
 
 export const MAX_CLOUD_OVERLAYS = 50;
+export const MAX_RECAPS = 30;
 const MAX_BODY = 24576;
 const MAX_QUERY = 16384;
 const MAX_STATE = 16384;
 const MAX_STATE_VALUE = 14000;
 const MAX_NAME = 60;
 const ID_RE = /^[A-Za-z0-9_-]{12}$/;
+const BUILT_IN_SOUNDS = ["fanfare", "levelup", "sparkle", "chime", "bell", "coin", "pop", "bubble", "boop"];
+const SOUND_MEDIA_RE = /^[A-Za-z0-9_-]{16}$/;
+
+const cleanRecapText = (v, max = 80) => String(v ?? "").replace(/[\u0000-\u001f\u007f]+/g, " ").replace(/\s+/g, " ").trim().slice(0, max);
+
+async function readRecaps(db, accountId) {
+  try {
+    const box = await db.prepare("SELECT key_hash FROM timer_boxes WHERE code = ?").bind(`recaps_${accountId}`).first();
+    if (!box?.key_hash || !box.key_hash.startsWith("[")) return [];
+    const parsed = JSON.parse(box.key_hash);
+    return Array.isArray(parsed) ? parsed.slice(0, MAX_RECAPS) : [];
+  } catch {
+    return [];
+  }
+}
+
+async function writeRecaps(db, accountId, list, now) {
+  const code = `recaps_${accountId}`;
+  const raw = JSON.stringify(list.slice(0, MAX_RECAPS));
+  await db.prepare(
+    "INSERT INTO timer_boxes (code, key_hash, seq, updated_at) VALUES (?, ?, 0, ?) ON CONFLICT(code) DO UPDATE SET key_hash = excluded.key_hash, updated_at = excluded.updated_at",
+  ).bind(code, raw, now).run();
+}
 
 const LOOK_CLEAR_KEYS = ["look", "font", "size", "text", "accent", "pop", "bg", "bgAlpha", "shape", "borderW", "border", "radius", "shadow", "blur", "anim", "speed", "deco", "tag"];
 
@@ -434,16 +458,21 @@ export async function handleCloudOverlays(request, env, { now = Date.now() } = {
       });
     }
 
-    // ── Authenticated account routes: /api/cloud-overlays[/theme | /:id[/timer | /cmd]] ────────────────
+    // ── Authenticated account routes: /api/cloud-overlays[/theme | /recaps[/:rid] | /:id[/timer | /cmd]] ──
     if (pathname !== "/api/cloud-overlays" && !pathname.startsWith("/api/cloud-overlays/")) {
       return json(404, { ok: false, error: "not_found" });
     }
     const tail = pathname === "/api/cloud-overlays" ? "" : pathname.slice("/api/cloud-overlays/".length).replace(/\/+$/, "");
     const isBulkTheme = tail === "theme";
-    const parts = tail && !isBulkTheme ? tail.split("/") : [];
+    const isRecaps = tail === "recaps" || tail.startsWith("recaps/");
+    const recapId = isRecaps && tail.startsWith("recaps/") ? tail.slice("recaps/".length) : "";
+    if (isRecaps && recapId && !ID_RE.test(recapId)) {
+      return json(404, { ok: false, error: "not_found" });
+    }
+    const parts = tail && !isBulkTheme && !isRecaps ? tail.split("/") : [];
     const id = parts[0] ?? "";
     const subAction = parts[1] ?? "";
-    if (!isBulkTheme && id && (!ID_RE.test(id) || parts.length > 2 || (subAction && subAction !== "timer" && subAction !== "cmd"))) {
+    if (!isBulkTheme && !isRecaps && id && (!ID_RE.test(id) || parts.length > 2 || (subAction && subAction !== "timer" && subAction !== "cmd"))) {
       return json(404, { ok: false, error: "not_found" });
     }
 
@@ -458,6 +487,44 @@ export async function handleCloudOverlays(request, env, { now = Date.now() } = {
     const plus = await getPlus(db, who.accountId);
     const hasPlus = plusActive(plus, now);
     const origin = String(env.SITE_URL ?? url.origin).replace(/\/+$/, "");
+
+    if (isRecaps) {
+      if (request.method === "GET" && !recapId) {
+        const recaps = await readRecaps(db, who.accountId);
+        return json(200, { ok: true, plusActive: hasPlus, recaps });
+      }
+      if (!["POST", "DELETE"].includes(request.method)) {
+        return json(405, { ok: false, error: "method" }, { allow: recapId ? "DELETE" : "GET, POST" });
+      }
+      if (!sameOrigin(request)) return json(403, { ok: false, error: "wrong_origin" });
+      if (request.method === "DELETE" && recapId) {
+        const current = await readRecaps(db, who.accountId);
+        const next = current.filter((r) => r && r.id !== recapId);
+        if (next.length === current.length) return json(404, { ok: false, error: "not_found" });
+        await writeRecaps(db, who.accountId, next, now);
+        return json(200, { ok: true, id: recapId, recaps: next });
+      }
+      if (request.method === "POST" && !recapId) {
+        if (!hasPlus && !regionAllowed(request, env)) return json(403, { ok: false, error: "region_unavailable" });
+        if (!hasPlus) return json(403, { ok: false, error: "plus_required" });
+        const { body: rBody, tooBig: rBig } = await readJson(request);
+        if (rBig) return json(413, { ok: false, error: "too_big" });
+        if (!rBody) return json(400, { ok: false, error: "bad_data" });
+        const title = cleanRecapText(rBody.title, 60) || "Stream Recap";
+        const gifter = cleanRecapText(rBody.gifter, 80);
+        const liker = cleanRecapText(rBody.liker, 80);
+        const goal = cleanRecapText(rBody.goal, 80);
+        const channel = cleanRecapText(rBody.channel, 40);
+        const format = rBody.format === "16x9" ? "16x9" : "9x16";
+        const theme = ["matcha", "night", "bubblegum"].includes(rBody.theme) ? rBody.theme : "matcha";
+        const entry = { id: randomId(12), savedAt: now, title, gifter, liker, goal, channel, format, theme };
+        const current = await readRecaps(db, who.accountId);
+        const next = [entry, ...current].slice(0, MAX_RECAPS);
+        await writeRecaps(db, who.accountId, next, now);
+        return json(201, { ok: true, recap: entry, recaps: next });
+      }
+      return json(404, { ok: false, error: "not_found" });
+    }
 
     if (!id && request.method === "GET") {
       const filterKind = String(url.searchParams.get("kind") ?? "").trim();
@@ -552,13 +619,21 @@ export async function handleCloudOverlays(request, env, { now = Date.now() } = {
       const existing = await db.prepare("SELECT * FROM cloud_overlays WHERE id = ? AND account_id = ?").bind(id, who.accountId).first();
       if (!existing) return json(404, { ok: false, error: "not_found" });
       const rawAction = String(body.action ?? "").trim();
-      const ALLOWED_ACTIONS = ["alerts:gift", "alerts:sub", "tts:say", "tts:clear", "jar:drop", "jar:fill", "jar:clear", "wheel:spin", "wheel:clear", "giveaway:open", "giveaway:close", "giveaway:draw", "giveaway:clear", "actions:run", "actions:clear", "outline:prev", "outline:next", "outline:set", "outline:reset", "goal:add", "goal:reach", "goal:reset", "gifters:reset", "likers:reset"];
+      const ALLOWED_ACTIONS = ["alerts:gift", "alerts:sub", "alerts:sound", "tts:say", "tts:clear", "jar:drop", "jar:fill", "jar:clear", "wheel:spin", "wheel:clear", "giveaway:open", "giveaway:close", "giveaway:draw", "giveaway:clear", "actions:run", "actions:clear", "outline:prev", "outline:next", "outline:set", "outline:reset", "goal:add", "goal:reach", "goal:reset", "gifters:reset", "likers:reset"];
       if (!ALLOWED_ACTIONS.includes(rawAction)) return json(400, { ok: false, error: "bad_command" });
       const val = Math.max(-1000000, Math.min(1000000, Math.round(Number(body.value) || 0)));
-      const needsText = rawAction === "tts:say" || rawAction === "actions:run";
-      const textPart = needsText
-        ? ":" + String(body.text ?? "").replace(/[\u0000-\u001f\u007f]/g, " ").trim().slice(0, rawAction === "actions:run" ? 32 : 180)
-        : "";
+      const needsText = rawAction === "tts:say" || rawAction === "actions:run" || rawAction === "alerts:sound";
+      let cleanText = String(body.text ?? "").replace(/[\u0000-\u001f\u007f]/g, " ").trim();
+      if (rawAction === "alerts:sound") {
+        if (!BUILT_IN_SOUNDS.includes(cleanText) && !SOUND_MEDIA_RE.test(cleanText)) {
+          return json(400, { ok: false, error: "bad_sound" });
+        }
+      } else if (rawAction === "actions:run") {
+        cleanText = cleanText.slice(0, 32);
+      } else if (rawAction === "tts:say") {
+        cleanText = cleanText.slice(0, 180);
+      }
+      const textPart = needsText ? ":" + cleanText : "";
       if (needsText && textPart.length <= 1) return json(400, { ok: false, error: "bad_text" });
 
       const boxCode = `co_${id}`;

@@ -1,0 +1,123 @@
+<!--
+{
+  "title": "TikTok LIVE Gift Calculator & Coin Prices | Frills",
+  "description": "Free TikTok LIVE gift calculator & searchable gift price list. Convert coins & diamonds into USD, EUR, GBP, PHP & more, and calculate multi-gift bundles.",
+  "path": "/tools/gift-calculator/",
+  "updated": "2026-12-12",
+  "published": "2026-12-12",
+  "css": "page",
+  "js": "giftCalc",
+  "bodyClass": "page-guide",
+  "chrome": "nav",
+  "footer": true,
+  "jsonld": ["webapp", "breadcrumb:TikTok Gift Calculator"]
+}
+-->
+<main id="main">
+  <article class="article shell">
+    <ol class="crumbs" aria-label="Breadcrumb">
+      <li><a href="/">Frills</a></li>
+      <li><a href="/overlays/">Overlays</a></li>
+      <li aria-current="page">TikTok Gift Calculator</li>
+    </ol>
+    <header class="article__head">
+      <h1 class="display">TikTok LIVE Gift Calculator</h1>
+      <p class="lede">Instantly convert TikTok coins and LIVE gifts into estimated viewer recharge cost and creator diamond payouts—plus build multi-gift stream bundles. Free, instant, no login.</p>
+    </header>
+
+    <div class="article__body article__body--rows gcalc-body">
+      <section class="acct-card gcalc-card" aria-labelledby="gcalc-conv-title">
+        <div class="acct-card__head">
+          <h2 class="acct-card__title" id="gcalc-conv-title">Coins &amp; Diamonds Converter</h2>
+          <span class="acct-cloud__meta" id="calc-out-coins">1,000 coins</span>
+        </div>
+
+        <div class="gcalc-inputs">
+          <div class="form__group">
+            <label class="form__label" for="calc-coins">Gift coins</label>
+            <input type="number" id="calc-coins" min="0" max="100000000" step="1" value="1000" inputmode="numeric">
+          </div>
+          <div class="form__group">
+            <label class="form__label" for="calc-currency">Currency</label>
+            <select id="calc-currency"></select>
+          </div>
+        </div>
+
+        <div class="gcalc-presets" role="group" aria-label="Quick gift presets">
+          <button class="chip" type="button" data-preset-coins="1">Rose (1)</button>
+          <button class="chip" type="button" data-preset-coins="30">Doughnut (30)</button>
+          <button class="chip" type="button" data-preset-coins="500">Money Gun (500)</button>
+          <button class="chip" type="button" data-preset-coins="1000">Galaxy (1,000)</button>
+          <button class="chip" type="button" data-preset-coins="29999">Lion (29,999)</button>
+          <button class="chip" type="button" data-preset-coins="44999">Universe (44,999)</button>
+        </div>
+
+        <div class="gcalc-results" aria-live="polite">
+          <div class="gcalc-stat gcalc-stat--primary">
+            <span class="gcalc-stat__label">Est. Creator Payout</span>
+            <strong class="gcalc-stat__val" id="calc-out-creator">$5.00</strong>
+            <span class="gcalc-stat__sub">~50% diamond baseline</span>
+          </div>
+          <div class="gcalc-stat">
+            <span class="gcalc-stat__label">Viewer Cost (Web)</span>
+            <strong class="gcalc-stat__val" id="calc-out-web">$10.60</strong>
+            <span class="gcalc-stat__sub">tiktok.com/coin estimate</span>
+          </div>
+          <div class="gcalc-stat">
+            <span class="gcalc-stat__label">Viewer Cost (Mobile App)</span>
+            <strong class="gcalc-stat__val" id="calc-out-app">$14.00</strong>
+            <span class="gcalc-stat__sub">Includes app store fees</span>
+          </div>
+        </div>
+        <p class="form__hint">Estimates only. TikTok coin recharge bundles, Apple/Google store fees, regional taxes, and creator diamond payout percentages vary by country and can change without notice.</p>
+      </section>
+
+      <section class="acct-card gcalc-card" aria-labelledby="gcalc-bundle-title">
+        <div class="acct-card__head">
+          <h2 class="acct-card__title" id="gcalc-bundle-title">Multi-Gift Stream Bundle</h2>
+          <button class="btn btn--outline btn--sm" type="button" id="bundle-clear" hidden>Clear bundle</button>
+        </div>
+        <p class="form__hint" id="bundle-empty">Click <strong>+ Bundle</strong> on any gift below to total up a multi-gift stream goal (for example, 5× Galaxy + 20× Rose).</p>
+        <ul class="gcalc-bundle__list" id="bundle-list" role="list"></ul>
+        <div class="gcalc-bundle__summary" id="bundle-totals" hidden aria-live="polite">
+          <div><span class="gcalc-stat__label">Bundle Total</span> <strong id="bundle-coins"></strong></div>
+          <div><span class="gcalc-stat__label">Est. Creator Payout</span> <strong id="bundle-creator"></strong></div>
+          <div><span class="gcalc-stat__label">Est. Viewer Cost (Web)</span> <strong id="bundle-web"></strong></div>
+        </div>
+      </section>
+
+      <section class="gcalc-db" aria-labelledby="gcalc-db-title">
+        <h2 class="title" id="gcalc-db-title">Searchable TikTok LIVE Gift List</h2>
+        <div class="gcalc-filterbar">
+          <label class="visually-hidden" for="gift-search">Search TikTok LIVE gifts by name or coins</label>
+          <input type="search" id="gift-search" placeholder="Search gifts (e.g. Galaxy, Lion, Rose, 1000)…" autocomplete="off">
+          <div class="gcalc-tiers" id="gift-tiers" role="group" aria-label="Filter gifts by coin tier"></div>
+        </div>
+        <p class="form__hint" id="gift-count" role="status"></p>
+        <div class="gcalc-grid" id="gift-grid"></div>
+      </section>
+
+      <section class="acct-card gcalc-card gcalc-cta" aria-labelledby="gcalc-cta-title">
+        <h2 class="acct-card__title" id="gcalc-cta-title">Turn TikTok LIVE gifts into live stream overlays</h2>
+        <p class="form__hint">Every Frills overlay is free with no account required and works in OBS Studio and TikTok LIVE Studio.</p>
+        <div class="acct-row">
+          <a class="btn btn--sm" href="/gallery/">Gift Gallery Rotator</a>
+          <a class="btn btn--soft btn--sm" href="/jar/">Gift Jar</a>
+          <a class="btn btn--soft btn--sm" href="/wheel/">Spin the Wheel</a>
+          <a class="btn btn--soft btn--sm" href="/giveaway/">Giveaways</a>
+          <a class="btn btn--soft btn--sm" href="/alerts/">Gift Alerts</a>
+        </div>
+      </section>
+
+      <section class="gcalc-faq" aria-labelledby="gcalc-faq-title">
+        <h2 class="title" id="gcalc-faq-title">Frequently asked questions</h2>
+        <h3 class="subtitle">How much is 1,000 TikTok coins (a Galaxy) worth?</h3>
+        <p>A 1,000-coin TikTok Galaxy costs a viewer roughly $10.60 when recharged on the TikTok website (or around $14 inside the mobile app). After TikTok’s platform split, the creator typically receives about $5.00 in Diamonds before withdrawal fees.</p>
+        <h3 class="subtitle">How much does a TikTok Lion or Universe pay the streamer?</h3>
+        <p>A TikTok Lion costs 29,999 coins (~$318 on web) and nets the streamer roughly $150 in Diamonds. A TikTok Universe costs 44,999 coins (~$477 on web) and nets roughly $225 in Diamonds.</p>
+        <h3 class="subtitle">Why do TikTok coins cost less on the website than on mobile?</h3>
+        <p>Apple’s App Store and Google Play charge in-app purchase commissions of up to 30%. Recharging coins directly on TikTok’s web page avoids that store fee, so viewers get more coins per dollar while creators still receive the same diamond value per gift.</p>
+      </section>
+    </div>
+  </article>
+</main>

@@ -4,7 +4,7 @@
 // where the meaning is the same: visit, link_copied, overlay_load), so the two sites can be read side by side on the stats page.
 
 /** Where a visit started, in coarse groups. */
-export const PAGES = ["home", "editor", "overlays", "alerts", "gifts", "jar", "goal", "likers", "gifters", "labels", "counter", "timer", "tts", "songs", "outline", "matcha", "start", "actions", "gallery", "wheel", "giveaway", "guides", "other"];
+export const PAGES = ["home", "editor", "overlays", "alerts", "gifts", "jar", "goal", "likers", "gifters", "labels", "counter", "timer", "tts", "songs", "outline", "matcha", "start", "actions", "gallery", "wheel", "giveaway", "tools", "guides", "other"];
 /** Where a visit came from, in coarse groups. The address itself is never kept. "bio" and "ad1" to "ad3" are for links we put in a profile or an ad (?ref=bio, ?ref=ad1). */
 export const REFS = ["direct", "tiktok", "reddit", "discord", "youtube", "search", "bio", "ad1", "ad2", "ad3", "other"];
 /** The editor a link was copied from. */
@@ -97,7 +97,7 @@ export function pageOf(pathname) {
   if (path === "/") return "home";
   if (path.startsWith("/editor")) return "editor";
   if (path.startsWith("/overlays")) return "overlays";
-  for (const name of ["alerts", "gifts", "jar", "goal", "likers", "gifters", "labels", "counter", "timer", "tts", "songs", "outline", "matcha", "start", "actions", "gallery", "wheel", "giveaway"]) if (path.startsWith("/" + name)) return name;
+  for (const name of ["alerts", "gifts", "jar", "goal", "likers", "gifters", "labels", "counter", "timer", "tts", "songs", "outline", "matcha", "start", "actions", "gallery", "wheel", "giveaway", "tools"]) if (path.startsWith("/" + name)) return name;
   if (path.startsWith("/guides") || path.startsWith("/looks")) return "guides";
   return "other";
 }

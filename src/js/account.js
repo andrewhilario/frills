@@ -6,6 +6,7 @@ import { initNav } from "./nav.js";
 import { countPrompt } from "./stats.js";
 import { PLUS_MONTHLY_USD, PLUS_YEARLY_USD, dollars } from "./plus-prices.js";
 import { mountSceneBuilder } from "./account-scene.js";
+import { createSounds } from "./sounds.js";
 
 initNav();
 
@@ -605,11 +606,163 @@ if ($("acct-form")) {
         list.append(li);
       }
 
+      renderSoundboard(plusOn, items);
       renderSceneBuilder(plusOn, items);
       renderRecapBuilder(plusOn, data.recap);
+      if (plusOn) void loadRecaps();
     } catch {
       section.hidden = true;
     }
+  };
+
+  const sbSounds = createSounds();
+  const SOUNDBOARD_PADS = [
+    ["fanfare", "Fanfare"],
+    ["levelup", "Level Up"],
+    ["sparkle", "Sparkle"],
+    ["coin", "Coin"],
+    ["bell", "Bell"],
+    ["chime", "Chime"],
+    ["pop", "Pop"],
+    ["boop", "Boop"],
+  ];
+  let sbBound = false;
+  let sbAlertItems = [];
+  const renderSoundboard = (plusOn, items) => {
+    const box = $("acct-soundboard-box");
+    const grid = $("acct-sb-grid");
+    const targetRow = $("acct-sb-target-row");
+    const targetSel = $("acct-sb-target");
+    const note = $("acct-cloud-status");
+    if (!box || !grid) return;
+    sbAlertItems = (items ?? []).filter((i) => i.kind === "alerts");
+    box.hidden = !plusOn || !sbAlertItems.length;
+    if (box.hidden) return;
+
+    if (targetSel && targetRow) {
+      const prev = targetSel.value;
+      targetSel.replaceChildren();
+      for (const a of sbAlertItems) {
+        const opt = document.createElement("option");
+        opt.value = a.id;
+        opt.textContent = a.name;
+        targetSel.append(opt);
+      }
+      if (sbAlertItems.some((a) => a.id === prev)) targetSel.value = prev;
+      targetRow.hidden = sbAlertItems.length <= 1;
+    }
+
+    if (sbBound) return;
+    sbBound = true;
+    grid.replaceChildren();
+    for (const [soundId, label] of SOUNDBOARD_PADS) {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "btn btn--soft btn--sm acct-sb-pad";
+      btn.textContent = label;
+      btn.addEventListener("click", async () => {
+        const targetId = targetSel?.value || sbAlertItems[0]?.id;
+        if (!targetId) return;
+        btn.disabled = true;
+        if ($("acct-sb-local")?.checked) {
+          await sbSounds.unlock();
+          sbSounds.play(soundId, { volume: 70, tier: 2 });
+        }
+        try {
+          const res = await fetch(`/api/cloud-overlays/${targetId}/cmd`, {
+            method: "POST",
+            headers: { "content-type": "application/json" },
+            credentials: "same-origin",
+            body: JSON.stringify({ action: "alerts:sound", text: soundId }),
+          });
+          if (note) {
+            note.dataset.state = res.ok ? "" : "error";
+            note.textContent = res.ok
+              ? `Played “${label}” on your live Alerts overlay — OBS responds within a few seconds.`
+              : "Could not send soundboard pad.";
+          }
+        } catch {
+          if (note) { note.dataset.state = "error"; note.textContent = "Could not reach Frills."; }
+        } finally {
+          btn.disabled = false;
+        }
+      });
+      grid.append(btn);
+    }
+  };
+
+  const renderRecapsList = (recaps) => {
+    const wrap = $("acct-recaps-wrap");
+    const ul = $("acct-recaps-list");
+    const note = $("acct-cloud-status");
+    if (!wrap || !ul) return;
+    const list = Array.isArray(recaps) ? recaps : [];
+    wrap.hidden = list.length === 0;
+    ul.replaceChildren();
+    for (const item of list) {
+      const li = document.createElement("li");
+      li.className = "acct-recaps__item";
+
+      const meta = document.createElement("div");
+      meta.className = "acct-recaps__meta";
+      const title = document.createElement("strong");
+      title.textContent = item.title || "Stream Recap";
+      const dateStr = item.savedAt ? new Date(item.savedAt).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" }) : "";
+      const sub = document.createElement("span");
+      sub.className = "acct-cloud__meta";
+      sub.textContent = [dateStr, item.gifter || item.liker || item.goal].filter(Boolean).join(" · ");
+      meta.append(title, sub);
+
+      const acts = document.createElement("div");
+      acts.className = "acct-row";
+      const loadBtn = document.createElement("button");
+      loadBtn.type = "button";
+      loadBtn.className = "btn btn--soft btn--sm";
+      loadBtn.textContent = "Load";
+      loadBtn.addEventListener("click", () => {
+        if ($("acct-recap-title")) $("acct-recap-title").value = item.title || "";
+        if ($("acct-recap-gifter")) $("acct-recap-gifter").value = item.gifter || "";
+        if ($("acct-recap-liker")) $("acct-recap-liker").value = item.liker || "";
+        if ($("acct-recap-goal")) $("acct-recap-goal").value = item.goal || "";
+        if ($("acct-recap-format") && item.format) $("acct-recap-format").value = item.format;
+        if ($("acct-recap-theme") && item.theme) $("acct-recap-theme").value = item.theme;
+        if (item.channel) recapChannel = item.channel;
+        drawRecapCard();
+        if (note) { note.dataset.state = ""; note.textContent = `Loaded “${item.title || "Stream Recap"}” into the recap card.`; }
+      });
+
+      const delBtn = document.createElement("button");
+      delBtn.type = "button";
+      delBtn.className = "btn btn--outline btn--sm";
+      delBtn.textContent = "Delete";
+      delBtn.addEventListener("click", async () => {
+        delBtn.disabled = true;
+        try {
+          const res = await fetch(`/api/cloud-overlays/recaps/${item.id}`, { method: "DELETE", credentials: "same-origin" });
+          const d = await res.json().catch(() => null);
+          if (res.ok && d?.ok) {
+            renderRecapsList(d.recaps);
+            if (note) { note.dataset.state = ""; note.textContent = "Removed from Past Streams archive."; }
+          }
+        } catch {
+          if (note) { note.dataset.state = "error"; note.textContent = "Could not delete recap."; }
+        } finally {
+          delBtn.disabled = false;
+        }
+      });
+
+      acts.append(loadBtn, delBtn);
+      li.append(meta, acts);
+      ul.append(li);
+    }
+  };
+
+  const loadRecaps = async () => {
+    try {
+      const res = await fetch("/api/cloud-overlays/recaps", { credentials: "same-origin" });
+      const data = await res.json().catch(() => null);
+      if (res.ok && data?.ok) renderRecapsList(data.recaps);
+    } catch { /* ignore */ }
   };
 
   let recapBound = false;
@@ -745,6 +898,40 @@ if ($("acct-form")) {
         a.download = "frills-stream-recap.png";
         a.href = off.toDataURL("image/png");
         a.click();
+      });
+      $("acct-recap-save")?.addEventListener("click", async () => {
+        const btn = $("acct-recap-save");
+        const note = $("acct-cloud-status");
+        if (!btn) return;
+        btn.disabled = true;
+        try {
+          const res = await fetch("/api/cloud-overlays/recaps", {
+            method: "POST",
+            headers: { "content-type": "application/json" },
+            credentials: "same-origin",
+            body: JSON.stringify({
+              title: $("acct-recap-title")?.value || "Tonight’s Stream MVPs",
+              gifter: $("acct-recap-gifter")?.value || "",
+              liker: $("acct-recap-liker")?.value || "",
+              goal: $("acct-recap-goal")?.value || "",
+              format: $("acct-recap-format")?.value || "9x16",
+              theme: $("acct-recap-theme")?.value || "matcha",
+              channel: recapChannel,
+            }),
+          });
+          const data = await res.json().catch(() => null);
+          if (res.ok && data?.ok) {
+            renderRecapsList(data.recaps);
+            if (note) { note.dataset.state = ""; note.textContent = "Saved to your Past Streams archive."; }
+          } else if (note) {
+            note.dataset.state = "error";
+            note.textContent = "Could not save recap. Make sure Frills Plus is active.";
+          }
+        } catch {
+          if (note) { note.dataset.state = "error"; note.textContent = "Could not reach Frills."; }
+        } finally {
+          btn.disabled = false;
+        }
       });
     }
   };

@@ -66,6 +66,14 @@ window.addEventListener("frills:cloud-cmd", (e) => {
   const cmd = String(e.detail?.cmd ?? "");
   if (cmd === "alerts:gift") push(fakeAlert(platform === "twitch" ? "bits" : "gift"));
   else if (cmd === "alerts:sub") push(fakeAlert("sub"));
+  else if (cmd.startsWith("alerts:sound:")) {
+    const soundId = cmd.slice("alerts:sound:".length).trim();
+    if (/^[A-Za-z0-9_-]{16}$/.test(soundId)) {
+      sounds.playUrl(mediaUrl(soundId), { volume: settings.volume || 75, tier: 1 });
+    } else if (soundId) {
+      sounds.play(soundId, { volume: settings.volume || 75, tier: 2 });
+    }
+  }
 });
 
 const channel = channelFromParams(params, platform);

@@ -121,6 +121,19 @@
             <button class="btn btn--soft btn--sm" type="button" id="acct-theme-apply">Apply theme to all overlays</button>
           </div>
           <ul class="acct-cloud__list" id="acct-cloud-list" role="list"></ul>
+          <div class="acct-sub" id="acct-soundboard-box" hidden>
+            <h3 class="acct-sub__title">Phone Deck Soundboard</h3>
+            <p class="form__hint">Tap a pad to play sound effects live through your saved Alerts overlay in OBS or TikTok LIVE Studio.</p>
+            <div class="acct-row" id="acct-sb-target-row" hidden>
+              <label class="visually-hidden" for="acct-sb-target">Target Alerts overlay</label>
+              <select id="acct-sb-target"></select>
+            </div>
+            <div class="acct-soundboard__grid" id="acct-sb-grid" role="group" aria-label="Live soundboard pads"></div>
+            <label class="form__choice acct-sb-local">
+              <input type="checkbox" id="acct-sb-local">
+              <span>Also play sound locally on this device</span>
+            </label>
+          </div>
           <div class="acct-sub" id="acct-scene-box" hidden>
             <h3 class="acct-sub__title">1-Link Master Stream Scene</h3>
             <p class="form__hint">Drag and resize your saved cloud overlays on the canvas below, then paste one URL into OBS Studio (16:9) or TikTok LIVE Studio (9:16). Changes slide into place live without reloading your overlays.</p>
@@ -193,6 +206,11 @@
             </div>
             <div class="acct-row">
               <button class="btn btn--sm" type="button" id="acct-recap-download">Download Recap PNG</button>
+              <button class="btn btn--soft btn--sm" type="button" id="acct-recap-save">Save to Past Streams</button>
+            </div>
+            <div class="acct-recaps" id="acct-recaps-wrap" hidden>
+              <h4 class="acct-recaps__title">My Past Streams Archive</h4>
+              <ul class="acct-recaps__list" id="acct-recaps-list" role="list"></ul>
             </div>
           </div>
           <p class="form__status" id="acct-cloud-status" role="status" aria-live="polite"></p>
