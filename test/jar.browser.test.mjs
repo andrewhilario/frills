@@ -86,6 +86,36 @@ test("overlay: Gift Jar drops real TikTok gifts inside chamber and marks FULL wh
   assert.deepEqual(page.problems, [], page.problems.join(" | "));
 });
 
+test("overlay: a packed jar overflows outside, keeps the pile as gifts keep coming, and empties it with the jar", { skip }, async () => {
+  const { base, made } = await withHelper();
+  const count = (name) => page.evaluate(`Number(document.querySelector("canvas.jar__canvas").dataset.${name})`);
+  const onScreen = async () => (await count("bodies")) + (await count("spilled"));
+  await page.goto(`${base}/overlay/jar/?channel=spill_cafe&platform=tiktok&align=center&goalBy=count&target=100000`, { settle: 700 });
+  await until(() => made.length === 1);
+  for (let i = 0; i < 3; i++) made[0].emit("gift", gift(`s${i}`, `Ann${i}`, "Rose", 1, 60));
+  // the boba cup is sized for about 80 small gifts: that many stay in (bodies also counts gifts still to fall), the rest is outside
+  await until(async () => (await count("spilled")) >= 60 && (await count("bodies")) <= 110, 20_000);
+  assert.ok((await count("bodies")) >= 60, "the cup is packed");
+  // more gifts than the 42 the jar remembers: nothing already on screen is taken away
+  const before = await onScreen();
+  for (let i = 0; i < 50; i++) made[0].emit("gift", gift(`m${i}`, `Fan${i}`, "Rose", 1, 1));
+  await until(async () => (await onScreen()) >= before + 45, 20_000);
+  await page.evaluate(`window.dispatchEvent(new CustomEvent("frills:cloud-cmd", { detail: { cmd: "jar:clear" } }))`);
+  await until(async () => (await count("spilled")) === 0);
+
+  const made2 = made.length;
+  await page.goto(`${base}/overlay/jar/?channel=tidy_cafe&platform=tiktok&spill=0&goalBy=count&target=100000`, { settle: 700 });
+  await until(() => made.length > made2);
+  made[made2].emit("gift", gift("t1", "Ann", "Rose", 1, 100));
+  await until(async () => (await count("bodies")) >= 20);
+  assert.equal(await count("spilled"), 0, "with overflow switched off nothing goes outside");
+  // bigger gifts take more room, so the lidded cup keeps fewer of them instead of squashing them together
+  for (let i = 0; i < 3; i++) made[made2].emit("gift", gift(`b${i}`, `Big${i}`, "Galaxy", 1000, 24));
+  await until(async () => (await count("bodies")) > 24); // the big ones are queued
+  await until(async () => (await count("bodies")) <= 45, 20_000);
+  assert.deepEqual(page.problems, [], page.problems.join(" | "));
+});
+
 /**
  * A token being dropped in is above the mouth for a moment, by design, and on a busy computer the shower of a full jar is still falling when
  * the test looks. So this waits (up to 4 seconds) for every token to be inside, then checks they stay inside: a token that really escaped never comes back.

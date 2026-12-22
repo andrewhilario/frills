@@ -1233,6 +1233,8 @@
   .jar[data-jar-size="large"] .jar__box { width: min(12.6em, 86cqw, calc(56cqh * 280 / 340)); max-width: none; max-height: none; }
 }
 .jar__canvas { display: block; width: 100%; height: 100%; object-fit: contain; }
+/* With overflow on, the canvas reaches one jar-width past each side so gifts can pile up there. The overlay's edges still clip it. */
+.jar__canvas--wide { width: 300%; max-width: none; margin-left: -100%; }
 
 .jar__fullbadge {
   position: absolute; left: 50%; top: 48%; transform: translate(-50%, -50%) rotate(-6deg); z-index: 3;

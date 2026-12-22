@@ -3,6 +3,7 @@
 // rising fizz bubbles, splash droplets, and real gravity/collision stacking for dropped TikTok LIVE gifts.
 
 import { hueShift, liquidFor } from "./jar-color.js";
+import { capacityOf, dropBody, glassAt, radiusFor, stepWorld, trimOutside } from "./jar-physics.js";
 
 const W = 280;
 const H = 340;
@@ -37,10 +38,10 @@ function ellipseWall(cx, cy, rx, ry, y) {
   return { cx, left: cx - half, right: cx + half };
 }
 
-const VESSELS = {
+export const VESSELS = {
 
   boba: {
-    cx: 140, mouthY: 72, mouthRx: 26, mouthRy: 6, liqTop: 132, liqBot: 298, fullPile: 22,
+    cx: 140, mouthY: 72, mouthRx: 26, mouthRy: 6, liqTop: 132, liqBot: 298,
     art: { src: "/jar-art/boba.webp", x: 58, y: 0, w: 163, h: 326, shadowY: 324, shadowRx: 52, spillY: 124, spillRx: 58 },
     chamberPath(ctx) {
       ctx.beginPath();
@@ -76,7 +77,7 @@ const VESSELS = {
   },
 
   potion: {
-    cx: 140, mouthY: 108, mouthRx: 20, mouthRy: 6, liqTop: 170, liqBot: 300, fullPile: 22,
+    cx: 140, mouthY: 108, mouthRx: 20, mouthRy: 6, liqTop: 170, liqBot: 300,
     art: { src: "/jar-art/potion.webp", x: 30, y: 0, w: 221, h: 332, shadowY: 328, shadowRx: 66 },
     chamberPath(ctx) {
       ctx.beginPath();
@@ -101,7 +102,7 @@ const VESSELS = {
   },
 
   piggy: {
-    cx: 140, mouthY: 70, mouthRx: 30, mouthRy: 5, liqTop: 118, liqBot: 274, fullPile: 30,
+    cx: 140, mouthY: 70, mouthRx: 30, mouthRy: 5, liqTop: 118, liqBot: 274,
     art: { src: "/jar-art/piggy.webp", x: 12, y: 32, w: 256, h: 294, shadowY: 324, shadowRx: 86, spillY: 74, spillRx: 32 },
     chamberPath(ctx) {
       ctx.beginPath();
@@ -126,7 +127,7 @@ const VESSELS = {
   },
 
   cat: {
-    cx: 140, mouthY: 82, mouthRx: 46, mouthRy: 10, liqTop: 136, liqBot: 298, fullPile: 28,
+    cx: 140, mouthY: 82, mouthRx: 46, mouthRy: 10, liqTop: 136, liqBot: 298,
     art: { src: "/jar-art/cat.webp", x: 25, y: 28, w: 230, h: 298, shadowY: 324, shadowRx: 78, spillY: 76, spillRx: 52 },
     chamberPath(ctx) {
       ctx.beginPath();
@@ -147,7 +148,7 @@ const VESSELS = {
   },
 
   frog: {
-    cx: 140, mouthY: 88, mouthRx: 52, mouthRy: 10, liqTop: 120, liqBot: 276, fullPile: 30,
+    cx: 140, mouthY: 88, mouthRx: 52, mouthRy: 10, liqTop: 120, liqBot: 276,
     art: { src: "/jar-art/frog.webp", x: 11, y: 38, w: 258, h: 288, shadowY: 324, shadowRx: 88 },
     chamberPath(ctx) {
       ctx.beginPath();
@@ -171,7 +172,7 @@ const VESSELS = {
   },
 
   arcade: {
-    cx: 140, mouthY: 64, mouthRx: 44, mouthRy: 6, liqTop: 74, liqBot: 268, fullPile: 30,
+    cx: 140, mouthY: 64, mouthRx: 44, mouthRy: 6, liqTop: 74, liqBot: 268,
     art: { src: "/jar-art/arcade.webp", x: 55, y: 4, w: 170, h: 322, shadowY: 324, shadowRx: 66, internalSpawn: true, spillY: 72, spillRx: 52 },
     chamberPath(ctx) {
       ctx.beginPath();
@@ -197,7 +198,7 @@ const VESSELS = {
   },
 
   bunny: {
-    cx: 140, mouthY: 112, mouthRx: 50, mouthRy: 8, liqTop: 158, liqBot: 292, fullPile: 28,
+    cx: 140, mouthY: 112, mouthRx: 50, mouthRy: 8, liqTop: 158, liqBot: 292,
     art: { src: "/jar-art/bunny.webp", x: 26, y: 6, w: 228, h: 316, shadowY: 322, shadowRx: 78, spillY: 112, spillRx: 54 },
     chamberPath(ctx) {
       ctx.beginPath();
@@ -222,7 +223,7 @@ const VESSELS = {
   },
 
   heart: {
-    cx: 140, mouthY: 65, mouthRx: 42, mouthRy: 7, liqTop: 108, liqBot: 266, fullPile: 26,
+    cx: 140, mouthY: 65, mouthRx: 42, mouthRy: 7, liqTop: 108, liqBot: 266,
     art: { src: "/jar-art/heart.webp", x: 14, y: 56, w: 252, h: 266, shadowY: 322, shadowRx: 64, spillY: 66, spillRx: 44 },
     chamberPath(ctx) {
       ctx.beginPath();
@@ -262,7 +263,7 @@ const VESSELS = {
   },
 
   star: {
-    cx: 133, mouthY: 104, mouthRx: 36, mouthRy: 7, liqTop: 146, liqBot: 294, fullPile: 26,
+    cx: 133, mouthY: 104, mouthRx: 36, mouthRy: 7, liqTop: 146, liqBot: 294,
     art: { src: "/jar-art/star.webp", x: 27, y: 6, w: 226, h: 316, shadowY: 322, shadowRx: 68, spillY: 104, spillRx: 38 },
     chamberPath(ctx) {
       ctx.beginPath();
@@ -319,7 +320,7 @@ const VESSELS = {
   },
 
   bear: {
-    cx: 140, mouthY: 77, mouthRx: 42, mouthRy: 7, liqTop: 124, liqBot: 284, fullPile: 30,
+    cx: 140, mouthY: 77, mouthRx: 42, mouthRy: 7, liqTop: 124, liqBot: 284,
     art: { src: "/jar-art/bear.webp", x: 14, y: 44, w: 252, h: 278, shadowY: 322, shadowRx: 86, spillY: 77, spillRx: 44 },
     chamberPath(ctx) {
       ctx.beginPath();
@@ -344,7 +345,7 @@ const VESSELS = {
   },
 
   honey: {
-    cx: 135, mouthY: 113, mouthRx: 40, mouthRy: 7, liqTop: 156, liqBot: 298, fullPile: 26,
+    cx: 135, mouthY: 113, mouthRx: 40, mouthRy: 7, liqTop: 156, liqBot: 298,
     art: { src: "/jar-art/honey.webp", x: 32, y: 6, w: 215, h: 316, shadowY: 322, shadowRx: 66, spillY: 113, spillRx: 40 },
     chamberPath(ctx) {
       ctx.beginPath();
@@ -369,7 +370,7 @@ const VESSELS = {
   },
 
   gacha: {
-    cx: 140, mouthY: 20, mouthRx: 41, mouthRy: 6, liqTop: 50, liqBot: 224, fullPile: 30,
+    cx: 140, mouthY: 20, mouthRx: 41, mouthRy: 6, liqTop: 50, liqBot: 224,
     art: { src: "/jar-art/gacha.webp", x: 18, y: 6, w: 245, h: 316, shadowY: 322, shadowRx: 80, spillY: 20, spillRx: 42 },
     chamberPath(ctx) {
       ctx.beginPath();
@@ -394,7 +395,7 @@ const VESSELS = {
   },
 
   ghost: {
-    cx: 140, mouthY: 75, mouthRx: 46, mouthRy: 7, liqTop: 100, liqBot: 298, fullPile: 30,
+    cx: 140, mouthY: 75, mouthRx: 46, mouthRy: 7, liqTop: 100, liqBot: 298,
     art: { src: "/jar-art/ghost.webp", x: 14, y: 66, w: 252, h: 256, shadowY: 322, shadowRx: 90, spillY: 75, spillRx: 46 },
     chamberPath(ctx) {
       ctx.beginPath();
@@ -438,7 +439,7 @@ const VESSELS = {
   },
 
   aquarium: {
-    cx: 140, mouthY: 67, mouthRx: 48, mouthRy: 7, liqTop: 88, liqBot: 254, fullPile: 30,
+    cx: 140, mouthY: 67, mouthRx: 48, mouthRy: 7, liqTop: 88, liqBot: 254,
     art: { src: "/jar-art/aquarium.webp", x: 14, y: 55, w: 252, h: 267, shadowY: 322, shadowRx: 86, spillY: 67, spillRx: 48 },
     chamberPath(ctx) {
       ctx.beginPath();
@@ -500,13 +501,20 @@ export function createJarCanvas(container, { reducedMotion = () => false } = {})
   let isFull = false;
   let palette = { accent: [255, 204, 0], pop: [255, 68, 136], bg: [255, 255, 255], text: [34, 34, 34] };
 
-  const MAX_PHYSICS_BODIES = 48;
-  const bodies = []; // persistent active & stacked 2D rigid-body gift tokens inside the vessel
+  const bodies = []; // every gift on screen, in the jar or spilled around it (see jar-physics.js)
   const spawnQueue = []; // staggered multi-gift & fill-proportional token shower queue
   const spawnedItemUids = new Set(); // ensures logical gift items aren't re-spawned on later syncs
   const splashes = []; // liquid splash droplets when gifts hit the wave surface
   const overflowDrops = []; // spilling tokens cascading over brim when full
   const overflowDrips = []; // glowing liquid beads overflowing the rim
+  const sprites = new Map(); // each gift picture drawn once, then stamped wherever its gifts are
+  let spill = false;
+  let pad = 0; // how far the canvas reaches past each side of the jar, in its own units
+  let minX = 0;
+  let maxX = W;
+  const spilling = () => spill && showDrops;
+  const vessel = () => VESSELS[design] || VESSELS.boba;
+  const wake = () => { for (const b of bodies) { b.asleep = false; b.calm = 0; b.age = 0; } };
   const bubbles = Array.from({ length: 14 }, (_, i) => ({
     offset: (i / 14),
     speed: 0.16 + (i % 5) * 0.045,
@@ -551,24 +559,30 @@ export function createJarCanvas(container, { reducedMotion = () => false } = {})
   }
 
   function syncBodiesCount() {
-    const v = VESSELS[design] || VESSELS.boba;
-    canvas.dataset.bodies = String(bodies.length + spawnQueue.length);
+    const v = vessel();
+    let spilled = 0;
     let escaped = 0;
     for (const b of bodies) {
-      const wall = v.wallBounds(b.y);
-      if (b.y < v.mouthY - 0.5 || b.x - b.r < wall.left - 1.5 || b.x + b.r > wall.right + 1.5) escaped += 1;
+      if (b.out) { spilled += 1; continue; }
+      const wall = glassAt(v, b.y);
+      if (b.y >= v.mouthY && (b.x - b.r < wall.left - 1.5 || b.x + b.r > wall.right + 1.5)) escaped += 1;
     }
+    canvas.dataset.bodies = String(bodies.length - spilled + spawnQueue.length);
+    canvas.dataset.spilled = String(spilled);
     canvas.dataset.escaped = String(escaped);
   }
 
   function resize() {
     const cssScale = container.clientWidth > 0 ? container.clientWidth / W : 1;
     dpr = Math.min(3, Math.max(2, cssScale * (globalThis.devicePixelRatio || 1)));
-    const pxW = Math.round(W * dpr);
+    pad = spilling() ? W : 0;
+    canvas.classList.toggle("jar__canvas--wide", pad > 0);
+    const pxW = Math.round((W + 2 * pad) * dpr);
     const pxH = Math.round(H * dpr);
     if (canvas.width !== pxW || canvas.height !== pxH) {
       canvas.width = pxW;
       canvas.height = pxH;
+      sprites.clear();
     }
   }
   resize();
@@ -590,48 +604,73 @@ export function createJarCanvas(container, { reducedMotion = () => false } = {})
     return entry;
   }
 
-  function makeBody(item, fromTop = true, subIndex = 0) {
-    const v = VESSELS[design] || VESSELS.boba;
-    const unitDiamonds = Math.max(1, Number(item.diamonds) || Number(item.amount) || 1);
-    const r = unitDiamonds >= 1000 ? 17.5 : unitDiamonds >= 100 ? 15.5 : 13.5;
-    spawnCounter += 1;
-    const phi = ((spawnCounter * 0.6180339887) % 1) * 2 - 1;
-    const spread = Math.max(-1, Math.min(1, phi * 0.78 + (Math.random() * 2 - 1) * 0.22));
-    let x = v.cx;
-    let yStart;
-    if (fromTop) {
-      yStart = v.mouthY + r * 0.25 + (subIndex % 2) * 2;
-      const topWall = v.wallBounds(yStart);
-      const minX = topWall.left + r + 1;
-      const maxX = topWall.right - r - 1;
-      x = maxX > minX
-        ? Math.max(minX, Math.min(maxX, topWall.cx + spread * (maxX - topWall.cx)))
-        : topWall.cx;
-    } else {
-      const rowHeight = r * 1.65;
-      const layer = Math.floor(subIndex / 3);
-      const targetY = Math.max(v.liqTop + r, v.liqBot - r - layer * rowHeight);
-      const wb = v.wallBounds(targetY);
-      const usableHalf = Math.max(4, (wb.right - wb.left) * 0.5 - r - 1);
-      x = wb.cx + spread * usableHalf;
-      yStart = Math.min(targetY, v.bottomY(x) - r);
+  /** How far the overlay really shows on each side, so nothing lands where nobody can see it. */
+  function measure() {
+    const box = container.getBoundingClientRect();
+    const host = container.parentElement?.getBoundingClientRect();
+    const scale = box.width ? W / box.width : 0;
+    minX = host && scale ? Math.max(-pad, (host.left - box.left) * scale) : 0;
+    maxX = host && scale ? Math.min(W + pad, (host.right - box.left) * scale) : W;
+  }
+
+  /** How many gifts the floor beside the jar takes before the highest of them go. */
+  function outsideLimit() {
+    const v = vessel();
+    const foot = v.art.shadowRx * 0.9;
+    const room = Math.max(0, v.cx - foot - minX) + Math.max(0, maxX - v.cx - foot);
+    return Math.min(170, Math.round((room * (v.art.shadowY - v.mouthY) * 0.5) / 260));
+  }
+
+  /** One more gift falls toward the jar. A packed jar sends it over the rim (overflow on) or gives up its oldest gift (off). */
+  function add(item, subIndex) {
+    const v = vessel();
+    const r = radiusFor(Math.max(1, Number(item.diamonds) || Number(item.amount) || 1));
+    if (!spilling()) {
+      // A lid cannot be squeezed past: stop a little under the brim, with a bigger gift counting for more.
+      const size = (radius) => (radius / radiusFor(1)) ** 2;
+      let used = bodies.reduce((n, b) => n + size(b.r), size(r));
+      const had = bodies.length;
+      while (bodies.length && used > capacityOf(v) * 0.9) used -= size(bodies.shift().r);
+      if (bodies.length < had) wake();
     }
-    return {
-      uid: `${item.uid}:${subIndex}`,
-      parentUid: item.uid,
-      spawnIdx: spawnCounter,
-      picture: item.picture || "",
-      amount: unitDiamonds,
-      r,
-      x,
-      y: yStart,
-      vx: fromTop ? (Math.random() - 0.5) * 46 : 0,
-      vy: fromTop ? 190 + Math.random() * 60 : 0,
-      angle: (Math.random() - 0.5) * 0.7,
-      vAngle: fromTop ? (Math.random() - 0.5) * 3.5 : 0,
-      splashed: !fromTop,
-      supported: false,
-    };
+    spawnCounter += 1;
+    bodies.push(dropBody(v, r, spawnCounter, { uid: `${item.uid}:${subIndex}`, parentUid: item.uid, picture: item.picture || "", splashed: false }));
+  }
+
+  /** A saved jar coming back, or reduced motion: the same physics, run unseen until everything has landed. */
+  function settleNow() {
+    for (let i = 0; i < 1500 && (spawnQueue.length || bodies.some((b) => !b.asleep)); i++) {
+      if (spawnQueue.length && i % 2 === 0) {
+        const next = spawnQueue.shift();
+        add(next.item, next.subIndex);
+      }
+      stepWorld(bodies, vessel(), { dt: 1 / 60, open: spilling(), minX, maxX });
+      trimOutside(bodies, outsideLimit());
+    }
+  }
+
+  function sprite(b) {
+    const size = b.r * 2 + 12; // room for the drop shadow
+    const key = `${b.picture}|${b.r}|${getImg(b.picture)?.ready ? 1 : 0}`;
+    let made = sprites.get(key);
+    if (!made) {
+      made = document.createElement("canvas");
+      made.width = made.height = Math.ceil(size * dpr);
+      const c = made.getContext("2d");
+      c.setTransform(made.width / size, 0, 0, made.width / size, 0, 0);
+      drawToken(c, { picture: b.picture, r: b.r, x: size / 2, y: size / 2, angle: 0 }, palette, getImg);
+      sprites.set(key, made);
+    }
+    return made;
+  }
+
+  function drawBody(b) {
+    const size = b.r * 2 + 12;
+    ctx.save();
+    ctx.translate(b.x, b.y);
+    ctx.rotate(b.angle);
+    ctx.drawImage(sprite(b), -size / 2, -size / 2, size, size);
+    ctx.restore();
   }
 
   function spawnOverflow(item, count = 4) {
@@ -642,7 +681,7 @@ export function createJarCanvas(container, { reducedMotion = () => false } = {})
     const fallbackPic = bodies.length ? bodies[bodies.length - 1]?.picture : "";
     const pic = item?.picture || fallbackPic || "";
 
-    if (showDrops) {
+    if (showDrops && !spilling()) { // with overflow on, real gifts spill and stay; no made-up ones
       for (let i = 0; i < count; i++) {
         if (overflowDrops.length >= 20) overflowDrops.shift();
         spillSide *= -1;
@@ -677,171 +716,35 @@ export function createJarCanvas(container, { reducedMotion = () => false } = {})
     }
   }
 
-  function stepPhysics(dt, headless = false) {
-    const v = VESSELS[design] || VESSELS.boba;
+  function stepPhysics(dt) {
+    const v = vessel();
     const liquidY = v.liqBot - (Math.max(0, Math.min(100, smoothPercent)) / 100) * (v.liqBot - v.liqTop);
-    const subSteps = 3;
-    const h = dt / subSteps;
-    const gravity = 940;
-    const maxPile = v.fullPile || 28;
 
-    if (!headless) {
-      while (spawnQueue.length && spawnQueue[0].readyAt <= simTime) {
-        const nextSpawn = spawnQueue.shift();
-        if (bodies.length >= maxPile) bodies.shift();
-        bodies.push(makeBody(nextSpawn.item, true, nextSpawn.subIndex));
-      }
-
-      if (isFull) {
-        spillAccum += dt;
-        if (spillAccum >= 0.34) {
-          spillAccum = 0;
-          const pick = bodies.length ? bodies[Math.floor(Math.random() * bodies.length)] : null;
-          spawnOverflow(pick, 1);
-        }
-      } else {
+    while (spawnQueue.length && spawnQueue[0].readyAt <= simTime) {
+      const next = spawnQueue.shift();
+      add(next.item, next.subIndex);
+    }
+    if (isFull) {
+      spillAccum += dt;
+      if (spillAccum >= 0.34) {
         spillAccum = 0;
+        const pick = bodies.length ? bodies[Math.floor(Math.random() * bodies.length)] : null;
+        spawnOverflow(pick, 1);
       }
+    } else {
+      spillAccum = 0;
     }
 
-    const bodyCount = bodies.length;
-    for (let s = 0; s < subSteps; s++) {
-      for (let i = 0; i < bodyCount; i++) {
-        const b = bodies[i];
-        const inLiquid = showLiquid && smoothPercent > 2 && b.y + b.r * 0.5 >= liquidY;
+    stepWorld(bodies, v, { dt, open: spilling(), minX, maxX });
+    trimOutside(bodies, outsideLimit());
 
-        if (!headless && !b.splashed && inLiquid && b.vy > 70) {
-          b.splashed = true;
-          for (let k = 0; k < 5; k++) {
-            splashes.push({
-              x: b.x + (Math.random() - 0.5) * 14,
-              y: liquidY,
-              vx: (Math.random() - 0.5) * 110,
-              vy: -60 - Math.random() * 85,
-              life: 1,
-            });
-          }
-        }
-
-        b.vy += gravity * h;
-        if (inLiquid) {
-          b.vx *= Math.pow(0.65, h);
-          b.vy *= Math.pow(0.88, h);
-        }
-        b.vAngle *= Math.pow(0.12, h);
-
-        b.x += b.vx * h;
-        b.y += b.vy * h;
-        b.angle += b.vAngle * h;
-
-        const wall = v.wallBounds(b.y);
-        if (b.x - b.r < wall.left) {
-          b.x = wall.left + b.r;
-          b.vx = Math.abs(b.vx) > 20 ? Math.abs(b.vx) * 0.22 : 0;
-        } else if (b.x + b.r > wall.right) {
-          b.x = wall.right - b.r;
-          b.vx = Math.abs(b.vx) > 20 ? -Math.abs(b.vx) * 0.22 : 0;
-        }
-
-        const fy = v.bottomY(b.x);
-        if (b.y + b.r >= fy) {
-          b.y = fy - b.r;
-          if (b.vy > 48) b.vy = -b.vy * 0.14;
-          else if (b.vy > 0) b.vy = 0;
-          b.vx *= 0.82;
-          b.vAngle = Math.abs(b.vx) > 8 ? b.vx / Math.max(12, b.r) : 0;
-          b.supported = true;
-        } else {
-          b.supported = false;
-        }
-      }
-
-      // Multi-pass 2D rigid-body circle collision + anti-totem-pole lateral roll (Matter.js style)
-      for (let pass = 0; pass < 6; pass++) {
-        for (let i = 0; i < bodyCount; i++) {
-          const a = bodies[i];
-          for (let j = i + 1; j < bodyCount; j++) {
-            const b = bodies[j];
-            const dx = b.x - a.x;
-            const dy = b.y - a.y;
-            const minD = a.r + b.r - 0.8;
-            const d2 = dx * dx + dy * dy;
-            if (d2 >= minD * minD) continue;
-
-            const dist = Math.sqrt(d2);
-            const fallbackDir = (a.spawnIdx + b.spawnIdx) % 2 === 0 ? 1 : -1;
-            const nx = dist > 0.01 ? dx / dist : fallbackDir * 0.48;
-            const ny = dist > 0.01 ? dy / dist : -0.877;
-            const pen = minD - dist;
-
-            const aLower = a.y > b.y;
-            const wA = aLower ? 0.25 : 0.75;
-            const wB = 1 - wA;
-
-            a.x -= nx * pen * wA;
-            a.y -= ny * pen * wA;
-            b.x += nx * pen * wB;
-            b.y += ny * pen * wB;
-
-            // +y is downward: larger y supports the token resting above it
-            if (dy > 0.25 * minD) a.supported = true;
-            else if (dy < -0.25 * minD) b.supported = true;
-
-            if (pass === 0) {
-              const upper = a.y < b.y ? a : b;
-              if (Math.abs(nx) < 0.38 && (!upper.supported || Math.abs(upper.vy) > 18)) {
-                const rollDir = Math.abs(dx) > 0.4 ? Math.sign(dx) : fallbackDir;
-                upper.vx += rollDir * 52;
-                upper.x += rollDir * 0.8;
-              }
-              const rvx = b.vx - a.vx;
-              const rvy = b.vy - a.vy;
-              const vn = rvx * nx + rvy * ny;
-              if (vn < 0) {
-                const jImp = -1.14 * vn;
-                a.vx -= jImp * nx * wA;
-                a.vy -= jImp * ny * wA;
-                b.vx += jImp * nx * wB;
-                b.vy += jImp * ny * wB;
-                a.angle -= (nx * pen * wA) / Math.max(10, a.r);
-                b.angle += (nx * pen * wB) / Math.max(10, b.r);
-              }
-            }
-          }
-        }
-
-        // Re-clamp against top mouth, outer curved walls & bottom floor after every solver iteration
-        for (let i = 0; i < bodyCount; i++) {
-          const b = bodies[i];
-          const topLimit = v.mouthY + b.r * 0.2;
-          if (b.y < topLimit) {
-            b.y = topLimit;
-            if (b.vy < 0) b.vy = 0;
-          }
-          const wall = v.wallBounds(b.y);
-          if (b.x - b.r < wall.left) b.x = wall.left + b.r;
-          if (b.x + b.r > wall.right) b.x = wall.right - b.r;
-          const fy = v.bottomY(b.x);
-          if (b.y + b.r > fy) {
-            b.y = fy - b.r;
-            if (b.vy > 0) b.vy = 0;
-            b.supported = true;
-          }
-        }
-      }
-
-      // Sleep damping on slow supported tokens so the stacked pile rests solidly
-      for (let i = 0; i < bodyCount; i++) {
-        const b = bodies[i];
-        if (b.supported && Math.hypot(b.vx, b.vy) < 28) {
-          b.vx *= 0.7;
-          b.vy *= 0.7;
-          b.vAngle *= 0.6;
-        }
+    for (const b of bodies) {
+      if (b.splashed || b.out || !showLiquid || smoothPercent <= 2 || b.y + b.r * 0.5 < liquidY || b.vy <= 70) continue;
+      b.splashed = true;
+      for (let k = 0; k < 3; k++) {
+        splashes.push({ x: b.x + (Math.random() - 0.5) * 14, y: liquidY, vx: (Math.random() - 0.5) * 110, vy: -60 - Math.random() * 85, life: 1 });
       }
     }
-
-    if (headless) return;
 
     // Update liquid splash droplets
     for (let i = splashes.length - 1; i >= 0; i--) {
@@ -909,8 +812,8 @@ export function createJarCanvas(container, { reducedMotion = () => false } = {})
     const v = VESSELS[design] || VESSELS.boba;
     const artEntry = v.art ? getImg(v.art.src) : null;
     const artReady = Boolean(artEntry?.ready && !artEntry?.failed);
-    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    ctx.clearRect(0, 0, W, H);
+    ctx.setTransform(dpr, 0, 0, dpr, pad * dpr, 0);
+    ctx.clearRect(-pad, 0, W + 2 * pad, H);
 
     // Layer 0: Ambient contact shadow under jar base
     const shadowY = artReady ? v.art.shadowY : 312;
@@ -1000,11 +903,12 @@ export function createJarCanvas(container, { reducedMotion = () => false } = {})
     ctx.restore(); // end liquid glass clip
 
     // Layer 3a: Gifts strictly inside vessel / behind PNG glass & front rim
+    const inGlass = (b) => !b.out && b.y >= v.mouthY;
     if (showDrops && bodies.length) {
       ctx.save();
       (v.dropPath || v.chamberPath)(ctx);
       ctx.clip();
-      for (const b of bodies) drawToken(ctx, b, palette, getImg);
+      for (const b of bodies) if (inGlass(b)) drawBody(b);
       ctx.restore();
     }
 
@@ -1020,6 +924,8 @@ export function createJarCanvas(container, { reducedMotion = () => false } = {})
       ctx.stroke();
       ctx.restore();
     }
+    // Gifts above the mouth or spilled around the jar are in front of it.
+    if (showDrops) for (const b of bodies) if (!inGlass(b)) drawBody(b);
     drawOverflow(ctx);
   }
 
@@ -1047,13 +953,17 @@ export function createJarCanvas(container, { reducedMotion = () => false } = {})
   }
 
   return {
-    setConfig({ design: d, showLiquid: liq, showDrops: drops, vars, tintHue: tint = null }) {
+    setConfig({ design: d, showLiquid: liq, showDrops: drops, spill: over, vars, tintHue: tint = null }) {
       const nextDesign = Object.hasOwn(VESSELS, d) ? d : "boba";
       const changed = nextDesign !== design;
       design = nextDesign;
       showLiquid = Boolean(liq);
       showDrops = Boolean(drops);
+      spill = Boolean(over);
       resize();
+      measure();
+      sprites.clear();
+      if (!spilling()) for (let i = bodies.length - 1; i >= 0; i--) if (bodies[i].out) bodies.splice(i, 1);
       if (VESSELS[design]?.art) getImg(VESSELS[design].art.src);
       if (vars) {
         palette = {
@@ -1068,71 +978,60 @@ export function createJarCanvas(container, { reducedMotion = () => false } = {})
         const colors = liquidFor(tintHue); // the liquid, glow and splashes follow the jar's color
         palette = { ...palette, accent: colors.accent, pop: colors.pop };
       }
-      if (changed) {
-        for (const b of bodies) {
-          b.vx += (Math.random() - 0.5) * 35;
-          b.supported = false;
-        }
-      }
+      if (changed) wake(); // the gifts fit themselves to the new jar
       ensureRunning();
     },
     sync({ percent, full, items, droppedUid = "" }) {
       const wasFull = isFull;
       targetPercent = Math.max(0, Math.min(100, Number(percent) || 0));
       isFull = Boolean(full);
+      measure();
       const keep = new Set(items.map((it) => it.uid));
-      for (let i = bodies.length - 1; i >= 0; i--) {
-        if (!keep.has(bodies[i].parentUid)) bodies.splice(i, 1);
-      }
-      for (let i = spawnQueue.length - 1; i >= 0; i--) {
-        if (!keep.has(spawnQueue[i].item.uid)) spawnQueue.splice(i, 1);
+      // With overflow on, a gift stays where it is when it drops off the end of the list; only emptying the jar removes it.
+      if (!spilling() || !items.length) {
+        const had = bodies.length;
+        for (let i = bodies.length - 1; i >= 0; i--) {
+          if (!keep.has(bodies[i].parentUid)) bodies.splice(i, 1);
+        }
+        for (let i = spawnQueue.length - 1; i >= 0; i--) {
+          if (!keep.has(spawnQueue[i].item.uid)) spawnQueue.splice(i, 1);
+        }
+        if (bodies.length < had) wake();
       }
       for (const uid of [...spawnedItemUids]) {
         if (!keep.has(uid)) spawnedItemUids.delete(uid);
       }
       const initialLoad = !hasSyncedOnce && !droppedUid;
       hasSyncedOnce = true;
-      const fullPile = (VESSELS[design] || VESSELS.boba).fullPile || 40;
-      const desiredFillBodies = targetPercent <= 0 ? 0 : Math.max(1, Math.round((Math.min(100, targetPercent) / 100) * fullPile));
-      let addedBatch = false;
+      const instant = initialLoad || reducedMotion();
+      const room = capacityOf(vessel()); // the jar is packed to the brim at 100%
+      const wanted = targetPercent <= 0 ? 0 : Math.max(1, Math.round((targetPercent / 100) * room));
+      let added = false;
       let droppedItem = null;
       for (let idx = 0; idx < items.length; idx++) {
         const it = items[idx];
         if (droppedUid && it.uid === droppedUid) droppedItem = it;
         if (spawnedItemUids.has(it.uid)) continue;
         spawnedItemUids.add(it.uid);
+        added = true;
 
-        const rawCount = Math.max(1, Math.round(Number(it.count) || 1));
-        const byCount = Math.min(24, rawCount);
-        const currentTotal = bodies.length + spawnQueue.length;
-        const neededForFill = idx === items.length - 1 ? Math.max(0, desiredFillBodies - currentTotal) : 0;
-        const spawnCount = Math.max(1, Math.min(fullPile, Math.max(byCount, neededForFill)));
-
-        if (!initialLoad && !reducedMotion()) {
-          bodies.push(makeBody(it, true, 0));
-          const interval = spawnCount > 14 ? 0.032 : 0.052;
-          const baseReady = spawnQueue.length ? Math.max(simTime, spawnQueue[spawnQueue.length - 1].readyAt) : simTime;
-          for (let k = 1; k < spawnCount; k++) {
-            spawnQueue.push({ item: it, subIndex: k, readyAt: baseReady + k * interval });
-          }
-        } else {
-          for (let k = 0; k < spawnCount; k++) {
-            bodies.push(makeBody(it, false, k));
-          }
-          addedBatch = true;
-        }
+        const most = spilling() ? Math.max(60, room) : room; // gifts one event may drop
+        const byCount = Math.min(spilling() ? 60 : 24, Math.max(1, Math.round(Number(it.count) || 1)));
+        const inJar = bodies.filter((b) => !b.out).length + spawnQueue.length;
+        const needed = idx === items.length - 1 ? Math.max(0, wanted - inJar) : 0;
+        const spawnCount = Math.max(1, Math.min(most, Math.max(byCount, needed)));
+        const interval = spawnCount > 14 ? 0.032 : 0.052;
+        const start = spawnQueue.length ? Math.max(simTime, spawnQueue[spawnQueue.length - 1].readyAt + interval) : simTime;
+        for (let k = 0; k < spawnCount; k++) spawnQueue.push({ item: it, subIndex: k, readyAt: start + k * interval });
       }
-      let overflow = bodies.length + spawnQueue.length - fullPile;
-      while (overflow > 0 && bodies.length > 0) {
-        bodies.shift();
-        overflow -= 1;
-      }
-      if (overflow > 0 && spawnQueue.length > overflow) {
-        spawnQueue.splice(0, overflow);
-      }
-      if (addedBatch) {
+      const most = room + (spilling() ? outsideLimit() : 0); // never queue more than can be shown
+      if (spawnQueue.length > most) spawnQueue.splice(0, spawnQueue.length - most);
+      if (added && instant) {
         smoothPercent = targetPercent;
-        for (let i = 0; i < 75; i++) stepPhysics(0.016, true);
+        settleNow();
+      } else if (spawnQueue.length && spawnQueue[0].readyAt <= simTime) {
+        const next = spawnQueue.shift(); // the first one falls at once
+        add(next.item, next.subIndex);
       }
       if (!wasFull && isFull) {
         spawnOverflow(droppedItem || items[items.length - 1], 7);
@@ -1183,7 +1082,7 @@ function drawToken(ctx, b, palette, getImg) {
 
   const entry = getImg(b.picture);
   if (entry?.ready && !entry.failed) {
-    ctx.drawImage(entry.img, -b.r * 0.92, -b.r * 0.92, b.r * 1.84, b.r * 1.84);
+    ctx.drawImage(entry.img, -b.r * 1.1, -b.r * 1.1, b.r * 2.2, b.r * 2.2); // a touch wider than the piece, so a pile reads as packed
   } else {
     // Faceted glowing 3D gem fallback while image loads or lacks picture
     ctx.fillStyle = withAlpha(palette.pop, 0.92);

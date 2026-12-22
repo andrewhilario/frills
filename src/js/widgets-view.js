@@ -1258,6 +1258,7 @@ export function createJarView(host) {
         design,
         showLiquid: Boolean(next.showLiquid),
         showDrops: Boolean(next.showDrops),
+        spill: Boolean(next.spill),
         vars: readThemeVars(next),
         tintHue: jarTargetHue(next),
       });
