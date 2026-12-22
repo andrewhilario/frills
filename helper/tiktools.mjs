@@ -160,6 +160,20 @@ export function normalizeTikToolsError(err) {
   return err instanceof Error ? err : new Error(msg || code || "TikTools connection error");
 }
 
+/** Why TikTools turns this key away (401/402/403 or an ended trial), or "" when it does not or cannot be asked. Never contains the key. */
+async function refusalReason(url, apiKey, body) {
+  try {
+    const res = await fetch(url, { method: "POST", headers: { "Content-Type": "application/json", "x-api-key": apiKey }, body: JSON.stringify(body), signal: AbortSignal.timeout(8000) });
+    const data = await res.json().catch(() => null);
+    if (res.ok && data?.status_code === 0) return "";
+    const why = String(data?.error || data?.message || `HTTP ${res.status}`);
+    // their pricing page gives the ended-trial words but not the status they come with
+    return [401, 402, 403].includes(res.status) || /evaluation period/i.test(why) ? why.replaceAll(apiKey, "<key>").slice(0, 120) : "";
+  } catch {
+    return "";
+  }
+}
+
 /**
  * Drop-in connection wrapper over `@tiktool/live` (`TikTokLive`) implementing the interface
  * `helper/rooms.mjs` expects (`connect(roomId?)`, `disconnect()`, `roomId`, `roomInfo`, and events:
@@ -212,7 +226,13 @@ export class TikToolsConnection extends EventEmitter {
       await client.connect();
     } catch (err) {
       this.teardown(client);
-      throw normalizeTikToolsError(err);
+      const out = normalizeTikToolsError(err);
+      // The library throws TikTools' answer away: an ended trial or a bad key reads as "no credentials", or with no room id as "not live"
+      // (which would tell a streamer who is LIVE that they are not). So ask once more for the reason.
+      const path = /connection credentials/i.test(out.message) ? "ws_credentials" : !cleanRoomId && out.name === "UserOfflineError" ? "room_id" : "";
+      const why = path && (await refusalReason(`${this.signServerUrl}/webcast/${path}`, this.apiKey, { unique_id: this.uniqueId, ...(cleanRoomId && { room_id: cleanRoomId }) }));
+      if (why) throw new Error(`TikTools refused: ${why}`);
+      throw out;
     }
     if (this.closed) {
       this.teardown(client);

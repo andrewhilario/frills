@@ -279,6 +279,12 @@ export function createHelper({ distDir, factory = realFactory, tikToolsFactory: 
       signing.note();
       if (tikToolsStats) tikToolsStats.rateLimited += 1;
     },
+    // Without this, "the backup was never needed" and "the backup fails every time" both read as 0 connects.
+    onTikToolsFailed: (reason) => {
+      if (!tikToolsStats) return;
+      tikToolsStats.failed = (tikToolsStats.failed ?? 0) + 1;
+      tikToolsStats.lastError = String(reason ?? "").replaceAll(ttKey, "<key>").slice(0, 160);
+    },
     onSigned: (info) => {
       if (info?.provider === "tiktools") {
         if (tikToolsStats) tikToolsStats.connects += 1;

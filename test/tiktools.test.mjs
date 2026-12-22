@@ -525,3 +525,62 @@ test("editor-only preview tabs never spill over into TikTools on editor_room_gua
   await Promise.all([obs1.close(), obs2.close()]);
   await h.close();
 });
+
+test("a backup that refuses the key says why, in the log and on /health, instead of looking unused", async (t) => {
+  // a bad key is 401 (seen live); the ended-trial status is not published, so one answer here is matched by its words alone
+  const tikTools = http.createServer((req, res) => {
+    const [status, error] = req.url.endsWith("/room_id") ? [401, "Invalid API key"] : [429, "Evaluation period ended"];
+    res.writeHead(status, { "Content-Type": "application/json" });
+    res.end(JSON.stringify({ status_code: -1, error }));
+  });
+  await new Promise((resolve) => tikTools.listen(0, "127.0.0.1", resolve));
+  t.after(() => tikTools.close());
+  class Refused extends EventEmitter {
+    constructor(opts) { super(); this.roomId = opts.roomId; }
+    // all the real library says, with and without a room id
+    async connect() { throw new Error(this.roomId ? "Failed to obtain connection credentials" : "User @x is not currently live"); }
+    destroy() {}
+  }
+  const logs = [];
+  const h = createHelper({
+    relay: { origins: [SITE], slots: 10 },
+    apiKey: "euler_key",
+    eulerRoomCap: 1,
+    tikToolsKey: "tt_secret_key",
+    factory: async (user) => Object.assign(new EventEmitter(), { provider: "euler", roomId: `1000${user.length}`, async checkLiveDirect() { if (user === "blocked") throw Object.assign(new Error("Forbidden"), { status: 403 }); return { live: true, roomId: this.roomId }; }, async connect() {}, disconnect() {} }),
+    tikToolsFactory: async (user) => new TikToolsConnection(user, { apiKey: "tt_secret_key", signServerUrl: `http://127.0.0.1:${tikTools.address().port}`, ClientClass: Refused }),
+    directGapMs: 0,
+    tiktokWaitMs: 250,
+    idleStopMs: 80,
+    log: (line) => logs.push(line),
+  });
+  everyHelper.push(h);
+  const port = await h.listen(0);
+  const a = listen(port, "one");
+  await a.until(() => a.states().includes("connected"));
+  const b = listen(port, "second");
+  await b.until(() => b.states().includes("limited"));
+  assert.ok(logs.some((l) => l.includes("TikTools refused: Evaluation period ended")), logs.join("\n"));
+  const health = await (await fetch(`http://127.0.0.1:${port}/health`, { headers: { Accept: "application/json", Host: "relay.example.test" } })).json();
+  assert.equal(health.signing.tiktools.failed, 1);
+  assert.match(health.signing.tiktools.lastError, /Evaluation period ended/);
+  assert.ok(!JSON.stringify(health).includes("tt_secret_key"), "never leaks the key");
+
+  // TikTok blocked the relay's own check, so there is no room id: a refused key must not read as "this account is not live"
+  const c = listen(port, "blocked");
+  await c.until(() => c.states().includes("error"));
+  assert.ok(!c.states().includes("offline"), c.states().join(", "));
+  await Promise.all([a.close(), b.close(), c.close()]);
+});
+
+test("with a key TikTools accepts, an account that is not live still reads as offline", async (t) => {
+  const tikTools = http.createServer((req, res) => { res.writeHead(200, { "Content-Type": "application/json" }); res.end(JSON.stringify({ status_code: 0, data: {} })); });
+  await new Promise((resolve) => tikTools.listen(0, "127.0.0.1", resolve));
+  t.after(() => tikTools.close());
+  class Offline extends EventEmitter {
+    async connect() { throw new Error("User @x is not currently live"); }
+    destroy() {}
+  }
+  const conn = new TikToolsConnection("x", { apiKey: "k", signServerUrl: `http://127.0.0.1:${tikTools.address().port}`, ClientClass: Offline });
+  await assert.rejects(conn.connect(), { name: "UserOfflineError" });
+});

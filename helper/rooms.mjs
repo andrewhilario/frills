@@ -636,6 +636,7 @@ export class Room {
             }
             this.hub.busy();
           } else if (fbHow.kind === "failed" || fbHow.kind === "fatal") {
+            this.hub.opts.onTikToolsFailed?.(fbHow.reason || fbHow.detail);
             this.hub.log(`@${this.user}: TikTools overflow connect failed — ${fbHow.reason || fbHow.detail}`);
             if (eulerHit?.action === "room_paused" && fbHow.kind === "failed") {
               return {
@@ -657,6 +658,7 @@ export class Room {
         }
         if (how.kind === "failed" || how.kind === "fatal") {
           this.hub.log(`@${this.user}: connect failed — ${how.reason || how.detail}`);
+          if (conn.provider === "tiktools") this.hub.opts.onTikToolsFailed?.(how.reason || how.detail);
         }
         if (how.kind === "limited") {
           if (conn.provider === "tiktools") {
