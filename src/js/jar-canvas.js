@@ -7,6 +7,7 @@ import { capacityOf, dropBody, glassAt, radiusFor, stepWorld, trimOutside } from
 
 const W = 280;
 const H = 340;
+const HEAD = 200; // how far the canvas reaches above the jar with overflow on; .jar__canvas--wide in widgets.css matches it
 const TAU = Math.PI * 2;
 const safeUrl = (url) => (/^(\/jar-art\/[a-z0-9_-]+\.webp|https:\/\/[^"'\s<>]+|data:image\/svg\+xml;base64,[A-Za-z0-9+/=]+)$/i.test(url || "") ? url : "");
 
@@ -510,8 +511,10 @@ export function createJarCanvas(container, { reducedMotion = () => false } = {})
   const sprites = new Map(); // each gift picture drawn once, then stamped wherever its gifts are
   let spill = false;
   let pad = 0; // how far the canvas reaches past each side of the jar, in its own units
+  let head = 0; // how far the canvas reaches above the jar, in its own units
   let minX = 0;
   let maxX = W;
+  let minY = 0;
   const spilling = () => spill && showDrops;
   const vessel = () => VESSELS[design] || VESSELS.boba;
   const wake = () => { for (const b of bodies) { b.asleep = false; b.calm = 0; b.age = 0; } };
@@ -576,9 +579,10 @@ export function createJarCanvas(container, { reducedMotion = () => false } = {})
     const cssScale = container.clientWidth > 0 ? container.clientWidth / W : 1;
     dpr = Math.min(3, Math.max(2, cssScale * (globalThis.devicePixelRatio || 1)));
     pad = spilling() ? W : 0;
+    head = spilling() ? HEAD : 0;
     canvas.classList.toggle("jar__canvas--wide", pad > 0);
     const pxW = Math.round((W + 2 * pad) * dpr);
-    const pxH = Math.round(H * dpr);
+    const pxH = Math.round((H + head) * dpr);
     if (canvas.width !== pxW || canvas.height !== pxH) {
       canvas.width = pxW;
       canvas.height = pxH;
@@ -611,6 +615,7 @@ export function createJarCanvas(container, { reducedMotion = () => false } = {})
     const scale = box.width ? W / box.width : 0;
     minX = host && scale ? Math.max(-pad, (host.left - box.left) * scale) : 0;
     maxX = host && scale ? Math.min(W + pad, (host.right - box.left) * scale) : W;
+    minY = host && scale ? Math.max(-head, (host.top - box.top) * scale) : 0;
   }
 
   /** How many gifts the floor beside the jar takes before the highest of them go. */
@@ -644,7 +649,7 @@ export function createJarCanvas(container, { reducedMotion = () => false } = {})
         const next = spawnQueue.shift();
         add(next.item, next.subIndex);
       }
-      stepWorld(bodies, vessel(), { dt: 1 / 60, open: spilling(), minX, maxX });
+      stepWorld(bodies, vessel(), { dt: 1 / 60, open: spilling(), minX, maxX, minY });
       trimOutside(bodies, outsideLimit());
     }
   }
@@ -735,7 +740,7 @@ export function createJarCanvas(container, { reducedMotion = () => false } = {})
       spillAccum = 0;
     }
 
-    stepWorld(bodies, v, { dt, open: spilling(), minX, maxX });
+    stepWorld(bodies, v, { dt, open: spilling(), minX, maxX, minY });
     trimOutside(bodies, outsideLimit());
 
     for (const b of bodies) {
@@ -812,8 +817,8 @@ export function createJarCanvas(container, { reducedMotion = () => false } = {})
     const v = VESSELS[design] || VESSELS.boba;
     const artEntry = v.art ? getImg(v.art.src) : null;
     const artReady = Boolean(artEntry?.ready && !artEntry?.failed);
-    ctx.setTransform(dpr, 0, 0, dpr, pad * dpr, 0);
-    ctx.clearRect(-pad, 0, W + 2 * pad, H);
+    ctx.setTransform(dpr, 0, 0, dpr, pad * dpr, head * dpr);
+    ctx.clearRect(-pad, -head, W + 2 * pad, H + head);
 
     // Layer 0: Ambient contact shadow under jar base
     const shadowY = artReady ? v.art.shadowY : 312;

@@ -48,7 +48,7 @@ function outerHalf(v, y) {
   return y > (v.mouthY + v.art.shadowY) / 2 ? Math.max(glass, v.art.shadowRx * 0.9) : glass;
 }
 
-function contain(b, v, rim, open, minX, maxX) {
+function contain(b, v, rim, open, minX, maxX, minY) {
   if (!b.out) {
     if (open && b.y < v.mouthY) {
       if (Math.abs(b.x - v.cx) > rim) b.out = true; // over the rim: from here on it is outside the glass
@@ -69,6 +69,7 @@ function contain(b, v, rim, open, minX, maxX) {
     b.x = Math.max(minX + b.r, Math.min(maxX - b.r, b.x));
   }
   if (b.y + b.r > floor) { b.y = floor - b.r; b.touch = b.held = true; }
+  if (b.y - b.r < minY) b.y = minY + b.r; // the overlay's top edge: a gift stops there instead of being cut in half; never rests on it
 }
 
 /** Keeps the space beside the jar to `limit` gifts: the highest resting ones go, so nothing is ever left hanging over a gap. */
@@ -84,9 +85,9 @@ export function trimOutside(bodies, limit) {
 
 /**
  * Moves every gift that is still moving on by `dt` seconds. A gift that has lain still for a moment falls asleep and stays put (wake it by
- * setting asleep = false), which is what lets a heap keep its shape. `open` lets gifts leave over the rim; minX / maxX are the overlay's edges.
+ * setting asleep = false), which is what lets a heap keep its shape. `open` lets gifts leave over the rim; minX / maxX / minY are the overlay's edges.
  */
-export function stepWorld(bodies, v, { dt, open = true, minX = 0, maxX = 280 }) {
+export function stepWorld(bodies, v, { dt, open = true, minX = 0, maxX = 280, minY = -Infinity }) {
   if (!bodies.some((b) => !b.asleep)) return;
   // Steps of about 1/240 s and friction by the clock, not by the frame: a 30 fps stream and a 200 Hz screen heap the gifts the same way.
   const steps = Math.max(1, Math.round(dt * 240));
@@ -150,7 +151,7 @@ export function stepWorld(bodies, v, { dt, open = true, minX = 0, maxX = 280 }) 
           }
         }
       }
-      for (const b of bodies) if (!b.asleep) contain(b, v, rim, open, minX, maxX);
+      for (const b of bodies) if (!b.asleep) contain(b, v, rim, open, minX, maxX, minY);
     }
 
     for (const b of bodies) {

@@ -87,6 +87,20 @@ test("the jar fills the same at 30, 60 and 200 frames a second", () => {
   }
 });
 
+test("a fast pour stops at the overlay's top edge: no gift is cut off, and none stays stuck to it", () => {
+  const v = VESSELS.gacha; // its mouth is closest to the top
+  const bodies = [];
+  let id = 0;
+  let highest = Infinity;
+  for (let i = 0; i < 2400; i++) {
+    if (id < capacityOf(v) * 2) bodies.push(dropBody(v, radiusFor(1), ++id, {}));
+    stepWorld(bodies, v, { dt: 1 / 60, open: true, ...EDGES, minY: -30 });
+    for (const b of bodies) highest = Math.min(highest, b.y - b.r);
+  }
+  assert.ok(highest >= -30.01 && highest < -29, `the pour reaches the edge and no further: ${highest.toFixed(1)}`);
+  assert.equal(bodies.filter((b) => !b.asleep || b.y - b.r < -28).length, 0);
+});
+
 test("with overflow off the jar has a lid: nothing leaves it", () => {
   const v = VESSELS.boba;
   assert.equal(pour(v, capacityOf(v), false).filter((b) => b.out).length, 0);

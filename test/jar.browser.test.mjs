@@ -96,6 +96,8 @@ test("overlay: a packed jar overflows outside, keeps the pile as gifts keep comi
   // the boba cup is sized for about 80 small gifts: that many stay in (bodies also counts gifts still to fall), the rest is outside
   await until(async () => (await count("spilled")) >= 60 && (await count("bodies")) <= 110, 20_000);
   assert.ok((await count("bodies")) >= 60, "the cup is packed");
+  const [canvasTop, boxTop] = await page.evaluate(`[".jar__canvas", ".jar__box"].map((s) => document.querySelector(s).getBoundingClientRect().top)`);
+  assert.ok(boxTop - canvasTop > 80, `the heap has room above the jar: ${boxTop - canvasTop}px`);
   // more gifts than the 42 the jar remembers: nothing already on screen is taken away
   const before = await onScreen();
   for (let i = 0; i < 50; i++) made[0].emit("gift", gift(`m${i}`, `Fan${i}`, "Rose", 1, 1));
