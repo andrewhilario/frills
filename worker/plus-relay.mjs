@@ -1,13 +1,13 @@
-// POST /api/plus/relay-ticket — mints a short-lived HMAC-SHA256 ticket for the dedicated Frills Plus TikTok relay (DigitalOcean).
+// POST /api/plus/relay-ticket — mints a short-lived HMAC-SHA256 ticket that tells the shared TikTok relay an overlay belongs to Frills Plus (first in line, held daily rooms).
 // Accepts either a signed-in browser session cookie or a revocable Plus overlay link code (`x-overlay` header or JSON body `{ code }`).
-// Unlike /api/tts, using the dedicated relay does NOT consume AI voice characters — it is included unlimited with an active Frills Plus subscription.
+// Unlike /api/tts, a ticket does NOT consume AI voice characters.
 
 import { isCompPlus, plusActive } from "./accounts.mjs";
 import { resolveCredential } from "./plus-credential.mjs";
 import { checkProRegion, json } from "./region.mjs";
 import { signRelayTicket, validTicketSecret } from "./relay-ticket.mjs";
 
-export const DEFAULT_PLUS_RELAY_URL = "https://plus-relay.valwidgets.live";
+export const DEFAULT_PLUS_RELAY_URL = "https://relay.valwidgets.live";
 const MAX_BODY = 512;
 
 const sameOrigin = (request) => {

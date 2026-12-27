@@ -13,8 +13,8 @@ export const cleanName = (platform, input) => (platform === "tiktok" ? cleanTikT
 
 /**
  * Sends one account's chat into one or more feeds. Returns the connection: stop() ends it. For TikTok it first looks for where the chat
- * can come from (when a valid Frills Plus code is present and `plusRelay` is configured, it requests a signed ticket for the dedicated
- * DigitalOcean Plus relay with automatic fallback to the free relay; free users skip that completely and use the helper or free relay).
+ * can come from (when a valid Frills Plus code is present and `plusRelay` is configured, it requests a signed ticket that puts the overlay
+ * first in line on that relay, and comes back without it when it is refused; free users skip that completely and use the helper or free relay).
  */
 export function connectTo(feeds, platform, name, onStatus, { relay = "", plusRelay = "", plusCode = "", assumeRelay = false, keepTrying = false, retryMs = LOOK_AGAIN_MS, events = [], onAlert, onInfo, onFound, onFirstMessage, fetchTicket = requestPlusRelayTicket, eventSourceFactory } = {}) {
   const list = Array.isArray(feeds) ? feeds : [feeds];

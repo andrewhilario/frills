@@ -226,17 +226,17 @@ if ($("acct-form")) {
     return [
       { title: "Frills Plus is on", done: true, text: "Your account is switched on. AI voices and the cloud tools below are yours to use." },
       {
-        title: "Use your Plus connection in this browser",
+        title: "Turn on your Plus code in this browser",
         done: activated,
         text: me.overlayLink && !savedPlusCode()
           ? "A Plus code was made in another browser. Press the button to make a new one here; the older code stops working."
-          : "This makes a private code that TikTok overlay links carry, so they use your own always-on connection and can speak AI voices.",
+          : "This makes a private code that TikTok overlay links carry, so they go first in line on the TikTok relay and can speak AI voices.",
         action: activated ? null : node("button", { className: "btn btn--sm", type: "button", textContent: me.overlayLink ? "Make a new code here" : "Activate on this browser", onclick: () => $("acct-code-make")?.click() }),
       },
       {
         title: "Copy your links again and paste them over the old ones",
         done: flag(SETUP.pasted),
-        text: "A link you copied before paying still uses the free connection. Copy it again from Quick start or any editor and replace it in OBS or TikTok LIVE Studio.",
+        text: "A link you copied before paying still waits in line like a free one. Copy it again from Quick start or any editor and replace it in OBS or TikTok LIVE Studio.",
         action: node("span", { className: "acct-row" },
           node("a", { className: "btn btn--sm", href: "/start/", textContent: "Open Quick start" }),
           node("button", { className: "btn btn--outline btn--sm", type: "button", disabled: !activated, textContent: flag(SETUP.pasted) ? "Not done yet" : "I pasted them", onclick: () => { setFlag(SETUP.pasted, !flag(SETUP.pasted)); renderSetup(lastMe); } })),
@@ -317,10 +317,10 @@ if ($("acct-form")) {
         const local = Boolean(savedPlusCode());
         const mine = local && Boolean(me.overlayLink);
         $("acct-code-state").textContent = mine
-          ? "Active on this browser: copied TikTok overlay links include your Plus server code."
+          ? "Active on this browser: copied TikTok overlay links include your Plus code."
           : me.overlayLink
             ? "A Plus code is active on another browser. Press Make a new code to use it here (the older code stops working)."
-            : "Not active on this browser yet. Press Activate to route your copied TikTok overlay links through the dedicated Frills Plus server.";
+            : "Not active on this browser yet. Press Activate to put your Plus code in the TikTok overlay links you copy.";
         $("acct-code-make").textContent = mine || me.overlayLink ? "Make a new code" : "Activate on this browser";
         $("acct-code-off").hidden = !(mine || me.overlayLink);
       }
@@ -1055,7 +1055,7 @@ if ($("acct-form")) {
       if (res.ok && res.body.code) {
         savePlusCode(res.body.code);
         clearRelayTicketCache();
-        note.textContent = "Ready. Any TikTok overlay link you copy from an editor or Quick start now uses your dedicated Frills Plus server.";
+        note.textContent = "Ready. Any TikTok overlay link you copy from an editor or Quick start now carries your Plus code.";
         const me = await (await fetch("/api/account/me", { credentials: "same-origin" })).json();
         if (me?.signedIn) showPlus(me);
       } else {
@@ -1271,6 +1271,15 @@ if ($("plus-direct-buy") && $("plus-inline-form")) {
       if (line) line.hidden = me.yearly !== true; // (not yet signed in: the choice comes after, so this only says it exists)
     })
     .catch(() => {});
+}
+
+// ── /plus/ demo: the same scene in another theme ───────────────────────────────────────────────────────────
+const demoThemes = [...document.querySelectorAll("[data-demo-theme]")];
+for (const chip of demoThemes) {
+  chip.addEventListener("click", () => {
+    $("plus-demo-scene").src = `/plus-scene/${chip.dataset.demoTheme}.webp`;
+    for (const other of demoThemes) other.setAttribute("aria-pressed", String(other === chip));
+  });
 }
 
 // ── /plus/ inline AI voice sample player (shown only when region is eligible and server AI key is ready) ───

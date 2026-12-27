@@ -33,6 +33,7 @@ import { validTicketSecret, verifyRelayTicket } from "../worker/relay-ticket.mjs
 export const VERSION = "0.7.8";
 /** What this program can do, so a page can tell an old one ("chat" only) from one that sends alerts. */
 const FEATURES = ["chat", "alerts", "info", "roles", "status", "viewers"];
+const PLUS_HELD_ROOMS = 5; // of the signing service's 100 new LIVE rooms a day, kept back for Frills Plus overlays
 const OVERLAY_ID = /^[a-z0-9-]{1,24}$/;
 
 /** Accepts a short, safe overlay slug (e.g. "chat", "jar", "alerts", "jar-editor"); anything else becomes "". */
@@ -141,7 +142,8 @@ export async function realFactory(user, { apiKey, allowEulerRoomIdFallback = fal
  * Reads the single compliant Euler Stream key (`EULER_API_KEY`; if legacy `EULER_API_KEYS` is present, uses ONLY the first key),
  * daily request cap (`EULER_KEY_CAP`, default 1,500), optional daily reserve (`EULER_DAILY_RESERVE`, default 0),
  * rolling 24h distinct LIVE room cap (`EULER_ROOM_CAP`, default 100; `"0"` or `"unlimited"` for Business/Enterprise),
- * optional distinct-room reserve for priority users (`EULER_ROOM_RESERVE`, default 0), editor-only cutoff
+ * distinct-room reserve for priority users and Frills Plus overlays (`EULER_ROOM_RESERVE`, default 5 on a relay that knows Plus
+ * tickets (`RELAY_TICKET_SECRET`), else 0), editor-only cutoff
  * (`EULER_EDITOR_ROOM_CUTOFF`, default 10% up to 10 on capped tiers), and room-ID fallback toggle.
  */
 export function parseEulerConfig(env = process.env) {
@@ -158,7 +160,8 @@ export function parseEulerConfig(env = process.env) {
     rawRoomCap === "0" || rawRoomCap === "unlimited"
       ? 0
       : Math.max(1, Math.round(Number(rawRoomCap) || EULER_DEFAULT_ROOM_CAP));
-  const roomReserve = roomCap > 0 ? Math.max(0, Math.min(roomCap - 1, Math.round(Number(env.EULER_ROOM_RESERVE) || 0))) : 0;
+  const rawRoomReserve = String(env.EULER_ROOM_RESERVE ?? "").trim() || (String(env.RELAY_TICKET_SECRET ?? "").trim() ? PLUS_HELD_ROOMS : 0);
+  const roomReserve = roomCap > 0 ? Math.max(0, Math.min(roomCap - 1, Math.round(Number(rawRoomReserve) || 0))) : 0;
   const rawEditorCutoff = String(env.EULER_EDITOR_ROOM_CUTOFF ?? "").trim();
   // On capped tiers, block web-editor live previews from burning new daily distinct rooms by default (0..roomCap; set 0 to allow).
   const defaultEditorCutoff = roomCap > 0 ? roomCap : 0;
@@ -547,7 +550,7 @@ export function createHelper({ distDir, factory = realFactory, tikToolsFactory: 
             resetAt: q.rooms.resetAt,
           }
         : null;
-      res.end(JSON.stringify(relay && url.pathname === "/health" ? numbers(owner, proven) : relay ? { ok: true, name: "frills-relay", version: VERSION, features: FEATURES, ...(ticketSecret ? { plus: true, auth: true } : {}), slots: hub.stats(), ...(pingRooms ? { rooms: pingRooms } : {}) } : { ok: true, name: "frills-helper", version: VERSION, features: FEATURES }));
+      res.end(JSON.stringify(relay && url.pathname === "/health" ? numbers(owner, proven) : relay ? { ok: true, name: "frills-relay", version: VERSION, features: FEATURES, ...(ticketSecret ? { plus: true } : {}), slots: hub.stats(), ...(pingRooms ? { rooms: pingRooms } : {}) } : { ok: true, name: "frills-helper", version: VERSION, features: FEATURES }));
     } else if (!relay && (url.pathname === "/helper" || url.pathname === "/helper/" || (!distDir && url.pathname === "/"))) {
       res.writeHead(200, { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store", "X-Content-Type-Options": "nosniff", "Content-Security-Policy": "default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src 'self'" });
       res.end(localDashboardPage({ port: listenPort, version: VERSION, siteUrl, bridgeOrigins: [...allowedBridgeOrigins] }));
@@ -651,12 +654,14 @@ export function createHelper({ distDir, factory = realFactory, tikToolsFactory: 
   });
 
   async function stream(req, res, url, cors) {
-    if (relay && ticketSecret) {
-      const checked = await verifyRelayTicket(url.searchParams.get("ticket") ?? "", ticketSecret);
+    // No ticket: a free page, served as always. A ticket that is no longer good is refused, so the page asks for a new one or comes back without it.
+    const ticket = relay && ticketSecret ? url.searchParams.get("ticket") ?? "" : "";
+    if (ticket) {
+      const checked = await verifyRelayTicket(ticket, ticketSecret);
       if (!checked.ok) {
-        const error = checked.error === "expired" ? "ticket_expired" : "ticket_required";
+        const error = checked.error === "expired" ? "ticket_expired" : "ticket_invalid";
         res.writeHead(401, { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store", "X-Content-Type-Options": "nosniff", ...cors });
-        return res.end(JSON.stringify({ error, message: "This dedicated Frills Plus relay requires an active Frills Plus ticket." }));
+        return res.end(JSON.stringify({ error, message: "This Frills Plus ticket is not valid any more." }));
       }
     }
     const user = cleanTikTokUser(url.searchParams.get("user"));
@@ -708,6 +713,7 @@ export function createHelper({ distDir, factory = realFactory, tikToolsFactory: 
     const client = {
       events,
       overlay,
+      plus: Boolean(ticket), // (checked above)
       send: (event, data) => res.write(`event: ${event}\ndata: ${JSON.stringify(data)}\n\n`),
       close: () => closeStream(),
     };
@@ -858,7 +864,7 @@ async function mainRelay() {
     ? `active (${tiktools.mode} mode · ${ttPrimary ? "primary provider — bypasses Euler 100-room cap" : ttOverflow ? "automatic overflow when Euler reaches cap/reserve" : "configured but TIKTOK_PROVIDER=euler"})`
     : "not set (set TIKTOOLS_API_KEY for TikTools primary or automatic Euler overflow)";
   const discordHook = discordNotifier({ webhookUrl: process.env.RELAY_ALERT_WEBHOOK, log: say });
-  console.log(`\nFrills relay ${VERSION} is running on ${bind}:${port}.\n  Spots: ${slotsNote}. Allowed website addresses: ${origins.join(", ")}.\n  Status page: http://${bind}:${port}/health (open it in a browser)\n  Warns you when ${alertAt} spots or fewer are left${process.env.RELAY_ALERTS === "0" ? " (alerts are off)" : ""}${discordHook ? " + Discord webhook" : ""}.\n  Priority accounts (RELAY_PRIORITY_USERS): ${priorityUsers.length ? priorityUsers.map((u) => "@" + u).join(", ") : "none (set RELAY_PRIORITY_USERS=yourhandle so you never wait in line)"}.\n  Smart slot eviction & restart roomId cache: on (${roomCachePath ? "disk cache enabled" : "disk cache off"}).\n  Owner password (to see who is connected from your PC): ${ownerState(ownerKey)}.\n  Plus ticket lock (RELAY_TICKET_SECRET): ${ticketSecret ? "on (dedicated Frills Plus relay)" : "off (shared free relay)"}.\n  TikTools (TIKTOOLS_API_KEY): ${ttDesc}.\n  Signing service (EULER_API_KEY): ${eulerDesc}.\n  Pages one internet address may keep open: ${relay.maxPerIp} (RELAY_PER_IP), for at most ${relay.maxAccountsPerIp} different accounts (RELAY_ACCOUNTS_PER_IP).\n`);
+  console.log(`\nFrills relay ${VERSION} is running on ${bind}:${port}.\n  Spots: ${slotsNote}. Allowed website addresses: ${origins.join(", ")}.\n  Status page: http://${bind}:${port}/health (open it in a browser)\n  Warns you when ${alertAt} spots or fewer are left${process.env.RELAY_ALERTS === "0" ? " (alerts are off)" : ""}${discordHook ? " + Discord webhook" : ""}.\n  Priority accounts (RELAY_PRIORITY_USERS): ${priorityUsers.length ? priorityUsers.map((u) => "@" + u).join(", ") : "none (set RELAY_PRIORITY_USERS=yourhandle so you never wait in line)"}.\n  Smart slot eviction & restart roomId cache: on (${roomCachePath ? "disk cache enabled" : "disk cache off"}).\n  Owner password (to see who is connected from your PC): ${ownerState(ownerKey)}.\n  Frills Plus tickets (RELAY_TICKET_SECRET): ${ticketSecret ? `on (Plus overlays skip the line, ${euler.roomReserve} daily rooms held for them)` : "off (every overlay is treated the same)"}.\n  TikTools (TIKTOOLS_API_KEY): ${ttDesc}.\n  Signing service (EULER_API_KEY): ${eulerDesc}.\n  Pages one internet address may keep open: ${relay.maxPerIp} (RELAY_PER_IP), for at most ${relay.maxAccountsPerIp} different accounts (RELAY_ACCOUNTS_PER_IP).\n`);
   console.log(`  Restart from the status page: ${ownerKey && ownerKey.length >= OWNER.minKey ? (supervised ? "on" : "off (start the relay with npm run relay, or under systemd, so that something starts it again)") : "off (it needs the owner password)"}`);
   if (process.env.RELAY_ALERTS !== "0") {
     const phoneNotify = termuxNotifier({ log: say });

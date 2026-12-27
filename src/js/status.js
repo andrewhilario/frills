@@ -43,7 +43,7 @@ function relayAnswer(r) {
       level: "full",
       reason: "rooms",
       title: "New TikTok LIVEs can’t connect right now",
-      text: `All ${cap} daily rooms are in use, so the ${spots(free)} don’t help a new LIVE: it needs a daily room too. A LIVE that already connected today can still reconnect, and LIVEs already connected keep running. New rooms open up when the signing service’s daily count resets.`,
+      text: `${Number(rooms.used) < cap ? "All the free daily rooms" : `All ${cap} daily rooms`} are in use, so the ${spots(free)} don’t help a new LIVE: it needs a daily room too. A LIVE that already connected today can still reconnect, and LIVEs already connected keep running. New rooms open up when the signing service’s daily count resets.`,
     };
   }
   if (free === 0) {
@@ -82,7 +82,7 @@ function applyRelayCard(r, ids, fallbackHost) {
   const say = (answer) => {
     if (!verdict) return;
     relayNow = answer;
-    // while the free relay is full, low or down, the card may point to the Frills Plus server (shown only where Plus is sold)
+    // while the free relay is full, low or down, the card may point to Frills Plus (shown only where Plus is sold)
     if (["low", "full", "down"].includes(answer.level)) card.dataset.pressure = "on";
     else delete card.dataset.pressure;
     verdict.dataset.level = answer.level;
@@ -179,7 +179,7 @@ function applyRelayCard(r, ids, fallbackHost) {
   return state;
 }
 
-async function probeServerAndRelays(relayUrl, plusRelayUrl) {
+async function probeServerAndRelay(relayUrl) {
   const relayIds = {
     card: "svc-relay",
     host: "relay-host",
@@ -194,18 +194,7 @@ async function probeServerAndRelays(relayUrl, plusRelayUrl) {
     spotsBox: "relay-spots-box",
     verdict: "relay-verdict",
   };
-  const plusIds = {
-    card: "svc-plus-relay",
-    host: "plus-relay-host",
-    pill: "plus-relay-pill",
-    fill: "plus-relay-fill",
-    spots: "plus-relay-spots",
-    queue: "plus-relay-queue",
-    signing: "plus-relay-signing",
-    uptime: "plus-relay-uptime",
-  };
   const rHost = hostOf(relayUrl);
-  const pHost = hostOf(plusRelayUrl);
   const t0 = performance.now();
 
   try {
@@ -216,7 +205,7 @@ async function probeServerAndRelays(relayUrl, plusRelayUrl) {
       $("edge-pill").textContent = `HTTP ${res.status}`;
       $("edge-latency").textContent = `${latency} ms`;
       $("edge-api").textContent = "Error";
-      return ["down", applyRelayCard(null, relayIds, rHost), applyRelayCard(null, plusIds, pHost)];
+      return ["down", applyRelayCard(null, relayIds, rHost)];
     }
     const data = await res.json();
     $("svc-edge").dataset.state = "ok";
@@ -226,22 +215,13 @@ async function probeServerAndRelays(relayUrl, plusRelayUrl) {
 
     const list = Array.isArray(data.relays) ? data.relays : [];
     const mainRelay = list.find((r) => r.host === rHost) ?? list[0];
-    const dedicatedRelay = list.find((r) => r.host === pHost) ?? (list.length > 1 ? list[1] : null);
-    return [
-      "ok",
-      applyRelayCard(mainRelay, relayIds, rHost),
-      applyRelayCard(dedicatedRelay, plusIds, pHost),
-    ];
+    return ["ok", applyRelayCard(mainRelay, relayIds, rHost)];
   } catch {
     $("svc-edge").dataset.state = "down";
     $("edge-pill").textContent = "Unreachable";
     $("edge-latency").textContent = "—";
     $("edge-api").textContent = "Offline";
-    return [
-      "down",
-      applyRelayCard(null, relayIds, rHost),
-      applyRelayCard(null, plusIds, pHost),
-    ];
+    return ["down", applyRelayCard(null, relayIds, rHost)];
   }
 }
 
@@ -292,12 +272,11 @@ async function runChecks() {
   checking = true;
   const board = document.querySelector(".status-board");
   const relayUrl = board?.dataset.relayUrl || "";
-  const plusRelayUrl = board?.dataset.plusRelayUrl || "";
   const btn = $("status-refresh");
   if (btn) btn.disabled = true;
 
   const [serverStates, twitchState] = await Promise.all([
-    probeServerAndRelays(relayUrl, plusRelayUrl),
+    probeServerAndRelay(relayUrl),
     probeTwitch(),
   ]);
   const results = [...serverStates, twitchState];
@@ -327,7 +306,7 @@ async function runChecks() {
     } else if (reason === "busy") {
       headline.textContent = "Servers online — the signing service is busy";
       sub.textContent = "New TikTok LIVEs may take a little longer to connect. Wait a minute and try again.";
-    } else if (results[3] === "warn") {
+    } else if (results[2] === "warn") {
       headline.textContent = "Servers online — Twitch answered slowly";
       sub.textContent = "Frills’ servers are up, but Twitch chat took a long time to answer from your browser. This is usually your connection.";
     } else {
@@ -337,7 +316,7 @@ async function runChecks() {
   } else {
     hero.dataset.state = "ok";
     headline.textContent = "All systems operational";
-    sub.textContent = relayNow?.reason === "ok" ? `New TikTok LIVEs can connect. ${relayNow.text}` : "Cloudflare edge, TikTok relays, and Twitch direct sockets are responding normally.";
+    sub.textContent = relayNow?.reason === "ok" ? `New TikTok LIVEs can connect. ${relayNow.text}` : "Cloudflare edge, the TikTok relay and Twitch direct sockets are responding normally.";
   }
 
   $("status-time").textContent = "Checked " + new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" });

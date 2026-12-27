@@ -368,7 +368,7 @@ export function mountCloudSave({ kind, storeKey, anchor, getUrl, defaultName = "
     const promo = String(document.body?.dataset?.plusPromo ?? "").trim();
     const copy = TIER1_TIPS[kind] ?? {
       title: "Edit live in OBS without re-pasting your link",
-      body: "Permanent /o/… cloud links, 1-click theme sync across every overlay, and a dedicated 24/7 TikTok server.",
+      body: "Permanent /o/… cloud links, 1-click theme sync across every overlay, and TikTok places held for you on busy days.",
     };
     const tip = document.createElement("aside");
     tip.className = "cloud-tip";

@@ -1,7 +1,7 @@
 <!--
 {
   "title": "Live Server & Relay Status | Frills",
-  "description": "Check live server status for Frills overlays, the free TikTok LIVE community relay, the dedicated Frills Plus 24/7 relay, and Twitch chat connections.",
+  "description": "Check live server status for Frills overlays, the free TikTok LIVE community relay and Twitch chat connections.",
   "path": "/status/",
   "updated": "2026-12-02",
   "published": "2026-11-22",
@@ -24,7 +24,7 @@
       <p class="lede">This page checks Frills’ servers, the TikTok relays and Twitch from your browser every 15 seconds. It also tells you, in plain words, whether a new TikTok LIVE can connect right now and why. Below the numbers you will find what each one means and what to do when the free relay is full.</p>
     </header>
 
-    <div class="article__body article__body--wide status-board" data-relay-url="{{relay}}" data-plus-relay-url="{{plusRelay}}">
+    <div class="article__body article__body--wide status-board" data-relay-url="{{relay}}">
       <section class="status-hero" id="status-hero" data-state="checking" aria-live="polite">
         <div class="status-hero__main">
           <span class="status-dot" aria-hidden="true"></span>
@@ -77,24 +77,6 @@
             <p class="status-card__fine"><strong>Want unlimited TikTok LIVE rooms — free?</strong> Run the optional PC Helper on Windows (40–80 MB RAM, 0% GPU, zero OBS link changes).</p>
             <a class="btn btn--sm status-card__helper-btn" href="/guides/tiktok/#pc-helper">Get free PC Helper <span class="btn__arrow" aria-hidden="true">→</span></a>
           </div>{{{plusStatusRelayNudge}}}
-        </article>
-
-        <article class="status-card" id="svc-plus-relay" data-state="checking">
-          <div class="status-card__top">
-            <div>
-              <h2 class="subtitle">Dedicated Frills Plus 24/7 Relay</h2>
-              <p class="status-card__host" id="plus-relay-host">plus-relay.valwidgets.live</p>
-            </div>
-            <span class="status-pill" id="plus-relay-pill">Checking…</span>
-          </div>
-          <p class="status-card__desc">Dedicated subscriber-only TikTok relay server with 100 reserved slots and zero public queue.</p>
-          <div class="status-bar" aria-hidden="true"><i id="plus-relay-fill"></i></div>
-          <div class="status-metrics">
-            <div class="status-metric"><span>Free Reserved Spots</span><b id="plus-relay-spots">—</b></div>
-            <div class="status-metric"><span>Queue</span><b id="plus-relay-queue">—</b></div>
-            <div class="status-metric"><span>Signing Service</span><b id="plus-relay-signing">—</b></div>
-            <div class="status-metric"><span>Latency / Uptime</span><b id="plus-relay-uptime">—</b></div>
-          </div>
         </article>
 
         <article class="status-card" id="svc-twitch" data-state="checking">

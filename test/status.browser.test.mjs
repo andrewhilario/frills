@@ -36,13 +36,12 @@ const relay = ({ free = 43, max = 56, waiting = 0, rooms = { used: 86, cap: 100,
   host: "relay.valwidgets.live", label: "free", ok: true, level: "ok", status: 200, latencyMs: 116, version: "0.7.6", free, slots: { used: max - free, max, waiting }, uptimeS: 37000,
   signing: { busy, busyRecently: busy ? 1 : 0 }, ...(rooms ? { rooms } : {}),
 });
-const plusRelay = { host: "plus-relay.valwidgets.live", label: "plus", ok: true, level: "ok", status: 200, latencyMs: 347, version: "0.7.6", free: 100, slots: { used: 0, max: 100, waiting: 0 }, uptimeS: 380000, signing: { busy: false, busyRecently: 0 } };
 
 let injected;
 /** Opens the status page with these answers pretended: what /api/status says, whether Plus is sold in the visitor's region, and a Twitch that connects. */
 async function openStatus({ free, eligible = true, width = 1280 }) {
   if (injected) await page.send("Page.removeScriptToEvaluateOnNewDocument", { identifier: injected });
-  const answer = { ok: true, now: Date.now(), relays: [free, plusRelay] };
+  const answer = { ok: true, now: Date.now(), relays: [free] };
   ({ identifier: injected } = await page.send("Page.addScriptToEvaluateOnNewDocument", { source: `
     const realFetch = window.fetch.bind(window);
     window.fetch = (url, options) => {
@@ -71,6 +70,7 @@ test("status: free spots plenty but every daily room used says plainly that the 
   await openStatus({ free: relay({ free: 43, rooms: { used: 100, cap: 100, remaining: 0, available: 0, exhausted: false, resetAt: null } }) });
   assert.equal(await level("relay-verdict"), "full");
   const verdict = await text("relay-verdict");
+  assert.equal(await page.evaluate(`document.querySelectorAll(".status-board .status-card").length`), 3, "the website, the one TikTok relay and Twitch");
   assert.match(verdict, /^New TikTok LIVEs can’t connect right now/);
   assert.match(verdict, /All 100 daily rooms are in use, so the 43 free spots don’t help a new LIVE/);
   assert.match(verdict, /A LIVE that already connected today can still reconnect/);
@@ -84,9 +84,15 @@ test("status: free spots plenty but every daily room used says plainly that the 
   assert.ok(labels.some((l) => /^Daily LIVE rooms/.test(l)) && labels.some((l) => /^Free spots — LIVEs connected right now/.test(l)), "each number says what it counts");
   assert.match(await text("explain-title"), /Free spots and daily LIVE rooms are two different limits/);
   assert.match(await page.evaluate(`document.querySelector("#svc-relay .status-card__fine").textContent`), /needs both a free spot and a daily room/);
-  assert.equal(await nudgeShown(), true, "in a region where Plus is sold, a full relay points to the Plus server right on its card");
+  assert.equal(await nudgeShown(), true, "in a region where Plus is sold, a full relay points to Frills Plus right on its card");
   assert.equal(await helperNudgeShown(), true, "a full relay surfaces the free PC Helper right on its card");
   assert.equal(await page.evaluate(`Boolean(document.querySelector('#relay-helper-nudge a[href="/guides/tiktok/#pc-helper"]'))`), true);
+});
+
+test("status: when only the rooms held for Frills Plus are left, it says the free ones are used up, not all of them", { skip }, async () => {
+  await openStatus({ free: relay({ rooms: { used: 95, cap: 100, remaining: 5, available: 0, exhausted: false, resetAt: null } }) });
+  assert.equal(await level("relay-verdict"), "full");
+  assert.match(await text("relay-verdict"), /All the free daily rooms are in use/);
 });
 
 test("status: rooms running low names how many are left and warns that rooms and spots are separate", { skip }, async () => {
@@ -138,8 +144,8 @@ test("status: the Frills Plus card shows where Plus is sold and stays hidden whe
   await openStatus({ free: relay(), eligible: true });
   await page.waitFor(`!document.querySelector(".status-plus").hidden`);
   assert.equal(await shown(), true);
-  assert.match(await text("status-plus-title"), /Frills Plus has its own TikTok server/);
-  assert.match(await page.evaluate(`document.querySelector(".status-plus").textContent`), /100 spots held for Plus members/);
+  assert.match(await text("status-plus-title"), /Frills Plus goes first/);
+  assert.match(await page.evaluate(`document.querySelector(".status-plus").textContent`), /Daily rooms held for Plus/);
   assert.equal(await page.evaluate(`document.querySelector(".status-plus a[href='/plus/']") !== null`), true);
 
   await openStatus({ free: relay(), eligible: false });

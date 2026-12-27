@@ -25,7 +25,7 @@ export const PLUS_STEPS = ["shown", "clicked"];
 export const HELPER_FILES = ["win_exe", "sha256", "ms_store", "source_repo"];
 /** Where a PC Helper download or link click came from: this site's own pages, direct, or a coarse external group. */
 export const HELPER_SOURCES = ["site", ...REFS];
-/** How a TikTok editor connected: the local PC Helper, the free shared relay, or the Frills Plus dedicated relay. */
+/** How a TikTok editor connected: the local PC Helper, the free shared relay, or the relay with a Frills Plus ticket. */
 export const TRANSPORTS = ["helper", "relay", "plus_relay"];
 
 export const EVENTS = {

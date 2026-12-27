@@ -75,11 +75,23 @@ test("Plus page, nobody signed in: monthly as always; with yearly on, one line s
 
   await open("/plus/", { ok: true, signedIn: false, yearly: true });
   assert.equal(await visible("#plus-yearly-line"), true);
-  assert.match(await text("#plus-yearly-line"), /\$59\.99 a year, about two months free/);
+  assert.match(await text("#plus-yearly-line"), /monthly or yearly after you sign in/);
+  assert.match(await text(".plus-card__alt"), /\$59\.99 a year, about two months free/);
   assert.equal(await visible("#plus-plan"), false, "the choice comes after signing in");
   assert.equal(await visible("#plus-inline-form"), true);
   assert.equal(await page.evaluate(`document.querySelectorAll("[data-yearly-only]:not([hidden])").length`) > 0, true, "the billing words say yearly exists");
   assert.match(await page.evaluate(`document.querySelector("[data-yearly-only]").textContent`), /\$59\.99 a year/);
+  assert.deepEqual(problems(), []);
+});
+
+test("Plus page: the scene at the top changes when a theme is pressed, and price and sign-in come before the feature cards", { skip }, async () => {
+  await open("/plus/", { ok: true, signedIn: false, yearly: false });
+  for (const theme of ["neko", "night", "matcha"]) {
+    await page.evaluate(`document.querySelector('[data-demo-theme="${theme}"]').click()`);
+    await page.waitFor(`(() => { const i = document.getElementById("plus-demo-scene"); return i.src.endsWith("/plus-scene/${theme}.webp") && i.complete && i.naturalWidth === 1280; })()`);
+    assert.deepEqual(await page.evaluate(`[...document.querySelectorAll('[data-demo-theme][aria-pressed="true"]')].map((b) => b.dataset.demoTheme)`), [theme]);
+  }
+  assert.equal(await page.evaluate(`Boolean(document.getElementById("plus-inline-form").compareDocumentPosition(document.querySelector(".plus-highlights")) & Node.DOCUMENT_POSITION_FOLLOWING)`), true);
   assert.deepEqual(problems(), []);
 });
 

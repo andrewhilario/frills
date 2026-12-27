@@ -1,4 +1,4 @@
-// Stateless HMAC-SHA256 tickets for the dedicated Frills Plus TikTok relay (DigitalOcean).
+// Stateless HMAC-SHA256 tickets that mark an overlay as Frills Plus on the shared TikTok relay.
 // Shared between the Cloudflare Worker (mints short-lived tickets for active Plus subscribers) and helper/server.mjs (verifies tickets in memory with zero DB lookups).
 // Uses Web Crypto (`crypto.subtle`) so the exact same code runs in both Cloudflare Workers and Node 22.
 

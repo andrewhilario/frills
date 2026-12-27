@@ -223,7 +223,7 @@ export function connectTikTok({ user, base = "", ticket = "", refreshTicket = nu
   const editorTab = tag === "editor" || tag.endsWith("-editor");
   const buildAddress = () => `${baseUrl}/tiktok/stream?user=${encodeURIComponent(name)}${wanted.length ? `&events=${wanted.join(",")}` : ""}${pageId ? `&page=${pageId}` : ""}${tag ? `&overlay=${tag}` : ""}${currentTicket ? `&ticket=${encodeURIComponent(currentTicket)}` : ""}`;
   let refusals = 0; // how many times a stream was turned away, so only the answer about the latest one is shown
-  const lost = base ? (currentTicket ? "Lost the Frills Plus relay. Reconnecting…" : "Lost the free Frills relay. This reconnects by itself.") : "";
+  const lost = base ? (currentTicket ? "Lost the Frills relay. Reconnecting…" : "Lost the free Frills relay. This reconnects by itself.") : "";
   const turnedDown = "The free Frills relay turned the connection down. It may be busy, or too many pages are open from your address.";
 
   /** Opens the stream and listens. Called again to come back after the relay was restarted or went away. */

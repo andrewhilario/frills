@@ -1,8 +1,8 @@
-// Dedicated Frills Plus DigitalOcean relay tests:
+// Frills Plus tickets on the shared TikTok relay:
 //   1. Stateless HMAC-SHA256 ticket signing & constant-time verification (valid, expired, tampered, wrong secret)
 //   2. POST /api/plus/relay-ticket (cookie & overlay code, region lock + PRO_ALLOW_IPS, does NOT spend AI voice chars)
-//   3. Live relay server enforcement (RELAY_TICKET_SECRET rejects 401 without valid ticket, streams SSE with valid ticket)
-//   4. Client routing in connectTo (free user never calls ticket endpoint; Plus user routes to Plus relay and falls back cleanly on failure)
+//   3. A relay with RELAY_TICKET_SECRET: free pages need no ticket, a bad ticket is refused, a Plus overlay skips the line and may use the held daily rooms
+//   4. Client routing in connectTo (free user never calls ticket endpoint; Plus user brings a ticket and comes back without one when it is refused)
 
 import test from "node:test";
 import assert from "node:assert/strict";
@@ -10,8 +10,11 @@ import { signRelayTicket, verifyRelayTicket } from "../worker/relay-ticket.mjs";
 import { handlePlusRelayTicket } from "../worker/plus-relay.mjs";
 import { COOKIE, handleAccount } from "../worker/account-routes.mjs";
 import { makeOverlayLink } from "../worker/overlay-links.mjs";
-import { createHelper } from "../helper/server.mjs";
+import { EventEmitter } from "node:events";
+import { Hub } from "../helper/rooms.mjs";
+import { createHelper, parseEulerConfig } from "../helper/server.mjs";
 import { connectTo } from "../src/js/connect.js";
+import { appendPlusCode, plusCodeFromParams } from "../src/js/plus-relay.js";
 import { localDatabase } from "../scripts/lib/d1-sqlite.mjs";
 
 const SITE = "https://frills.valwidgets.live";
@@ -96,7 +99,7 @@ test("POST /api/plus/relay-ticket: enforces Plus, region + PRO_ALLOW_IPS, return
   assert.equal(env.DB.raw.prepare("SELECT tts_used FROM plus WHERE account_id = ?").get(active.id).tts_used, 0, "relay ticket does not consume AI voice allowance");
 });
 
-test("live DigitalOcean relay with RELAY_TICKET_SECRET rejects 401 without valid ticket and streams SSE with valid ticket", async () => {
+test("a relay with RELAY_TICKET_SECRET serves free pages without a ticket, refuses a bad one and streams with a good one", async () => {
   const helper = createHelper({
     relay: { origins: [SITE], slots: 10, ticketSecret: SECRET },
     demoPace: 20,
@@ -107,12 +110,18 @@ test("live DigitalOcean relay with RELAY_TICKET_SECRET rejects 401 without valid
     const ping = await (await fetch(`${base}/tiktok/ping`, { headers: { origin: SITE } })).json();
     assert.equal(ping.ok, true);
     assert.equal(ping.plus, true);
-    assert.equal(ping.auth, true);
 
-    // Missing ticket -> 401
-    const noTicket = await fetch(`${base}/tiktok/stream?user=frills_demo`, { headers: { origin: SITE } });
-    assert.equal(noTicket.status, 401);
-    assert.equal((await noTicket.json()).error, "ticket_required");
+    // No ticket -> a free page, served as always
+    const free = new AbortController();
+    const noTicket = await fetch(`${base}/tiktok/stream?user=frills_demo`, { headers: { origin: SITE }, signal: free.signal });
+    assert.equal(noTicket.status, 200);
+    free.abort();
+
+    // A ticket that is not ours -> 401, so the page comes back without it
+    const wrong = await signRelayTicket("another-secret-0123456789abcdef");
+    const wrongRes = await fetch(`${base}/tiktok/stream?user=frills_demo&ticket=${wrong.ticket}`, { headers: { origin: SITE } });
+    assert.equal(wrongRes.status, 401);
+    assert.equal((await wrongRes.json()).error, "ticket_invalid");
 
     // Expired ticket -> 401 ticket_expired
     const expired = await signRelayTicket(SECRET, { now: Date.now() - 120_000, ttlMs: 30_000 });
@@ -133,6 +142,53 @@ test("live DigitalOcean relay with RELAY_TICKET_SECRET rejects 401 without valid
   } finally {
     await helper.close();
   }
+});
+
+test("on a full relay a Plus overlay skips the line and uses the daily rooms held for Plus; free pages and Plus editor tabs do not", async () => {
+  const page = (overlay, plus) => ({ overlay, plus, states: [], send(event, data) { if (event === "status") this.states.push(data.state); }, close() {} });
+  const until = async (ok) => { for (let i = 0; i < 200 && !ok(); i += 1) await new Promise((r) => setTimeout(r, 10)); assert.ok(ok(), "it did not happen in 2 seconds"); };
+  const reasons = {};
+  const hub = new Hub({
+    factory: async () => Object.assign(new EventEmitter(), { connect: async () => {}, disconnect() {} }),
+    apiKey: "k",
+    maxRooms: 1,
+    queue: true,
+    directGapMs: 0,
+    canSignReason: (info) => (reasons[info.user] = info.priority ? "" : "room_reserve"), // the day's free rooms are used up
+    log: () => {},
+  });
+  const free = page("chat", false);
+  const editor = page("chat-editor", true);
+  const plus = page("chat", true);
+  const late = page("chat", false);
+  hub.subscribe("free.live", free);
+  await until(() => free.states.at(-1) === "limited");
+  hub.subscribe("ed.live", editor);
+  assert.equal(editor.states.at(-1), "queued", "an editor tab waits like everyone, Plus or not");
+  hub.subscribe("plus.live", plus);
+  await until(() => plus.states.at(-1) === "connected");
+  assert.ok(!plus.states.includes("queued"));
+  hub.subscribe("free.live", page("jar", true)); // the same account opens a Plus overlay: its free overlay is served too
+  await until(() => free.states.at(-1) === "connected");
+  hub.subscribe("late.live", late);
+  assert.equal(late.states.at(-1), "queued");
+  assert.equal(hub.isPriority("plus.live"), true);
+  assert.equal(hub.isPriority("late.live"), false);
+  hub.closeAll();
+
+  const held = (env) => parseEulerConfig({ EULER_API_KEY: "k", ...env }).roomReserve;
+  assert.deepEqual([held({}), held({ RELAY_TICKET_SECRET: SECRET }), held({ RELAY_TICKET_SECRET: SECRET, EULER_ROOM_RESERVE: "0" }), held({ RELAY_TICKET_SECRET: SECRET, EULER_ROOM_RESERVE: "12" })], [0, 5, 0, 12]);
+});
+
+test("a copied link carries the Plus code; the timer's link keeps its own code and carries it next to that", () => {
+  const code = "0123456789abcdef0123456789abcdef";
+  const read = (url) => plusCodeFromParams(new URL(url).searchParams);
+  const chat = appendPlusCode(`${SITE}/overlay/?channel=demo`, code);
+  const timer = appendPlusCode(`${SITE}/overlay/timer/?channel=demo&code=AbCdEfGhIjKlMnOp`, code);
+  assert.equal(new URL(chat).searchParams.get("code"), code);
+  assert.equal(new URL(timer).searchParams.get("code"), "AbCdEfGhIjKlMnOp");
+  assert.deepEqual([read(chat), read(timer), read(`${SITE}/overlay/timer/?code=AbCdEfGhIjKlMnOp`)], [code, code, ""]);
+  assert.equal(appendPlusCode(timer, code), timer, "adding it twice changes nothing");
 });
 
 test("connectTo: free users skip ticket endpoint; Plus users connect to Plus relay and fall back cleanly to free relay on failure", async () => {
@@ -175,7 +231,7 @@ test("connectTo: free users skip ticket endpoint; Plus users connect to Plus rel
   assert.equal(opened.length, 1);
   assert.ok(opened[0].startsWith("https://relay.valwidgets.live/tiktok/stream?"));
 
-  // 2. Plus user -> connects to Plus relay with ticket; if Plus relay refuses/fails on first try, falls back silently to free relay
+  // 2. Plus user -> connects with its ticket; if Plus relay refuses/fails on first try, falls back silently to free relay
   opened.length = 0;
   const code = "0123456789abcdef0123456789abcdef";
   const plusConn = connectTo([], "tiktok", "demo", () => {}, {

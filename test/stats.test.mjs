@@ -272,7 +272,7 @@ test("the stats come only through the admin password: none without it, none with
 test("public /api/status probes relays cleanly and strips owner/private fields", async () => {
   const res = await handlePublicStatus(
     new Request(`${SITE}/api/status`),
-    { RELAY_OWNER_KEY: "secret-owner-key" },
+    { RELAY_OWNER_KEY: "secret-owner-key", RELAY_URLS: "https://relay.valwidgets.live,https://plus-relay.valwidgets.live" },
     {
       now: T,
       fetchImpl: async (url) => {

@@ -25,6 +25,9 @@ export function giftPairs(raw) {
 const isGalleryEditor = (client) => /(^|-)gallery-editor$/.test(client?.overlay ?? ""); // /gallery/ and its Matcha twin
 const isEditorTag = (client) => { const tag = client?.overlay || ""; return tag === "editor" || tag.endsWith("-editor"); };
 
+/** An overlay that brought a valid Frills Plus ticket. An editor preview does not count: the places held for Plus are for going LIVE. */
+const isPlusPage = (client) => Boolean(client?.plus) && !isEditorTag(client);
+
 /** Turns any TikTok / Euler / network error into a concise, safe, owner-readable reason string (never leaks keys). */
 export function describeError(err) {
   const names = [err?.constructor?.name, err?.name].filter(Boolean);
@@ -952,8 +955,11 @@ export class Hub {
     this.evictions = 0;
   }
 
+  /** On the owner's list, or a Frills Plus overlay is open for the account right now. */
   isPriority(user) {
-    return this.priorityUsers.has(String(user ?? "").trim().replace(/^@+/, "").toLowerCase());
+    const name = String(user ?? "").trim().replace(/^@+/, "").toLowerCase();
+    if (this.priorityUsers.has(name)) return true;
+    return [...((this.rooms.get(name) ?? this.waiting.get(name))?.clients ?? [])].some(isPlusPage);
   }
 
   /** Dynamically updates maxRooms (e.g. RELAY_SLOTS=auto after syncing live Euler quota) without interrupting live rooms. */
@@ -1267,7 +1273,7 @@ export class Hub {
   subscribe(user, client) {
     let room = this.rooms.get(user);
     if (!room) {
-      const priority = this.isPriority(user);
+      const priority = this.isPriority(user) || isPlusPage(client);
       if (this.rooms.size >= this.opts.maxRooms && (this.opts.smartEvict || priority)) {
         this.evictOne(user);
       }

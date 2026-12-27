@@ -26,7 +26,7 @@ export const site = {
   repoUrl: pick("REPO_URL", "repoUrl").replace(/\/+$/, ""),
   // The shared relay that lets TikTok chat work without installing anything (a capped free beta). Empty means there is none.
   relayUrl: pick("RELAY_URL", "relayUrl").replace(/\/+$/, ""),
-  // Dedicated DigitalOcean relay for Frills Plus subscribers (ticket-authenticated). Empty means none.
+  // The relay Frills Plus overlays bring their ticket to: the shared one, which puts them first in line. Empty means none.
   plusRelayUrl: pick("PLUS_RELAY_URL", "plusRelayUrl").replace(/\/+$/, ""),
   // The code Google Search Console asks for to prove the site is yours (a public tag, not a secret). Empty means no tag.
   googleSiteVerification: pick("GOOGLE_SITE_VERIFICATION", "googleSiteVerification"),

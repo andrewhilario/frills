@@ -77,7 +77,7 @@ export function plusWords({ on = false, promoBanner = "" } = {}) {
           <li><strong>VIP Jackpot Alert Tiers &amp; Natural AI Pet Voices (150,000 chars/mo):</strong> golden <code>★ VIP</code> spotlights &amp; big-tier GIF/sound overrides on <a href="/alerts/">Alerts</a>, plus ~3,000 expressive AI messages &amp; Sub/VIP chat filters on <a href="/tts/">Talking Pet</a>.</li>
           <li><strong>Custom 3-Frame PNGTuber Mascot:</strong> upload your own idle, talking and excited transparent PNG, WebP or GIF mascot frames on <a href="/tts/">Talking Pet</a>.</li>
           <li><strong>Unlimited Actions &amp; Full VTube Studio Controls:</strong> remove the 10-action and 10-automatic-sticky-note limits in <a href="/actions/">Actions</a>—pile unlimited automatic named sticky notes onto your VTube Studio avatar’s face and unlock VTS hotkeys, props, expressions, zoom/flip, and color tints live.</li>
-          <li><strong>Dedicated 24/7 TikTok LIVE Relay (+ Native Twitch):</strong> priority cloud connection with automatic free fallback so you never miss a paid alert.</li>
+          <li><strong>First in line on TikTok:</strong> the TikTok relay is shared and can fill up. Some of each day’s places are held for Frills Plus overlays, and they skip the waiting line.</li>
         </ul>
         <div class="plus-card__actions">
           <a class="btn" href="/plus/">See Frills Plus <span class="btn__arrow" aria-hidden="true">→</span></a>
@@ -98,7 +98,7 @@ export function plusWords({ on = false, promoBanner = "" } = {}) {
         <ul class="plus-card__list">
           <li><strong>1-Link Master Scene (16:9 &amp; 9:16) &amp; 1-Click Theme Sync</strong> across permanent <code>/o/…</code> OBS links — rearrange widgets or switch looks live without re-pasting URLs.</li>
           <li><strong>Crash-Proof Cloud Memory &amp; Phone Stream Deck</strong> for <a href="/timer/">Subathon Timer</a>, <a href="/jar/">Gift Jar</a>, <a href="/goal/">Goal Bar</a> and Weekly/Monthly <a href="/gifters/">Top Gifters</a> &amp; <a href="/likers/">Top Likers</a>, plus live phone triggers.</li>
-          <li><strong>150,000 AI Pet Voice Chars/mo &amp; 3-Frame Custom PNGTuber uploads</strong> (~3,000 expressive messages/mo, separate alert voices &amp; Sub/VIP filters) on <a href="/tts/">Talking Pet</a>, plus a 24/7 TikTok server.</li>
+          <li><strong>150,000 AI Pet Voice Chars/mo &amp; 3-Frame Custom PNGTuber uploads</strong> (~3,000 expressive messages/mo, separate alert voices &amp; Sub/VIP filters) on <a href="/tts/">Talking Pet</a>, plus TikTok places held for you on busy days.</li>
         </ul>
         <div class="plus-card__actions">
           <a class="btn btn--sm" href="/plus/">See Frills Plus <span class="btn__arrow" aria-hidden="true">→</span></a>
@@ -108,18 +108,18 @@ export function plusWords({ on = false, promoBanner = "" } = {}) {
 `,
     // The Server status page: shown only where Frills Plus is sold (the page's script un-hides data-plus-only after the Worker says the region is eligible).
     // The nudge sits on the free relay's card and only appears while that relay is full, low or down (the card's data-pressure), so it is never in the way of a good day.
-    statusRelayNudge: `\n          <p class="status-card__fine status-card__plus" data-plus-only hidden><strong>Don’t want to wait?</strong> <a href="/plus/">Frills Plus</a> has its own TikTok server, with spots held for members and no public line.</p>`,
+    statusRelayNudge: `\n          <p class="status-card__fine status-card__plus" data-plus-only hidden><strong>Don’t want to wait?</strong> <a href="/plus/">Frills Plus</a> overlays skip the line, and some of each day’s rooms are held for them.</p>`,
     statusPlusCard: `
       <section class="plus-card status-plus" data-plus-only hidden aria-labelledby="status-plus-title">
         <div class="plus-card__top">
           <div class="acct-card__head">
-            <h2 class="acct-card__title" id="status-plus-title">Tired of waiting for a room? Frills Plus has its own TikTok server</h2>
+            <h2 class="acct-card__title" id="status-plus-title">Tired of waiting for a room? Frills Plus goes first</h2>
             <span class="acct-badge" data-tone="soon">$5.99 / mo</span>
           </div>
         </div>${promoBanner}
         <ul class="plus-card__list">
-          <li><strong>A dedicated 24/7 TikTok LIVE server</strong> with 100 spots held for Plus members and no public line, so your overlay does not queue behind the free relay.</li>
-          <li><strong>Automatic fallback.</strong> If the dedicated server is ever unreachable, your link switches to the free relay by itself.</li>
+          <li><strong>Daily rooms held for Plus.</strong> Some of each day’s TikTok LIVE rooms are kept for Frills Plus overlays, so yours can still start after the free ones run out.</li>
+          <li><strong>No waiting line.</strong> When every spot is taken, a Frills Plus overlay connects without queueing.</li>
           <li><strong>And the rest of Plus:</strong> one link for your whole scene, AI pet voices, cloud backup and unlimited Actions. Everything else on Frills stays free.</li>
         </ul>
         <p class="plus-card__meta">14-day full refund · Cancel in two clicks · Sold in ${PLUS_REGIONS_SHORT} (<a href="/plus/#where">see where</a>)</p>

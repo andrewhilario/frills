@@ -344,7 +344,7 @@ export async function report(env, { now = Date.now(), fetchImpl = globalThis.fet
   };
 }
 
-/** Public same-origin status endpoint (`GET /api/status`) that probes both TikTok relays without exposing owner rosters, device facts, or key pools. */
+/** Public same-origin status endpoint (`GET /api/status`) that probes the TikTok relay without exposing owner rosters, device facts, or key pools. */
 export async function handlePublicStatus(request, env, { now = Date.now(), fetchImpl = globalThis.fetch?.bind(globalThis) } = {}) {
   if (request.method !== "GET" && request.method !== "HEAD") {
     return new Response(JSON.stringify({ ok: false, error: "method" }), {
@@ -354,7 +354,6 @@ export async function handlePublicStatus(request, env, { now = Date.now(), fetch
   }
   const publicEnv = {
     ...env,
-    RELAY_URLS: env?.RELAY_URLS || "https://relay.valwidgets.live,https://plus-relay.valwidgets.live",
     RELAY_OWNER_KEY: "",
   };
   const rawRelays = await checkRelays(publicEnv, { fetchImpl });

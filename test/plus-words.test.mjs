@@ -81,7 +81,7 @@ test("accounts on: the privacy page lists what an account, a sign-in and a payme
 test("accounts on: the Frills Plus page says what it is, how to cancel and how refunds work, and every address on it exists", () => {
   const html = page(on, "plus");
   const words = textOf(html);
-  assert.match(words, /Frills stays free\. Frills Plus is a paid extra/);
+  assert.match(words, /Free Frills stays free\./);
   assert.match(words, /\$5\.99 \/ month/);
   assert.match(words, /150,000 AI voice characters a month/);
   assert.match(words, /Everything that is free today stays free, with no account/);

@@ -118,7 +118,7 @@ const STARTER_TASKS = [
     priority: "normal",
     status: "queued",
     source: "schedule",
-    body: "Press “Run Live Scan” above (or run Mochi via /schedule) to probe both TikTok relays, check active Plus accounts, and surface unread feedback.",
+    body: "Press “Run Live Scan” above (or run Mochi via /schedule) to probe the TikTok relay, check active Plus accounts, and surface unread feedback.",
     output: "Ready for live scan. Mochi checks relay slots, latency, unread /feedback/ count, Plus subscribers, and media storage.",
   },
   {
@@ -326,12 +326,8 @@ async function collectPulse(env, { fetchImpl, probeRelays = true } = {}) {
         clearTimeout(timer);
       }
     };
-    const relayEnv = {
-      ...env,
-      RELAY_URLS: env?.RELAY_URLS || "https://relay.valwidgets.live,https://plus-relay.valwidgets.live",
-    };
     try {
-      const probed = await checkRelays(relayEnv, { fetchImpl: timedFetch });
+      const probed = await checkRelays(env, { fetchImpl: timedFetch });
       relays = probed.map((r) => ({
         host: r.host,
         label: r.label,

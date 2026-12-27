@@ -3,7 +3,7 @@
   "title": "Frills Plus: what you get, cancelling and refunds | Frills",
   "description": "Frills stays free. Frills Plus ($5.99/mo) adds a 1-Link Master Scene for OBS & TikTok, 1-click theme sync, AI pet voices & PNGTuber uploads, and cloud backup.",
   "path": "/plus/",
-  "updated": "2026-12-12",
+  "updated": "2026-12-27",
   "published": "2026-11-15",
   "css": "page",
   "js": "account",
@@ -20,18 +20,54 @@
       <li><a href="/">Frills</a></li>
       <li aria-current="page">Frills Plus</li>
     </ol>
-    <header class="article__head">
-      <h1 class="display">Frills Plus</h1>
-      <p class="lede">Frills stays free. Frills Plus is a paid extra for TikTok and Twitch streamers: one link for a whole scene, totals that survive a crash, natural AI pet voices and more. Here is what it is, how to cancel and how refunds work.</p>
-    </header>
+    <div class="plus-top">
+      <div class="plus-top__copy">
+        <h1 class="display">Frills Plus: one link for your whole stream</h1>
+        <p class="lede">Put every overlay in one OBS or TikTok LIVE Studio source, change its look from here, and keep your totals if OBS crashes. Free Frills stays free.</p>
+        <section class="plus-card" id="buy" aria-labelledby="plus-plan-title">
+          <div class="plus-card__top">
+            <div class="acct-card__head">
+              <h2 class="acct-card__title" id="plus-plan-title">Frills Plus</h2>
+              <span class="acct-badge" data-tone="soon">Monthly</span>
+            </div>
+            <p class="plus-card__price">$5.99 <span class="plus-card__per">/ month</span></p>
+            <p class="plus-card__alt" data-yearly-only hidden>or {{plusYearlyPrice}} a year, about two months free</p>
+          </div>
+          <div class="plan-pick" id="plus-plan" hidden></div>
+          <div class="plus-card__actions">
+            <a class="btn" id="plus-cta-link" href="/account/">Sign in to get Frills Plus <span class="btn__arrow" aria-hidden="true">→</span></a>
+            <button class="btn" type="button" id="plus-direct-buy" hidden>Get Frills Plus <span class="btn__arrow" aria-hidden="true">→</span></button>
+          </div>
+          <form class="form" id="plus-inline-form" novalidate hidden>
+            <div class="form__group">
+              <label class="form__label" for="plus-inline-email">Sign in with your email to get Frills Plus</label>
+              <div class="acct-row">
+                <input type="text" id="plus-inline-email" name="email" inputmode="email" autocomplete="email" maxlength="254" autocapitalize="none" spellcheck="false" placeholder="you@example.com">
+                <button class="btn btn--sm" type="submit" id="plus-inline-send">Send sign-in link <span class="btn__arrow" aria-hidden="true">→</span></button>
+              </div>
+              <p class="form__hint" id="plus-inline-hint">We email you a one-time link (no password). Once signed in, checkout opens in one click.</p>
+            </div>
+          </form>
+          <p class="form__status" id="plus-card-status" role="status" aria-live="polite" hidden></p>
+          <p class="form__hint" id="plus-yearly-line" hidden>You choose monthly or yearly after you sign in.</p>
+          <p class="plus-card__meta">Renews monthly until cancelled · 14-day full refund · Sold via Polar</p>{{{plusPromoBanner}}}
+        </section>
+      </div>
+      <figure class="plus-demo">
+        <img class="plus-demo__scene" id="plus-demo-scene" src="/plus-scene/matcha.webp" width="1280" height="720" fetchpriority="high" alt="A stream scene from one link: a countdown timer, a new follower alert, chat, a follow goal and an overflowing gift jar, all in one matching look.">
+        <figcaption class="plus-demo__caption">
+          <div class="chips" role="group" aria-label="Try a theme on this scene">
+            <button class="chip" type="button" data-demo-theme="matcha" aria-pressed="true">Matcha Frog</button>
+            <button class="chip" type="button" data-demo-theme="neko" aria-pressed="false">Neko Café</button>
+            <button class="chip" type="button" data-demo-theme="night" aria-pressed="false">Cozy Night</button>
+          </div>
+          <p>Five real overlays, one link, made-up viewers. Pick a theme: on your account page one button changes every saved overlay like this, and OBS follows within seconds.</p>
+        </figcaption>
+      </figure>
+    </div>
 
     <div class="article__body">
       <ul class="plus-highlights" aria-label="Frills Plus highlights">
-        <li class="plus-hi">
-          <span class="plus-hi__tag" data-tone="pear">AI Pet Co-Host</span>
-          <h2 class="plus-hi__title">Voices &amp; live pet reactions</h2>
-          <p class="plus-hi__body">150,000 neural AI voice characters a month, 4 pet personalities for gifts and <code>!ask</code> chat, plus custom 3-frame PNGTubers.</p>
-        </li>
         <li class="plus-hi">
           <span class="plus-hi__tag" data-tone="mint">1-Link Scene</span>
           <h2 class="plus-hi__title">One OBS source for everything</h2>
@@ -41,6 +77,11 @@
           <span class="plus-hi__tag" data-tone="sky">Crash-Proof</span>
           <h2 class="plus-hi__title">Cloud memory &amp; phone deck</h2>
           <p class="plus-hi__body">Timers, jars, goals and leaderboards survive an OBS crash, and you can run alerts or add time right from your phone.</p>
+        </li>
+        <li class="plus-hi">
+          <span class="plus-hi__tag" data-tone="pear">AI Pet Co-Host</span>
+          <h2 class="plus-hi__title">Voices &amp; live pet reactions</h2>
+          <p class="plus-hi__body">150,000 neural AI voice characters a month, 4 pet personalities for gifts and <code>!ask</code> chat, plus custom 3-frame PNGTubers.</p>
         </li>
         <li class="plus-hi">
           <span class="plus-hi__tag">Creator Tools</span>
@@ -72,7 +113,7 @@
           </thead>
           <tbody>
             <tr><th scope="row">Every overlay and look</th><td>Yes, no account</td><td>Yes</td></tr>
-            <tr><th scope="row">TikTok connection</th><td>The shared free relay</td><td>Your own 24/7 connection, with the free one as backup</td></tr>
+            <tr><th scope="row">TikTok connection</th><td>The shared relay, which can fill up on busy days</td><td>First in line on it, with places held for you</td></tr>
             <tr><th scope="row">One link for a whole scene</th><td>No</td><td>Yes, 16:9 or 9:16</td></tr>
             <tr><th scope="row">Totals after a crash</th><td>Only in that browser source</td><td>Backed up to your account</td></tr>
             <tr><th scope="row">Talking Pet voices</th><td>Browser voices</td><td>150,000 AI voice characters a month</td></tr>
@@ -85,58 +126,34 @@
         </table>
       </div>
 
-      <section class="plus-card" aria-labelledby="plus-plan-title">
-        <div class="plus-card__top">
-          <div class="acct-card__head">
-            <h2 class="acct-card__title" id="plus-plan-title">Frills Plus</h2>
-            <span class="acct-badge" data-tone="soon">Monthly</span>
-          </div>
-          <p class="plus-card__price">$5.99 <span class="plus-card__per">/ month</span></p>
-          <p class="plus-card__alt" data-yearly-only hidden>or {{plusYearlyPrice}} a year, about two months free</p>
-        </div>
-        <p class="plus-card__meta">Renews monthly until cancelled · 14-day full refund · Sold via Polar</p>{{{plusPromoBanner}}}
-        <ul class="plus-card__list">
-          <li><strong>One link for your whole scene.</strong> Combine chat, alerts, gift jar, goals, timer, top gifters and talking pet into one OBS or TikTok LIVE Studio source (16:9 or 9:16), and rearrange it any time without touching OBS.</li>
-          <li><strong>Your totals survive a crash.</strong> Subathon timers, gift jars, goal bars and the weekly, monthly and all-time top gifters and likers back themselves up, so an OBS crash or PC restart never wipes them.</li>
-          <li><strong>Natural AI voices, AI Pet Co-Host and your own mascot.</strong> 150,000 AI voice characters a month (about 3,000 messages), in-character pet reactions to gifts, subs, raids and <code>!ask</code> questions (cozy, sassy, hype or chill), and custom idle, talking and excited mascot pictures on <a href="/tts/">Talking Pet</a>, plus golden ★ VIP spotlights with your own GIFs and sounds for big cheers and sub bombs in <a href="/alerts/">Alerts</a>.</li>
-          <li><strong>Change your look in one click.</strong> Save up to 50 permanent <code>/o/…</code> links, then switch every open OBS source to a new theme without pasting a link again.</li>
-          <li><strong>Control it from your phone.</strong> Start, pause or add time to your <a href="/timer/">Subathon Timer</a>, fire test alerts, speak <a href="/tts/">Talking Pet</a> lines, fill <a href="/jar/">Gift Jars</a> and bump <a href="/goal/">Goal Bars</a> from your <a href="/account/">account page</a>, and download a post-stream MVP recap picture (9:16 or 16:9).</li>
-          <li><strong>Collector Stream Outlines &amp; Freeform Box Resizing.</strong> Drag and resize every cutout, card, banner, or nameplate to exact pixels on <a href="/outline/">Stream Outline</a>, plus unlock 4 collector vector frames (Cyber Tactical HUD, Celestial Filigree, Scrapbook Washi, Plush Ribbon), custom backdrop wallpapers behind transparent cutouts, orbiting/twinkling border animations, 10-row Gift Rewards &amp; Commands boards, rotating socials, custom corner mascot uploads, 4K transparent PNG exports, and full-screen Master Scene framing.</li>
-          <li><strong>Your own jar color.</strong> Pick any color for your <a href="/jar/">Gift jar</a>, its glow and the rising liquid, on all 14 jars. Five jar colors stay free.</li>
-          <li><strong>Paint your mascots.</strong> Repaint the mascots on your chat, your <a href="/tts/">Talking Pet</a> and your <a href="/outline/">Stream Outline</a> in eight ready-made palettes, or pick two colors of your own. The eyes, faces and outlines stay as drawn, and the mascots' own colors stay free.</li>
-          <li><strong>No limits on Actions.</strong> Go past 10 free rules and 10 free automatic pastel sticky notes in <a href="/actions/">Actions</a>: unlimited automatic named viewer stickers in custom shapes (pastel note, heart, star, chibi paw, dreamy cloud), plus VTube Studio hotkeys, props, expressions, zoom/flip and tints, set off by TikTok gifts, Twitch bits and subs, or chat commands.</li>
-          <li><strong>Your own TikTok connection.</strong> A dedicated 24/7 cloud connection that falls back to the free one, so you never miss a paid alert. Twitch needs no key.</li>
-          <li><strong>Free Frills stays free.</strong> Everything that is free today stays free, with no account. Frills Plus does not take any free feature away, and it falls back cleanly if it ends.</li>
-        </ul>
-        <div class="plan-pick" id="plus-plan" hidden></div>
-        <p class="form__hint" id="plus-yearly-line" hidden>Prefer to pay once a year? Frills Plus is also {{plusYearlyPrice}} a year, about two months free. You choose it after you sign in.</p>
-        <div class="plus-card__actions">
-          <a class="btn" id="plus-cta-link" href="/account/">Sign in to get Frills Plus <span class="btn__arrow" aria-hidden="true">→</span></a>
-          <button class="btn" type="button" id="plus-direct-buy" hidden>Get Frills Plus <span class="btn__arrow" aria-hidden="true">→</span></button>
-          <a class="btn btn--outline" href="/tts/">Try Talking Pet &amp; AI voices</a>
-        </div>
-        <form class="form" id="plus-inline-form" novalidate hidden>
-          <div class="form__group">
-            <label class="form__label" for="plus-inline-email">Sign in with your email to get Frills Plus</label>
-            <div class="acct-row">
-              <input type="text" id="plus-inline-email" name="email" inputmode="email" autocomplete="email" maxlength="254" autocapitalize="none" spellcheck="false" placeholder="you@example.com">
-              <button class="btn btn--sm" type="submit" id="plus-inline-send">Send sign-in link <span class="btn__arrow" aria-hidden="true">→</span></button>
-            </div>
-            <p class="form__hint" id="plus-inline-hint">We email you a one-time link (no password). Once signed in, checkout opens in one click.</p>
-          </div>
-        </form>
-        <p class="form__status" id="plus-card-status" role="status" aria-live="polite" hidden></p>
-      </section>
+      <h2 class="subtitle" id="included">Everything in Frills Plus</h2>
+      <ul class="plus-card__list">
+        <li><strong>One link for your whole scene.</strong> Combine chat, alerts, gift jar, goals, timer, top gifters and talking pet into one OBS or TikTok LIVE Studio source (16:9 or 9:16), and rearrange it any time without touching OBS.</li>
+        <li><strong>Your totals survive a crash.</strong> Subathon timers, gift jars, goal bars and the weekly, monthly and all-time top gifters and likers back themselves up, so an OBS crash or PC restart never wipes them.</li>
+        <li><strong>Natural AI voices, AI Pet Co-Host and your own mascot.</strong> 150,000 AI voice characters a month (about 3,000 messages), in-character pet reactions to gifts, subs, raids and <code>!ask</code> questions (cozy, sassy, hype or chill), and custom idle, talking and excited mascot pictures on <a href="/tts/">Talking Pet</a>, plus golden ★ VIP spotlights with your own GIFs and sounds for big cheers and sub bombs in <a href="/alerts/">Alerts</a>.</li>
+        <li><strong>Change your look in one click.</strong> Save up to 50 permanent <code>/o/…</code> links, then switch every open OBS source to a new theme without pasting a link again.</li>
+        <li><strong>Control it from your phone.</strong> Start, pause or add time to your <a href="/timer/">Subathon Timer</a>, fire test alerts, speak <a href="/tts/">Talking Pet</a> lines, fill <a href="/jar/">Gift Jars</a> and bump <a href="/goal/">Goal Bars</a> from your <a href="/account/">account page</a>, and download a post-stream MVP recap picture (9:16 or 16:9).</li>
+        <li><strong>Collector Stream Outlines &amp; Freeform Box Resizing.</strong> Drag and resize every cutout, card, banner, or nameplate to exact pixels on <a href="/outline/">Stream Outline</a>, plus unlock 4 collector vector frames (Cyber Tactical HUD, Celestial Filigree, Scrapbook Washi, Plush Ribbon), custom backdrop wallpapers behind transparent cutouts, orbiting/twinkling border animations, 10-row Gift Rewards &amp; Commands boards, rotating socials, custom corner mascot uploads, 4K transparent PNG exports, and full-screen Master Scene framing.</li>
+        <li><strong>Your own jar color.</strong> Pick any color for your <a href="/jar/">Gift jar</a>, its glow and the rising liquid, on all 14 jars. Five jar colors stay free.</li>
+        <li><strong>Paint your mascots.</strong> Repaint the mascots on your chat, your <a href="/tts/">Talking Pet</a> and your <a href="/outline/">Stream Outline</a> in eight ready-made palettes, or pick two colors of your own. The eyes, faces and outlines stay as drawn, and the mascots' own colors stay free.</li>
+        <li><strong>No limits on Actions.</strong> Go past 10 free rules and 10 free automatic pastel sticky notes in <a href="/actions/">Actions</a>: unlimited automatic named viewer stickers in custom shapes (pastel note, heart, star, chibi paw, dreamy cloud), plus VTube Studio hotkeys, props, expressions, zoom/flip and tints, set off by TikTok gifts, Twitch bits and subs, or chat commands.</li>
+        <li><strong>First in line on TikTok.</strong> The TikTok relay is shared, and on busy days its free places run out. Some of each day’s places are held for Frills Plus overlays, and they skip the waiting line. Twitch has no such limit.</li>
+        <li><strong>Free Frills stays free.</strong> Everything that is free today stays free, with no account. Frills Plus does not take any free feature away, and it falls back cleanly if it ends.</li>
+      </ul>
+      <div class="plus-card__actions">
+        <a class="btn" href="#buy">See the price <span class="btn__arrow" aria-hidden="true">→</span></a>
+        <a class="btn btn--outline" href="/tts/">Try Talking Pet</a>
+      </div>
 
       <h2 class="subtitle" id="how-to-use">Step-by-step setup guide</h2>
       <p>Already subscribed? The page <a href="/guides/plus/">How to use Frills Plus, step by step</a> puts these steps in order, starting with your first five minutes.</p>
       <p>Every Frills Plus feature works right in your browser, OBS Studio, and TikTok LIVE Studio with nothing to install:</p>
 
-      <h3>1. Dedicated 24/7 Cloud TikTok LIVE Server &amp; Overlay Code</h3>
+      <h3>1. Your Plus code</h3>
       <ol>
         <li>Sign in on your <a href="/account/">account page</a> with your Frills Plus email.</li>
-        <li>Inside the <strong>Dedicated TikTok server &amp; overlay code</strong> section, click <strong>Activate on this browser</strong>.</li>
-        <li>Open any overlay editor (<a href="/editor/">Chat</a>, <a href="/alerts/">Alerts</a>, <a href="/jar/">Gift jar</a>, <a href="/gallery/">Gift gallery</a>, <a href="/wheel/">Spin the wheel</a>, <a href="/goal/">Goals</a>, <a href="/timer/">Subathon timer</a>, <a href="/tts/">Talking pet</a>, <a href="/gifters/">Top gifters</a>, <a href="/likers/">Top likers</a>, <a href="/actions/">Actions</a>) or <a href="/start/">Quick start</a> and copy your link (or save it to the cloud). Your Plus code is included automatically so your TikTok stream routes through the dedicated 24/7 cloud server with automatic fallback to the free relay.</li>
+        <li>Under <strong>Your Plus code</strong>, click <strong>Activate on this browser</strong>.</li>
+        <li>Open any overlay editor (<a href="/editor/">Chat</a>, <a href="/alerts/">Alerts</a>, <a href="/jar/">Gift jar</a>, <a href="/gallery/">Gift gallery</a>, <a href="/wheel/">Spin the wheel</a>, <a href="/goal/">Goals</a>, <a href="/timer/">Subathon timer</a>, <a href="/tts/">Talking pet</a>, <a href="/gifters/">Top gifters</a>, <a href="/likers/">Top likers</a>, <a href="/actions/">Actions</a>) or <a href="/start/">Quick start</a> and copy your link (or save it to the cloud). Your Plus code is included automatically so your overlay goes first in line on the TikTok relay.</li>
       </ol>
 
       <h3>2. Live Cloud Overlays (<code>/o/…</code>) &amp; 1-Click Global Theme Sync</h3>
@@ -219,7 +236,7 @@
       <p>When you write, say the email address you signed in with, so we can find the payment.</p>
 
       <h2 class="subtitle" id="terms">Terms of use</h2>
-      <p>Frills Plus is for your own live streams. Do not share or resell your Plus overlay code, abuse the dedicated relay or AI voice service, or use Frills for anything unlawful. Because TikTok offers no official chat API for overlays, we work to keep the dedicated cloud server running reliably (with automatic fallback to the free relay), but we cannot guarantee uninterrupted service if a streaming platform changes how its chat works.</p>
+      <p>Frills Plus is for your own live streams. Do not share or resell your Plus overlay code, abuse the TikTok relay or AI voice service, or use Frills for anything unlawful. Because TikTok offers no official chat API for overlays, we work to keep the relay running, but we cannot promise it never stops, for example when a streaming platform changes how its chat works. The places held for Frills Plus are limited too: if every one is taken, your overlay waits until the next day’s places open.</p>
 
       <h2 class="subtitle">Your data</h2>
       <p>An account keeps your email address and what you bought, and nothing else about you. The <a href="/privacy/">privacy page</a> lists exactly what, including how sign-in emails are delivered and where the words of an AI voice go. You can delete your account yourself on the account page.</p>

@@ -120,7 +120,7 @@ export function mountSource(host, { feeds, pace, channel = "", twitch = "", plat
     if (hit.plus) {
       relayNote.dataset.level = "plus";
       relayNote.append(
-        el("p", { className: "source__relay-body" }, "TikTok chat is coming through your dedicated Frills Plus server."),
+        el("p", { className: "source__relay-body" }, "Frills Plus is on. In OBS or TikTok LIVE Studio, your overlay goes first in line on the TikTok relay."),
       );
       return;
     }

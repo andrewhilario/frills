@@ -383,7 +383,7 @@ const TIKTOK_PICTURES = "https://*.tiktokcdn.com https://*.tiktokcdn-us.com http
 const TWITCH_CONNECT = site.twitchClientId ? " wss://eventsub.wss.twitch.tv https://api.twitch.tv https://id.twitch.tv" : "";
 const SPOTIFY_CONNECT = site.spotifyClientId ? " https://accounts.spotify.com https://api.spotify.com" : "";
 const SPOTIFY_PICTURES = site.spotifyClientId ? " https://i.scdn.co" : "";
-const RELAY_CONNECT = [site.relayUrl, site.plusRelayUrl].filter(Boolean).map((u) => " " + u).join("");
+const RELAY_CONNECT = [...new Set([site.relayUrl, site.plusRelayUrl])].filter(Boolean).map((u) => " " + u).join("");
 const LOCAL_HELPER_CONNECT = site.relayUrl ? " http://127.0.0.1:8765" : "";
 const csp = ["default-src 'self'", "script-src 'self'", "style-src 'self'", `img-src 'self' data: https://static-cdn.jtvnw.net https://cdn-images.dzcdn.net${SPOTIFY_PICTURES} ${TIKTOK_PICTURES}`, "font-src 'self'", `connect-src 'self' wss://irc-ws.chat.twitch.tv${RELAY_CONNECT}${LOCAL_HELPER_CONNECT}${TWITCH_CONNECT}${SPOTIFY_CONNECT}`, "base-uri 'self'", "form-action 'self'", "frame-ancestors 'none'", "object-src 'none'"].join("; ");
 const actionsCsp = csp.replace("connect-src 'self'", "connect-src 'self' ws://127.0.0.1:* ws://localhost:*");

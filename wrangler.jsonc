@@ -6,7 +6,7 @@
   // messages and saves them in a D1 database (the binding DB, below; its table is in worker/schema.sql).
   "main": "worker/index.mjs",
   "vars": {
-    "RELAY_URLS": "https://relay.valwidgets.live,https://plus-relay.valwidgets.live",
+    "RELAY_URLS": "https://relay.valwidgets.live",
     "TWITCH_CLIENT_ID": "4wf1ydhxz9pjvsge44f1su67ptzmj6"
   },
   "d1_databases": [

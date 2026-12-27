@@ -1,4 +1,4 @@
-// Frills Plus dedicated relay client helpers:
+// Frills Plus relay ticket client helpers:
 //   - stores/reads the account's revocable 32-hex Plus link code (`frills:plus:code`) in localStorage
 //   - attaches `&code=...` to generated OBS overlay links only when the user has generated a Plus code
 //   - requests short-lived signed HMAC tickets from POST /api/plus/relay-ticket (never called for free users without a Plus code)
@@ -28,11 +28,10 @@ export function clearPlusCode() {
 }
 
 export function plusCodeFromParams(params = new URLSearchParams(globalThis.location?.search ?? "")) {
-  const raw = params?.get?.("code") ?? "";
-  return isPlusCode(raw) ? raw.trim() : "";
+  return [params?.get?.("code"), params?.get?.("plus")].find(isPlusCode)?.trim() ?? "";
 }
 
-/** The dedicated Plus relay URL configured on the page (matches relayForPage's same-site rule). */
+/** The relay a Plus ticket is for, as configured on the page (matches relayForPage's same-site rule). */
 export const plusRelayForPage = () => (typeof document !== "undefined" && document.body?.dataset?.plusRelay && document.body.dataset.site === location.origin ? document.body.dataset.plusRelay.replace(/\/+$/, "") : "");
 
 /** Appends `&code=...` to an overlay URL only when a valid 32-hex Plus code is provided and not already present. */
@@ -40,14 +39,15 @@ export function appendPlusCode(url, code = savedPlusCode()) {
   if (!url || !isPlusCode(code)) return url;
   try {
     const parsed = new URL(url, globalThis.location?.origin || "https://frills.valwidgets.live");
-    if (!parsed.searchParams.get("code")) parsed.searchParams.set("code", code.trim());
+    const own = parsed.searchParams.get("code"); // the Subathon timer has a code of its own there, so its Plus code goes in `plus`
+    if (!isPlusCode(own)) parsed.searchParams.set(own ? "plus" : "code", code.trim());
     return parsed.toString();
   } catch { return url; }
 }
 
 const ticketCache = new Map();
 
-/** Asks the Worker for a short-lived HMAC ticket for the dedicated Plus relay. Returns `{ url, ticket, expiresAt }` or `null`. */
+/** Asks the Worker for a short-lived HMAC ticket for the relay. Returns `{ url, ticket, expiresAt }` or `null`. */
 export async function requestPlusRelayTicket({ code = "", force = false, fetchFn = globalThis.fetch, now = () => Date.now() } = {}) {
   const clean = isPlusCode(code) ? code.trim() : "";
   const key = clean || "_";
