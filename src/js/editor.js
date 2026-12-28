@@ -15,6 +15,7 @@ import { mountSource } from "./source.js";
 import { appendPlusCode } from "./plus-relay.js";
 import { mountCloudSave } from "./cloud-save.js";
 import { mountSetupCheck } from "./setup-check.js";
+import { showMatches } from "./match-next.js";
 import { mountEditorMode } from "./editor-mode.js";
 import { mountSizeGuide } from "./size-guide.js";
 import { loadPlatformPref, savePlatformPref } from "./platform-pref.js";
@@ -161,7 +162,7 @@ const source = mountSource($("source"), {
 const linkInput = $("link");
 const copyBtn = $("copy-link");
 const linkHint = $("link-hint");
-copyButton(copyBtn, () => linkInput.value);
+copyButton(copyBtn, () => linkInput.value, { onResult: (ok) => { if (ok) showMatches(linkInput.closest(".linkfield"), { kind: "chat", source, settings }); } });
 mountSetupCheck({ link: linkInput });
 const cloud = mountCloudSave({ kind: "chat", storeKey: STORE, anchor: linkInput.closest(".linkfield"), getUrl: () => linkInput.value, defaultName: "Main chat", onStatus: (st) => { plusChecked = true; plusActive = Boolean(st?.plusActive); plusEligible = st?.eligible !== false; } });
 

@@ -15,6 +15,7 @@ import { mountFollowBox } from "./twitch-follow-box.js";
 import { appendPlusCode } from "./plus-relay.js";
 import { mountCloudSave } from "./cloud-save.js";
 import { mountSetupCheck } from "./setup-check.js";
+import { showMatches } from "./match-next.js";
 import { mountEditorMode } from "./editor-mode.js";
 import { mountSizeGuide } from "./size-guide.js";
 import { loadPlatformPref, savePlatformPref } from "./platform-pref.js";
@@ -238,7 +239,7 @@ const source = mountSource($("source"), {
 const linkInput = $("link");
 const copyBtn = $("copy-link");
 const linkHint = $("link-hint");
-copyButton(copyBtn, () => linkInput.value);
+copyButton(copyBtn, () => linkInput.value, { onResult: (ok) => { if (ok && !MATCHA) showMatches(linkInput.closest(".linkfield"), { kind: "alerts", source, settings }); } }); // (the Matcha page lists its own set)
 mountSetupCheck({ link: linkInput });
 const cloud = mountCloudSave({ kind: "alerts", storeKey: STORE, anchor: linkInput.closest(".linkfield"), getUrl: () => linkInput.value, defaultName: "Stream alerts" });
 

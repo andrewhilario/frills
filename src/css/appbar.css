@@ -193,6 +193,7 @@
 .announcement__link {
   display: inline-flex;
   align-items: center;
+  gap: var(--space-2xs);
   min-height: 1.75rem;
   font-weight: 700;
   color: var(--color-accent);
@@ -202,6 +203,12 @@
 .announcement__link:hover {
   color: var(--color-paper);
 }
+/* The bar stays thin; what can be pressed reaches 44 px around the words and the cross. */
+.announcement__link, .announcement__close { position: relative; }
+.announcement__link::before, .announcement__close::before { content: ""; position: absolute; inset: calc(-1 * var(--space-xs)) 0; }
+.announcement__close::before { inset-inline: calc(-1 * var(--space-xs)); }
+.announcement__link:focus-visible, .announcement__close:focus-visible { outline: 2px solid var(--color-accent); outline-offset: 2px; border-radius: var(--radius-sm); }
+.announcement__link:active, .announcement__close:active { transform: translateY(1px); }
 .announcement__close {
   display: inline-flex;
   align-items: center;

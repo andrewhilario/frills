@@ -12,6 +12,7 @@ import { acceptInfo } from "./info.js";
 import { appendPlusCode } from "./plus-relay.js";
 import { mountCloudSave } from "./cloud-save.js";
 import { mountSetupCheck } from "./setup-check.js";
+import { showMatches } from "./match-next.js";
 import { mountEditorMode } from "./editor-mode.js";
 import { mountSizeGuide } from "./size-guide.js";
 import { loadPlatformPref, savePlatformPref } from "./platform-pref.js";
@@ -168,7 +169,7 @@ export function startWidgetEditor({ widget, storeKey, overlayPath, events, needs
   // ── the link ────────────────────────────────────────────────────────────────────────────────────────────────────
   const linkInput = $("link");
   const copyBtn = $("copy-link");
-  copyButton(copyBtn, () => linkInput.value);
+  copyButton(copyBtn, () => linkInput.value, { onResult: (ok) => { if (ok && !MATCHA) showMatches(linkInput.closest(".linkfield"), { kind: cloudKind, source, settings }); } }); // (the Matcha pages list their own set)
   mountSetupCheck({ link: linkInput });
   const cloud = cloudKind ? mountCloudSave({ kind: cloudKind, storeKey: effectiveStoreKey, anchor: linkInput.closest(".linkfield"), getUrl: () => linkInput.value, defaultName: MATCHA ? `Matcha ${cloudKind}` : `My ${cloudKind} overlay`, onStatus: (st) => api.onPlusStatus?.(st) }) : { sync() {} };
   function refreshLink() {

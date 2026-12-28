@@ -377,6 +377,28 @@ body[data-editor-mode="simple"] #act-connect[data-needs-obs="false"] .act-vts { 
 .linkfield__check-links a:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 2px; border-radius: var(--radius-sm); }
 .linkfield__hint a { font-weight: 600; }
 
+/* Hallmark · component: "Add another in the same look", shown once a link is copied · genre: playful · theme: Hum (site tokens)
+ * links are the site's own .chip (8 states, 44 px) · widths 320 / 375 / 414 / 768 / 1280 */
+.linkfield__next {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-2xs);
+  min-width: 0;
+  padding: var(--space-sm) var(--space-md) var(--space-md);
+  border: var(--rule-hair) solid var(--color-rule-2);
+  border-radius: var(--radius-input);
+  background: var(--color-lavender-tint);
+  font-size: var(--text-sm);
+  line-height: 1.45;
+  margin-top: var(--space-2xs);
+  scroll-margin-bottom: var(--space-md);
+}
+.linkfield__next-title { margin: 0; font-weight: 700; line-height: 1.35; }
+.linkfield__next-body { margin: 0 0 var(--space-2xs); }
+.linkfield__next .chip { background: var(--color-paper); text-decoration: none; }
+@media (hover: hover) { .linkfield__next .chip:hover { background: var(--color-paper-2); } }
+.linkfield__next .chip:active { background: var(--color-paper-3); }
+
 /* Hallmark · component: Overlay size bar & native setup popup (<dialog>) · genre: playful · theme: Hum (site tokens)
  * states: default · hover · focus · active · disabled · selected · contrast: pass (40–41) · widths checked 320 / 375 / 414 / 768 / 1280 */
 .size-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-xs); padding: var(--space-xs) var(--space-sm); border-radius: var(--radius-input); background: var(--color-paper-2); border: 1px solid var(--color-rule-2); min-width: 0; }
