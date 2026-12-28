@@ -28,6 +28,7 @@ export const OVERLAY_KINDS = Object.freeze({
   gifters: { path: "/overlay/gifters/", editorPath: "/gifters/", label: "Top gifters" },
   labels: { path: "/overlay/labels/", editorPath: "/labels/", label: "Rotating highlights" },
   gallery: { path: "/overlay/gallery/", editorPath: "/gallery/", label: "Gift gallery rotator" },
+  battle: { path: "/overlay/battle/", editorPath: "/battle/", label: "Battle scoreboard" },
   counter: { path: "/overlay/counter/", editorPath: "/counter/", label: "Viewer & like counter" },
   timer: { path: "/overlay/timer/", editorPath: "/timer/", label: "Subathon timer" },
   songs: { path: "/overlay/songs/", editorPath: "/songs/", label: "Song requests" },

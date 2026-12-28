@@ -58,6 +58,7 @@ export class DemoConnection extends EventEmitter {
       if (this.gone) return;
       this.watching();
       this.say();
+      this.battle();
       this.tick(this.pace[0] + Math.random() * (this.pace[1] - this.pace[0]));
     }, after);
   }
@@ -67,6 +68,26 @@ export class DemoConnection extends EventEmitter {
     this.viewers ??= 42;
     this.viewers = Math.max(5, this.viewers + Math.round((Math.random() - 0.42) * 6));
     if (this.count % 2 === 0) this.emit("roomUser", { viewerCount: this.viewers });
+  }
+
+  /** A made-up battle with another host: a minute of scores, the end, and the next one a little later. */
+  battle() {
+    const now = Date.now();
+    if (!this.fight || now > this.fight.start + 80000) this.fight = { id: `demo-battle-${now}`, start: now, scores: { 1: 0, 2: 0 }, over: false };
+    else if (this.fight.over) return;
+    const { id, start, scores } = this.fight;
+    const over = now >= start + 60000;
+    const event = { common: { msgId: `${id}-${this.count}`, createTime: String(now) }, battleId: id, battleSettings: { battleType: 1, status: over ? 3 : 1, startTimeMs: String(start), duration: 60 } };
+    if (start === now) {
+      const host = (n, displayId, nickName) => ({ key: String(n), value: { user: { userId: String(n), displayId, nickName, avatarThumb: { urlList: [PICTURES[n]] } } } });
+      this.emit("linkMicBattle", { ...event, action: 4, anchorsInfo: [host(1, DEMO_USER, "Frilly"), host(2, "rival_bun", "Rival Bun")] });
+    } else if (over) {
+      this.fight.over = true;
+      this.emit("linkMicBattle", { ...event, action: 5, battleResult: { 1: { score: String(scores[1]) }, 2: { score: String(scores[2]) } } });
+    } else {
+      scores[pick([1, 2])] += 1 + Math.floor(Math.random() * 120);
+      this.emit("linkMicArmies", { ...event, armies: { 1: { hostscore: String(scores[1]) }, 2: { hostscore: String(scores[2]) } } });
+    }
   }
 
   /** A made-up person by number (for a crowd). */

@@ -701,7 +701,7 @@
 @media (prefers-reduced-motion: reduce) { .timer[data-layout="tiles"][data-status="ended"] .timer__tiles { animation: none; } }
 
 /* Words over a see-through card get a soft shadow (set by the look: see --a-ts). The overlay's own root carries it down to every word. */
-.alert, .giftlist, .goal, .likers, .songs, .counter, .timer { text-shadow: var(--a-ts, none); }
+.alert, .giftlist, .goal, .likers, .songs, .counter, .timer, .battle { text-shadow: var(--a-ts, none); }
 .timer[data-layout="minimal"] .timer__clock, .timer[data-layout="minimal"] .timer__label, .timer[data-layout="minimal"] .timer__note { text-shadow: var(--a-ts, none), 0 0.04em 0 var(--a-bg, #fff), 0 -0.04em 0 var(--a-bg, #fff), 0.04em 0 0 var(--a-bg, #fff), -0.04em 0 0 var(--a-bg, #fff); }
 /* Goal, Thin line: the words and a slim bar, no card. */
 .goal[data-style="line"] .goal__head { margin: 0 0 0.3em; padding: 0; font-size: 0.8em; background: none; border: 0; box-shadow: none; border-radius: 0; }
@@ -2297,3 +2297,39 @@
 @media (prefers-reduced-motion: reduce) {
   .pollrow__fill, .throne--dethrone, .throne__banner, .throne__crown { animation: none; transition: none; }
 }
+
+/* ── Battle scoreboard (/battle/ & /overlay/battle/) ───────────────────────────────────────────── */
+.battleframe { position: absolute; inset: 0; pointer-events: none; container-type: inline-size; }
+.battle {
+  position: absolute; top: 2%; left: 2%; right: 2%; box-sizing: border-box; max-width: max(26em, 1000px); margin-inline: auto; padding: 0.7em 0.85em 0.8em;
+  font-family: var(--a-font, sans-serif); font-size: var(--a-size, 24px); letter-spacing: var(--a-letter, 0px);
+  color: var(--a-text, #222); background: var(--a-bg, #fff); border: var(--a-border, 2px) solid var(--a-accent, #fc0);
+  border-radius: var(--a-radius, 20px); box-shadow: var(--a-shadow, none); animation: w-fade 300ms ease both;
+}
+@supports (width: 1cqw) { .battle { font-size: min(var(--a-size, 24px), 4.5cqw); } } /* a narrow source gets smaller words, not cut names */
+.battle[hidden], .battle [hidden] { display: none; }
+.battle[data-align="left"] { margin-left: 0; }
+.battle[data-align="right"] { margin-right: 0; }
+.battle .gway__confetti { border-radius: inherit; }
+.battle__heads { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: 0.6em; }
+.battle__side { display: flex; align-items: center; gap: 0.5em; min-width: 0; transition: opacity 400ms ease; }
+.battle__side--them { flex-direction: row-reverse; text-align: right; grid-column: 3; }
+.battle__pic { position: relative; flex: none; display: grid; }
+.battle .throne__av { width: 2.1em; height: 2.1em; font-size: 1em; text-shadow: none; background: var(--a-accent, #fc0); color: var(--a-accent-ink, #222); border: 0.12em solid var(--a-accent, #fc0); box-shadow: none; }
+.battle__side--them .throne__av { background: var(--a-pop, #ff5d8f); color: var(--a-pop-ink, #fff); border-color: var(--a-pop, #ff5d8f); }
+.battle .throne__crown { top: -0.72em; }
+.battle__name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 0.92em; font-weight: 800; line-height: 1.3; }
+.battle__clock { grid-column: 2; font-size: 1.3em; font-weight: 900; line-height: 1; font-variant-numeric: tabular-nums; }
+.battle__clock--last { animation: w-bump 1s ease-in-out infinite; }
+.battle__bar { position: relative; display: flex; height: 1.75em; margin-top: 0.5em; overflow: hidden; border-radius: max(0.3em, calc(var(--a-radius, 20px) * 0.5)); }
+.battle__fill { display: flex; align-items: center; min-width: 0; padding: 0 0.6em; font-weight: 900; font-variant-numeric: tabular-nums; text-shadow: none; }
+.battle__fill--you { flex: none; box-sizing: border-box; width: var(--share, 50%); color: var(--a-accent-ink, #222); background: var(--a-accent, #fc0); clip-path: polygon(0 0, 100% 0, calc(100% - 0.6em) 100%, 0 100%); transition: width 600ms cubic-bezier(0.2, 0.8, 0.3, 1), opacity 400ms ease; }
+.battle__fill--them { flex: 1 1 0; justify-content: flex-end; margin-left: -0.45em; color: var(--a-pop-ink, #fff); background: var(--a-pop, #ff5d8f); clip-path: polygon(0.6em 0, 100% 0, 100% 100%, 0 100%); transition: opacity 400ms ease; }
+.battle[data-winner="you"] .battle__side--them, .battle[data-winner="you"] .battle__fill--them, .battle[data-winner="them"] .battle__side--you, .battle[data-winner="them"] .battle__fill--you { opacity: 0.55; }
+.battle__result { position: relative; margin: 0.45em 0 0; font-size: 1.1em; font-weight: 900; line-height: 1.2; text-align: center; overflow-wrap: anywhere; animation: w-pop 420ms ease both; }
+.battle[data-deco]:not([data-deco="none"]) { top: calc(2% + 3.4em); }
+.battle .widget__deco .deco__peek { right: 4%; bottom: calc(100% - 3px); }
+.battle .widget__deco .deco__corner { left: -0.6em; bottom: -1.5em; width: 3.2em; }
+.battle .widget__deco .deco__spark--1 { top: -0.6em; right: auto; left: 1.2em; } /* (the other two would sit on a picture or a score) */
+.battle .widget__deco .deco__spark--2, .battle .widget__deco .deco__spark--3 { display: none; }
+@media (prefers-reduced-motion: reduce) { .battle, .battle__clock--last, .battle__result { animation: none; } .battle__side, .battle__fill--you, .battle__fill--them { transition: none; } }

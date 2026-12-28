@@ -635,7 +635,7 @@ export class Signing {
 }
 
 /** Everything the page and the alerts need. `device` (processor, memory) is added only for someone on the device itself. */
-export function snapshot({ stats, startedAt, now, version, features, signing, tiktools = null, guest = null, estimate, streams = null, overlays = null, alertAt = ALERT_AT, device = null, roster = null, regulars = null, ownerLogin = false, keyed = null, actions = null }) {
+export function snapshot({ stats, startedAt, now, version, features, signing, tiktools = null, guest = null, estimate, streams = null, overlays = null, rare = null, alertAt = ALERT_AT, device = null, roster = null, regulars = null, ownerLogin = false, keyed = null, actions = null }) {
   const free = Math.max(0, stats.max - stats.used);
   const quota = typeof signing.quotaSummary === "function" ? signing.quotaSummary() : null;
   const pool = typeof signing.poolSummary === "function" ? signing.poolSummary() : null;
@@ -659,6 +659,7 @@ export function snapshot({ stats, startedAt, now, version, features, signing, ti
     // and how many came back and replaced their own earlier stream; only counts, like everything else here
     ...(streams ? { streams } : {}),
     ...(overlays ? { overlays } : {}), // how many open pages are using each overlay right now (counts only, no account names)
+    ...(rare ? { rare } : {}), // battles, subs, Super Fans and boxes seen since the start (numbers only), to learn which alerts are worth making
     ...(device ? { device } : {}),
     ...(regulars ? { regulars } : {}), // (names too: the same rule)
     ...(roster ? { roster } : {}), // the names: only for the owner (on the device, or with the owner's password), like `device`

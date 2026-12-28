@@ -160,8 +160,9 @@ export function startWidgetEditor({ widget, storeKey, overlayPath, events, needs
       const p = source?.platform ?? initialPlatform;
       if (p !== "tiktok" && p !== "both") { $("relay-note").textContent = ""; return; }
       $("relay-note").textContent = !found ? ""
-        : found.features.includes(needs) ? ""
+        : found.plus || found.features.includes(needs) ? ""
         : needs === "roles" ? "The relay is an older version, so !next from your own account will not work yet (moderators can still use it). It needs an update."
+        : needs === "battle" ? (found.kind === "helper" ? "Your Frills PC Helper needs an update before it can send battles. Or close it and press Connect again." : "The relay is an older version that cannot send battles yet. It needs an update.")
         : "The relay is an older version that can only send chat. It needs an update before this overlay can get live events.";
     },
   });

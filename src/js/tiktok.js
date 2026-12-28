@@ -69,13 +69,13 @@ export function acceptMessage(raw) {
   };
 }
 
-const ALERT_KINDS = ["follow", "gift", "share", "like"];
+const ALERT_KINDS = ["follow", "gift", "share", "like", "battle"];
 const num = (value, max) => Math.max(0, Math.min(max, Math.round(Number(value) || 0)));
 const pic = (value) => (isAvatarUrl(value) ? value : ""); // an address a picture may be loaded from, or ""
 
 /** One alert from the helper or relay -> the plain object the alerts draw, with every field checked. Null if there is nothing to draw. */
 export function acceptAlert(raw) {
-  if (!raw || typeof raw !== "object" || !ALERT_KINDS.includes(raw.kind)) return null;
+  if (!ALERT_KINDS.includes(raw?.kind)) return null; // (also not an object)
   const name = String(raw.name ?? "").replace(/[\u0000-\u001f\u007f]+/g, " ").trim().slice(0, 60);
   if (!name) return null;
   const alert = {
@@ -198,7 +198,7 @@ export async function explainRefusal(address, fetchFn = globalThis.fetch) {
  */
 export function connectTikTok({ user, base = "", ticket = "", refreshTicket = null, onFallback = null, onMessage, onRemove, onClear, onStatus, onAlert, onInfo, events = [], overlay = "", eventSourceFactory, retryRefused = false, diagnose } = {}) {
   const name = cleanTikTokUser(user);
-  const say = (state, detail, fatal = false, extra = {}) => onStatus && onStatus({ state, channel: name, detail, fatal, platform: "tiktok", ...extra });
+  const say = (state, detail, fatal = false, extra = {}) => onStatus?.({ state, channel: name, detail, fatal, platform: "tiktok", ...extra });
   if (!name) {
     say("error", "TikTok names are letters, numbers, _ and . only.", true);
     return { stop() {} };
@@ -255,13 +255,12 @@ export function connectTikTok({ user, base = "", ticket = "", refreshTicket = nu
             const key = "frills:transport:" + kind;
             if (!globalThis.sessionStorage?.getItem(key)) {
               globalThis.sessionStorage?.setItem(key, "1");
-              const body = JSON.stringify({ e: "tiktok_transport", a: kind });
-              if (!nav.sendBeacon?.("/api/e", body)) void fetch("/api/e", { method: "POST", body, keepalive: true, credentials: "omit" }).catch(() => {});
+              nav.sendBeacon?.("/api/e", JSON.stringify({ e: "tiktok_transport", a: kind }));
             }
           }
         } catch { /* telemetry must never affect live connections */ }
       }
-      const gaveUp = s.done === true || (fatal && s.state === "offline");
+      const gaveUp = s.done === true || (fatal && st === "offline");
       // An overlay in OBS or LIVE Studio has no Connect button, so it keeps looking by itself; the relay's "press Connect again" text is for editors.
       const looksAgain = gaveUp && !editorTab;
       say(st, looksAgain ? "Not live yet. Checking again soon." : typeof s.detail === "string" ? s.detail : "", fatal && !looksAgain, { position: Number(s.position) || 0, total: Number(s.total) || 0 });
@@ -277,12 +276,12 @@ export function connectTikTok({ user, base = "", ticket = "", refreshTicket = nu
         source = null;
       }
     });
-    listen("chat", (raw) => { const m = acceptMessage(raw); if (m && onMessage) onMessage(m); });
-    listen("alert", (raw) => { const a = acceptAlert(raw); if (a && onAlert) onAlert(a); });
+    listen("chat", (raw) => { const m = acceptMessage(raw); if (m) onMessage?.(m); });
+    listen("alert", (raw) => { const a = raw?.kind === "battle" ? raw : acceptAlert(raw); if (a) onAlert?.(a); }); // (a battle is checked by its own page, see battle.js)
     // What the account itself says (LIVE or not, followers, viewers), passed on as it came: the pages that use it check it with acceptInfo (info.js).
-    listen("info", (raw) => onInfo && onInfo(raw));
-    listen("remove", ({ id }) => id && onRemove && onRemove({ id: String(id) }));
-    listen("clear", ({ user: who }) => who && onClear && onClear({ user: String(who) }));
+    listen("info", (raw) => onInfo?.(raw));
+    listen("remove", ({ id }) => id && onRemove?.({ id: String(id) }));
+    listen("clear", ({ user: who }) => who && onClear?.({ user: String(who) }));
     listen("beat", () => { beatAt = Date.now(); });
     mine.onerror = () => {
       if (stopped || mine !== source) return;

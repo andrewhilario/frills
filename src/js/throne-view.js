@@ -29,7 +29,7 @@ function dress(host, pack) {
   if (pieces.peek?.ratio) host.style.setProperty("--peek-ratio", String(pieces.peek.ratio));
 }
 
-function makeCrownSvg() {
+export function makeCrownSvg() {
   const svg = document.createElementNS(SVG_NS, "svg");
   svg.setAttribute("viewBox", "0 0 36 26");
   svg.setAttribute("aria-hidden", "true");
@@ -44,7 +44,7 @@ function makeCrownSvg() {
   return svg;
 }
 
-function makeAvatar(person) {
+export function makeAvatar(person) {
   const initial = [...(person?.name || "?")][0].toUpperCase();
   const av = el("span", { className: "throne__av", textContent: initial });
   av.setAttribute("aria-hidden", "true");
@@ -56,6 +56,13 @@ function makeAvatar(person) {
   }
   return av;
 }
+
+/** Sixteen falling pieces for a .gway__confetti layer. */
+export const makeConfetti = () => Array.from({ length: 16 }, (_, i) => {
+  const piece = el("span", { className: `gway__conf gway__conf--${(i % 4) + 1}` });
+  piece.style.setProperty("--ci", String(i));
+  return piece;
+});
 
 function fmtReign(sec) {
   const s = Math.max(0, Math.floor(Number(sec) || 0));
@@ -122,11 +129,7 @@ export function createThroneView(host) {
 
     confettiLayer.replaceChildren();
     if (!settings.confetti || reducedMotion()) return;
-    for (let i = 0; i < 16; i++) {
-      const piece = el("span", { className: `gway__conf gway__conf--${(i % 4) + 1}` });
-      piece.style.setProperty("--ci", String(i));
-      confettiLayer.append(piece);
-    }
+    confettiLayer.append(...makeConfetti());
   }
 
   function render(snap) {

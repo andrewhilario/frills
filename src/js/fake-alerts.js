@@ -299,3 +299,37 @@ export function fakeLabelSource(push, platform = "tiktok", getPace = () => [2200
   timer = setTimeout(loop, 1400);
   return { stop() { stopped = true; clearTimeout(timer); } };
 }
+
+/**
+ * A practice battle that scores by itself, ends, and starts again a little after the winner was shown. `score(side)` and `finish()` are for the editor's buttons (side 0 is
+ * the streamer). The events are the ones the relay sends.
+ */
+export function fakeBattleSource(push, { seconds = 45, scores = [0, 0] } = {}) {
+  let timer = 0;
+  let fight = null;
+  const send = (state) => push({ kind: "battle", id: fight.id, state, left: Math.max(0, fight.endsAt - Date.now()), sides: ["Mochi Bun", "Pond Pal"].map((name, i) => ({ name, avatar: "", score: fight.scores[i] })) });
+  const start = () => {
+    fight = { id: `practice-${Date.now()}`, endsAt: Date.now() + seconds * 1000, scores: [...scores], over: false };
+    send("on");
+    timer = setTimeout(loop, 1200);
+  };
+  const score = (side) => {
+    if (fight.over) { clearTimeout(timer); start(); }
+    fight.scores[side] += 5 + Math.floor(Math.random() * 150);
+    send("on");
+  };
+  const finish = () => {
+    if (fight.over) return;
+    clearTimeout(timer);
+    fight.over = true;
+    send("done");
+    timer = setTimeout(start, 9000);
+  };
+  const loop = () => {
+    if (Date.now() >= fight.endsAt) { finish(); return; }
+    score(Math.random() < 0.5 ? 0 : 1);
+    timer = setTimeout(loop, 900 + Math.random() * 1600);
+  };
+  start();
+  return { score, finish, stop() { clearTimeout(timer); } };
+}

@@ -128,7 +128,7 @@ export function mapDelete(d) {
 // ── Alerts: the events a page asks for with ?events=follow,gift,share ────────────────────────────────────────────────────────────
 // One SSE event named "alert", whose data says what it is (`kind`). Pages only get the kinds they asked for.
 
-export const ALERT_KINDS = ["follow", "gift", "share", "like"];
+export const ALERT_KINDS = ["follow", "gift", "share", "like", "battle"];
 
 const person = (d) => {
   const u = d?.user;
@@ -189,4 +189,48 @@ export function mapLike(d) {
   const count = Math.max(0, Math.min(100000, Math.round(Number(d.likeCount ?? d.count) || 0)));
   if (!count) return null;
   return { kind: "like", ...p, count, total: Math.max(0, Math.round(Number(d.totalLikeCount ?? d.total) || 0)) };
+}
+
+const whole = (value, max) => Math.max(0, Math.min(max, Math.round(Number(value) || 0)));
+
+/**
+ * A battle between two hosts -> { id, state, endsAt, sides: [the streamer, the other host] }, each side { id, name, avatar, score }, or null when the event says nothing new.
+ * Two events make one battle: the start and the end (LinkMicBattle) carry the names and pictures, the scores in between (LinkMicArmies) carry only ids, so what `before` (the last
+ * answer) knew is kept. `user` is the account's @name and `host` its number ("" when not known), to tell which side is the streamer. Only one against one (battleType 1).
+ * `state` is "on", "done" (the time is up, the scores are final) or "off" (called off).
+ */
+export function mapBattle(d, { user, host = "", before = null, now = Date.now() }) {
+  const set = d?.battleSettings ?? {};
+  const id = clean(d?.battleId ?? set.battleId, 40);
+  if (!id || Number(set.battleType) !== 1) return null;
+  const same = before?.id === id ? before : null;
+  if (same && same.state !== "on") return null; // a late score after the end changes nothing
+  const state = d.action === undefined ? (Number(set.status) === 1 ? "on" : "") : { 3: "off", 4: "on", 5: "done", 6: Object.keys(d.battleResult ?? {}).length ? "done" : "off" }[d.action]; // (6: cut short; 1, 2 and 7: asked, refused, accepted)
+  if (!state) return null;
+
+  const people = new Map((Array.isArray(d.anchorsInfo) ? d.anchorsInfo : []).map((a) => [String(a?.key ?? ""), a?.value?.user]));
+  const scores = new Map();
+  for (const [key, side] of Object.entries(d.armies ?? {})) if (side?.hostscore !== undefined) scores.set(key, side.hostscore);
+  for (const [key, side] of Object.entries(d.battleResult ?? {})) scores.set(key, side?.score); // the final word
+  const ids = same ? same.sides.map((s) => s.id) : people.size ? [...people.keys()] : [...scores.keys()];
+  if (ids.length !== 2) return null;
+  const own = same?.sides[0].id ?? ids.find((key) => clean(people.get(key)?.displayId, 40).toLowerCase() === user) ?? ids.find((key) => key === host);
+  if (!own) return null; // nothing says which side is the streamer
+
+  const sides = [own, ids.find((key) => key !== own)].map((key, i) => {
+    const old = same?.sides[i];
+    const u = people.get(key);
+    return { id: key, name: clean(u?.nickName ?? u?.nickname, 40) || old?.name || (i ? "Opponent" : user), avatar: avatarUrl(u) || old?.avatar || "", score: whole(scores.get(key) ?? old?.score, 1e9) };
+  });
+  // What is left is read from TikTok's own two times, so a wrong clock here does not matter. A small difference is only how long the event was on its way.
+  const left = whole(Number(set.startTimeMs) + (Number(set.duration) + (Number(set.extraDurationSecond) || 0)) * 1000 - (Number(d.common?.createTime) || now), 3600000);
+  const endsAt = same && Math.abs(same.endsAt - now - left) < 2000 ? same.endsAt : now + left;
+  return { id, state, endsAt: state === "on" ? endsAt : now, sides };
+}
+
+/** The name one of the rarely seen events is counted under (see Hub.seeRare), so we learn which alerts are worth making. TikTok's own boxes (business 20 and 21) are kept apart; 19 is a Super Fan box, which has its own event. */
+export function rareKind(event, d) {
+  if (event !== "envelope") return { subNotify: "sub", superFan: "superFan", superFanJoin: "superFanJoin", superFanBox: "superFanBox" }[event];
+  const business = Number(d?.envelopeInfo?.businessType);
+  return business === 19 ? "" : business === 20 || business === 21 ? "tiktokBox" : "viewerBox";
 }

@@ -33,7 +33,7 @@ import { validTicketSecret, verifyRelayTicket } from "../worker/relay-ticket.mjs
 
 export const VERSION = "0.7.9";
 /** What this program can do, so a page can tell an old one ("chat" only) from one that sends alerts. */
-const FEATURES = ["chat", "alerts", "info", "roles", "status", "viewers"];
+const FEATURES = ["chat", "alerts", "info", "roles", "status", "viewers", "battle"];
 const PLUS_HELD_ROOMS = 5; // of the signing service's 100 new LIVE rooms a day, kept back for Frills Plus overlays
 const OVERLAY_ID = /^[a-z0-9-]{1,24}$/;
 
@@ -79,7 +79,7 @@ export async function probeTikTokLiveDirect(uniqueId, { fetchImpl = globalThis.f
     const roomId = body?.data?.user?.roomId ? String(body.data.user.roomId) : "";
     const followers = Math.round(Number(body?.data?.stats?.followerCount ?? body?.data?.user?.stats?.followerCount ?? 0)) || 0;
     const viewers = Math.round(Number(body?.data?.liveRoom?.liveRoomStats?.userCount ?? 0)) || 0;
-    if (status === 2 && roomId) return { live: true, roomId, followers, viewers };
+    if (status === 2 && roomId) return { live: true, roomId, followers, viewers, ...(body.data.user.id ? { userId: String(body.data.user.id) } : {}) };
     // HTTP 200 with status === 4, or HTTP 200 with no active roomId/liveRoom (account offline or has no live room)
     if (status === 4 || (!roomId && !body.statusCode)) return { live: false, roomId: "", followers, viewers: 0 };
     return { live: null, roomId, followers, viewers };
@@ -410,7 +410,7 @@ export function createHelper({ distDir, factory = realFactory, tikToolsFactory: 
     });
     const streams = relay ? { open: openCount(), limit: maxPerIp, turnedAway: away.total, replaced: away.replaced, lastTurnedAwayS: away.lastAt ? Math.round((Date.now() - away.lastAt) / 1000) : null } : null;
     const overlays = relay ? hub.overlayCounts() : null;
-    return snapshot({ stats, startedAt, now: Date.now(), version: VERSION, features: FEATURES, signing, tiktools: tikToolsStats ? { ...tikToolsStats } : null, guest: guestStats ? { ...guestStats } : null, estimate, streams, overlays, keyed: signing.hasKeys() || Boolean(ttKey), alertAt: relay?.alertAt ?? ALERT_AT, device: local ? deviceFacts(cpuFraction) : null, roster: local ? hub.roster() : null, regulars: local && regulars ? regulars.list().slice(0, 50) : null, ownerLogin: gate.enabled && !owned, actions: owned ? { restart: Boolean(relay?.restart) } : null });
+    return snapshot({ stats, startedAt, now: Date.now(), version: VERSION, features: FEATURES, signing, tiktools: tikToolsStats ? { ...tikToolsStats } : null, guest: guestStats ? { ...guestStats } : null, estimate, streams, overlays, rare: relay ? { ...hub.rare } : null, keyed: signing.hasKeys() || Boolean(ttKey), alertAt: relay?.alertAt ?? ALERT_AT, device: local ? deviceFacts(cpuFraction) : null, roster: local ? hub.roster() : null, regulars: local && regulars ? regulars.list().slice(0, 50) : null, ownerLogin: gate.enabled && !owned, actions: owned ? { restart: Boolean(relay?.restart) } : null });
   };
   const nothing = (req, res) => {
     res.writeHead(404, { "Content-Type": "text/plain; charset=utf-8" });

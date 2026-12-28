@@ -15,9 +15,9 @@ import { createJarCanvas } from "./jar-canvas.js";
 import { jarTargetHue } from "./jar-color.js";
 import { catalogGift } from "./gallery.js";
 
-const reducedMotion = () => globalThis.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false;
+export const reducedMotion = () => globalThis.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false;
 
-function applyLook(host, settings) {
+export function applyLook(host, settings) {
   for (const [name, value] of Object.entries(lookVars(settings))) host.style.setProperty(name, value);
   host.dataset.align = settings.align || "left";
   dress(host, settings.deco);

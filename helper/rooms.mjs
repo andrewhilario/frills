@@ -2,7 +2,7 @@
 // listening, and keeps trying again by itself (the account may not be live yet, TikTok may drop us, the free connection may be busy).
 // The Hub keeps the rooms, so two pages watching the same account (the editor's preview and OBS) share one connection.
 
-import { mapChat, mapDelete, mapEmoteChat, mapFollow, mapGift, mapGiftAlert, mapLike, mapShare } from "./map.mjs";
+import { mapBattle, mapChat, mapDelete, mapEmoteChat, mapFollow, mapGift, mapGiftAlert, mapLike, mapShare, rareKind } from "./map.mjs";
 
 /**
  * The gifts TikTok says can be sent to a room, as [name, diamonds] pairs: one per name, cheapest first, at most 500. TikTok's answer is not typed (a list, or
@@ -127,6 +127,9 @@ export class Room {
     this.base = 0; // the account's follower count when we connected (0 when TikTok did not say)
     this.followed = 0; // follows seen since then, so a page that joins later is told a current number
     this.likeTimer = 0;
+    this.fight = null; // the battle with another host that is on, or the last one (see mapBattle)
+    this.fightTimer = 0;
+    this.hostId = ""; // the account's own number, once TikTok has said it
     this.viewers = 0; // how many are watching, as TikTok last said (0: not known yet)
     this.gifts = []; // the gifts viewers can send this account, [name, diamonds] (see readGifts); only the Gift Gallery editor is told
     this.giftsAskedAt = 0;
@@ -174,6 +177,7 @@ export class Room {
     } else client.send("status", this.status);
     if (this.base > 0 || this.live || this.viewers > 0 || (this.gifts.length && isGalleryEditor(client))) client.send("info", this.info(isGalleryEditor(client)));
     if (isGalleryEditor(client) && this.status.state === "connected") this.readGifts(this.conn);
+    if (client.events?.has("battle") && this.fight?.state === "on" && this.fight.endsAt > Date.now()) client.send("alert", this.fightLine()); // a page opened in the middle of one
     if (!this.running) this.start();
     // A page that opens while the room is between two looks for a LIVE (the account is offline, and looked at less and less often the longer
     // that lasts) makes it look right now, so a streamer who just went LIVE and reloads the overlay is not made to wait. Not more than once
@@ -226,6 +230,7 @@ export class Room {
     let currentViewers = 0;
     try {
       const room = (conn.roomInfo?.data ?? conn.roomInfo) ?? {};
+      this.hostId = String(room.owner?.id_str || directProbe?.userId || this.hostId);
       followers = Math.round(Number(room.owner?.follow_info?.follower_count));
       status = Number(room.status);
       currentViewers = Math.round(Number(room.user_count));
@@ -364,6 +369,10 @@ export class Room {
     conn.on("roomUser", (d) => this.seeViewers(d));
     conn.on("follow", (d) => this.alert(mapFollow(d)));
     conn.on("share", (d) => this.alert(mapShare(d)));
+    for (const name of ["linkMicBattle", "linkMicArmies"]) conn.on(name, (d) => this.battle(d));
+    for (const name of ["subNotify", "superFan", "superFanJoin", "superFanBox", "envelope"]) {
+      conn.on(name, (d) => { if (!conn.pretend && this.fresh(`rare:${name}:${d?.common?.msgId ?? ""}`)) this.hub.seeRare(rareKind(name, d)); });
+    }
     conn.on("imDelete", (d) => {
       const { ids, users } = mapDelete(d);
       for (const id of ids) this.broadcast("remove", { id });
@@ -398,6 +407,29 @@ export class Room {
     const held = [...this.likes.values()];
     this.likes.clear();
     for (const line of held) this.broadcast("alert", { ...line, id: "" });
+  }
+
+  /** A battle with another host. The start and the end go to the pages at once; the scores, which can change several times a second, at most once a second. */
+  battle(d) {
+    if (d?.action === 4 && Number(d.battleSettings?.battleType) !== 1 && this.fresh(`rare:group:${d.battleId}`)) this.hub.seeRare("groupBattle"); // three or more hosts, or teams: not shown yet
+    const next = mapBattle(d, { user: this.user, host: this.hostId, before: this.fight });
+    if (!next) return;
+    const news = next.id !== this.fight?.id || next.state !== this.fight.state;
+    if (next.id !== this.fight?.id && !this.conn?.pretend) this.hub.seeRare("battle");
+    this.fight = next;
+    if (news) this.sendFight();
+    else if (!this.fightTimer) this.fightTimer = setTimeout(() => this.sendFight(), 1000);
+  }
+
+  fightLine() {
+    const { id, state, endsAt, sides } = this.fight;
+    return { kind: "battle", id, state, left: Math.max(0, endsAt - Date.now()), sides: sides.map(({ name, avatar, score }) => ({ name, avatar, score })) };
+  }
+
+  sendFight() {
+    clearTimeout(this.fightTimer);
+    this.fightTimer = 0;
+    this.broadcast("alert", this.fightLine());
   }
 
   /** An alert event for the pages that asked for it. Its id is kept apart from chat ids, so a gift is both a chat line and an alert. */
@@ -857,6 +889,7 @@ export class Room {
     clearTimeout(this.idleTimer);
     clearInterval(this.report);
     clearTimeout(this.likeTimer);
+    clearTimeout(this.fightTimer);
     clearTimeout(this.viewerTimer);
     this.sleeper?.();
     if (this.conn) this.letGo(this.conn);
@@ -957,6 +990,12 @@ export class Hub {
     this.preloadedRooms = new Map();
     this.evictions = 0;
     this.regulars = new Set(); // the VIPs of regulars.mjs
+    this.rare = {}; // how often each rarely seen event came since the start, for all accounts together: numbers only, never who
+  }
+
+  /** Counts one rarely seen event (see rareKind). */
+  seeRare(kind) {
+    if (kind) this.rare[kind] = (this.rare[kind] ?? 0) + 1;
   }
 
   /** Never waits in line and is never moved out: the owner's list, Frills Plus, and the regulars. */

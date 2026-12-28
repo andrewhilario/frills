@@ -131,8 +131,8 @@ test("the ping says the program can send alerts, so a page can tell an old one",
   await helper?.close();
   await start();
   const body = await new Promise((resolve) => http.get({ host: "127.0.0.1", port, path: "/tiktok/ping", headers: { Host: `127.0.0.1:${port}` } }, (res) => { let t = ""; res.on("data", (c) => { t += c; }); res.on("end", () => resolve(JSON.parse(t))); }));
-  assert.deepEqual(body.features, ["chat", "alerts", "info", "roles", "status", "viewers"]);
-  assert.deepEqual(ALERT_KINDS, ["follow", "gift", "share", "like"]);
+  assert.deepEqual(body.features, ["chat", "alerts", "info", "roles", "status", "viewers", "battle"]);
+  assert.deepEqual(ALERT_KINDS, ["follow", "gift", "share", "like", "battle"]);
 });
 
 test("the practice account makes every kind of alert, with gifts of different sizes and pictures", async () => {

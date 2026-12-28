@@ -8,9 +8,10 @@ import { acceptInfo } from "./info.js";
 
 /**
  * Connects and calls `onAlert(event)` for each event of the `events` kinds. `say(text)` shows a note on the page ("" clears it).
+ * `needs` is what the relay must be new enough for ("battle").
  * Supports TikTok LIVE (via relay or helper), Twitch (anonymous IRC), and Both (`both: { tiktok, twitch }`). Returns { stop() }.
  */
-export function connectEvents({ channel, platform = "tiktok", both = null, events, onAlert, onInfo, onChat, say }) {
+export function connectEvents({ channel, platform = "tiktok", both = null, events, needs = "alerts", onAlert, onInfo, onChat, say }) {
   // Chat is not shown here, but an overlay that reads commands from it (song requests, talking pet) is given each message.
   const noFeed = { add: (m) => onChat?.(m), removeById() {}, removeUser() {}, clear() {} };
   if (both?.tiktok && both?.twitch) {
@@ -32,9 +33,9 @@ export function connectEvents({ channel, platform = "tiktok", both = null, event
     onAlert,
     onInfo: resolved === "tiktok" ? (raw) => { const info = acceptInfo(raw); if (info) onInfo?.(info); } : undefined,
     onFound: resolved === "tiktok" ? (found) => {
-      if (found && !found.features.includes("alerts")) {
+      if (found && !found.plus && !found.features.includes(needs)) {
         old = true;
-        say("The Frills relay needs an update before it can send this.");
+        say(found.kind === "helper" ? "Your Frills PC Helper needs an update before it can send this. Or close it and reload this source." : "The Frills relay needs an update before it can send this.");
       }
     } : undefined,
   });
