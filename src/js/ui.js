@@ -89,6 +89,7 @@ export function copyButton(button, getText, { label = "Copy link", done = "Copie
     const ok = await copyText(value);
     onResult(ok);
     clearTimeout(timer);
+    button.style.minWidth = `${button.offsetWidth}px`; // the button keeps its width, so what is beside it does not move
     button.dataset.state = ok ? "copied" : "failed";
     text.innerHTML = ok ? `${CHECK}${done}` : failed;
     if (ok) {
@@ -99,6 +100,7 @@ export function copyButton(button, getText, { label = "Copy link", done = "Copie
     }
     timer = setTimeout(() => {
       delete button.dataset.state;
+      button.style.minWidth = "";
       text.textContent = label;
     }, 2500);
   });

@@ -99,6 +99,7 @@ code, kbd { font-family: var(--font-label); font-size: 0.9em; }
 .btn__arrow { transition: transform 140ms var(--ease-snap); }
 @media (hover: hover) { .btn:hover .btn__arrow { transform: translateX(3px); } }
 .btn .icon { width: 1em; height: 1em; flex: none; }
+.btn__label { display: inline-flex; align-items: center; gap: var(--space-2xs); } /* a copy button: the check sits beside "Copied" */
 
 .btn--sky { --btn-face: var(--color-accent-2); --btn-edge: var(--color-accent-2-deep); --btn-cast: var(--color-accent-2-cast); --btn-ink: var(--color-ink); }
 .btn--coral { --btn-face: var(--color-accent-3); --btn-edge: var(--color-accent-3-deep); --btn-cast: var(--color-accent-3-cast); --btn-ink: var(--color-ink); }
@@ -123,7 +124,7 @@ code, kbd { font-family: var(--font-label); font-size: 0.9em; }
 /* Loading and done (copy buttons) */
 .btn.is-loading { pointer-events: none; }
 .btn.is-loading::after { content: ""; width: 1em; height: 1em; border-radius: 50%; border: 2px solid currentColor; border-right-color: transparent; animation: spin 700ms linear infinite; }
-.btn[data-state="copied"] { --btn-face: var(--color-mint); --btn-edge: var(--color-mint-deep); --btn-cast: var(--color-mint-cast); --btn-ink: var(--color-ink); }
+.btn[data-state="copied"] { padding-inline: var(--space-xs); --btn-face: var(--color-mint); --btn-edge: var(--color-mint-deep); --btn-cast: var(--color-mint-cast); --btn-ink: var(--color-ink); }
 .btn[data-state="failed"] { --btn-face: var(--color-accent-3-tint); --btn-edge: var(--color-error); --btn-cast: var(--color-accent-3-cast); --btn-ink: var(--color-ink); }
 @keyframes spin { to { transform: rotate(360deg); } }
 
