@@ -45,6 +45,8 @@ test("the wording says TikTok works in the browser through a free beta relay, an
   const privacy = textOf(read("privacy/index.html"));
   assert.match(privacy, /passes through the free Frills relay, a small server we run/);
   assert.match(privacy, /keeps none of it/);
+  assert.match(privacy, /keep one short list: the @name of each account/, "the relay's list of regulars (helper/regulars.mjs) is disclosed");
+  assert.doesNotMatch(privacy, /there is no history/);
   assert.doesNotMatch(privacy, /Either way, Frills’ own servers never see your chat/, "that promise is only true without the relay");
   const guide = textOf(read("guides/tiktok/index.html"));
   assert.match(guide, /A free relay we run does the reading/);

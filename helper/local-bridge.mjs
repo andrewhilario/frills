@@ -1,10 +1,9 @@
-// Local PC Bridge Helper support: per-user config storage on the streamer's own PC (never sent to Frills),
-// safe validation for optional BYO Euler/TikTools API keys, and the self-contained local dashboard page
+// Local PC Bridge Helper support: the update check, safe diagnostics, and the self-contained local dashboard page
 // served at http://127.0.0.1:8765/helper/ (and at `/` in `--bridge` mode).
 
 import os from "node:os";
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
-import { dirname, join } from "node:path";
+import { rmSync } from "node:fs";
+import { join } from "node:path";
 
 export const DEFAULT_BRIDGE_ORIGINS = ["https://frills.valwidgets.live"];
 export const DEFAULT_SITE_URL = "https://frills.valwidgets.live";
@@ -82,7 +81,7 @@ const safeHttpsUrl = (raw, fallback) => {
  * Never throws, never auto-downloads, and sends zero cookies or identifiers.
  */
 export async function checkHelperUpdate({
-  currentVersion = "0.7.8",
+  currentVersion = "0.7.9",
   versionUrl = DEFAULT_VERSION_URL,
   fetchImpl = globalThis.fetch?.bind(globalThis),
   timeoutMs = 4000,
@@ -131,7 +130,7 @@ export async function checkHelperUpdate({
   }
 }
 
-/** Default per-user path for optional saved signing keys (strictly local to this PC). */
+/** Where helpers up to 0.7.8 saved a streamer's own signing keys on this PC. */
 export function defaultLocalConfigPath(env = process.env, platform = process.platform) {
   if (env.FRILLS_HELPER_CONFIG) return String(env.FRILLS_HELPER_CONFIG).trim();
   if (platform === "win32" && env.APPDATA) return join(env.APPDATA, "FrillsHelper", "config.json");
@@ -139,39 +138,9 @@ export function defaultLocalConfigPath(env = process.env, platform = process.pla
   return join(env.XDG_CONFIG_HOME || join(os.homedir(), ".config"), "frills-helper", "config.json");
 }
 
-/** Cleans a single optional API key (no whitespace/control chars, bounded length). */
-export function cleanApiKey(raw) {
-  const s = String(raw ?? "").trim();
-  if (!s) return "";
-  if (s.length > 256 || /[\u0000-\u001f\u007f\s]/.test(s)) return null;
-  return s;
-}
-
-/** Reads optional local keys from disk. Never throws on missing/corrupt files. */
-export function readLocalConfig(configPath) {
-  const empty = { eulerApiKey: "", tikToolsApiKey: "" };
-  if (!configPath || !existsSync(configPath)) return empty;
-  try {
-    const parsed = JSON.parse(readFileSync(configPath, "utf8"));
-    const eulerApiKey = cleanApiKey(parsed?.eulerApiKey) || "";
-    const tikToolsApiKey = cleanApiKey(parsed?.tikToolsApiKey) || "";
-    return { eulerApiKey, tikToolsApiKey };
-  } catch {
-    return empty;
-  }
-}
-
-/** Persists optional local keys on this PC only (0600 permissions). */
-export function writeLocalConfig(configPath, { eulerApiKey = "", tikToolsApiKey = "" } = {}) {
-  if (!configPath) return false;
-  mkdirSync(dirname(configPath), { recursive: true });
-  const payload = {
-    eulerApiKey: cleanApiKey(eulerApiKey) || "",
-    tikToolsApiKey: cleanApiKey(tikToolsApiKey) || "",
-    updatedAt: new Date().toISOString(),
-  };
-  writeFileSync(configPath, JSON.stringify(payload, null, 2) + "\n", { mode: 0o600 });
-  return true;
+/** Deletes the signing keys an older helper saved: nothing reads them now, and the button that cleared them is gone. Never throws. */
+export function forgetSavedKeys(configPath = defaultLocalConfigPath()) {
+  try { rmSync(configPath, { force: true }); } catch { /* the file is in use: the next start tries again */ }
 }
 
 const esc = (s) => String(s ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
@@ -180,7 +149,7 @@ const esc = (s) => String(s ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").
  * Self-contained local dashboard for the Frills PC Helper (`http://127.0.0.1:8765/helper/`).
  * Uses zero external fonts/scripts so it works completely offline and under a strict CSP.
  */
-export function localDashboardPage({ port = 8765, version = "0.7.8", siteUrl = DEFAULT_SITE_URL, bridgeOrigins = DEFAULT_BRIDGE_ORIGINS } = {}) {
+export function localDashboardPage({ port = 8765, version = "0.7.9", siteUrl = DEFAULT_SITE_URL, bridgeOrigins = DEFAULT_BRIDGE_ORIGINS } = {}) {
   const safeSite = esc(siteUrl.replace(/\/+$/, ""));
   const safeOrigins = esc((bridgeOrigins.length ? bridgeOrigins : [siteUrl]).join(", "));
   return `<!doctype html>
@@ -195,7 +164,6 @@ export function localDashboardPage({ port = 8765, version = "0.7.8", siteUrl = D
     --paper-2: oklch(94% 0.016 95);
     --ink: oklch(20% 0.012 250);
     --ink-2: oklch(40% 0.014 250);
-    --ink-hover: oklch(34% 0.08 250);
     --rule: oklch(64% 0.022 90);
     --accent: oklch(86% 0.18 95);
     --accent-hover: oklch(81% 0.19 95);
@@ -242,27 +210,14 @@ export function localDashboardPage({ port = 8765, version = "0.7.8", siteUrl = D
     .btn--ghost:not(:disabled):hover { background: var(--paper-2); }
     .btn--stop:not(:disabled):hover { background: var(--err-tint); }
     .btn--stop[data-confirm="1"]:not(:disabled):hover { background: var(--err-deep); border-color: var(--err-deep); }
-    summary:hover { color: var(--ink-hover); }
   }
   .btn:not(:disabled):active { transform: translateY(1px); }
   .btn:disabled { opacity: 0.55; cursor: not-allowed; }
-  .btn:focus-visible, input:focus-visible, summary:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; transition: none; }
-  input:focus-visible, summary:focus-visible { border-radius: 8px; }
-  @media (prefers-reduced-motion: reduce) { .btn, summary::after { transition: none; } }
+  .btn:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; transition: none; }
+  @media (prefers-reduced-motion: reduce) { .btn { transition: none; } }
   ul.facts { margin: 0; padding-left: 1.2rem; display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.4rem; font-size: 0.9rem; color: var(--ink); min-width: 0; }
   ul.facts li { min-width: 0; overflow-wrap: anywhere; }
   code { font-family: ui-monospace, "SF Mono", Menlo, monospace; font-size: 0.86em; overflow-wrap: anywhere; }
-  details { border: 1px solid var(--rule); border-radius: 16px; background: var(--paper-2); padding: 0.75rem 1.25rem; min-width: 0; }
-  summary { cursor: pointer; font-weight: 700; min-height: 44px; display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; list-style: none; }
-  summary::-webkit-details-marker { display: none; }
-  summary::after { content: "▸"; flex: none; font-size: 1rem; color: var(--ink-2); transition: transform 140ms ease; }
-  details[open] > summary::after { transform: rotate(90deg); }
-  details[open] > .hint { margin-top: 0.5rem; }
-  form { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.85rem; margin-top: 0.75rem; }
-  label { display: grid; gap: 0.3rem; font-size: 0.875rem; font-weight: 600; }
-  input[type="password"] { width: 100%; min-height: 44px; padding: 0 0.75rem; border: 1px solid var(--rule); border-radius: 10px; background: var(--paper); color: var(--ink); font: inherit; }
-  input[type="password"]:disabled { opacity: 0.6; cursor: not-allowed; }
-  .hint { font-size: 0.85rem; color: var(--ink-2); }
   .msg { min-height: 1.3em; font-size: 0.875rem; font-weight: 600; }
   .msg:empty { min-height: 0; display: none; }
   .msg[data-state="ok"] { color: var(--mint-deep); }
@@ -316,24 +271,6 @@ export function localDashboardPage({ port = 8765, version = "0.7.8", siteUrl = D
       <li><strong>Zero link changes:</strong> keep using your normal <code>${safeSite}/overlay/…</code> links in OBS. Click <strong>Stop PC Helper</strong> whenever you finish streaming to shut it down completely (your links fall back to the shared free relay).</li>
     </ul>
   </section>
-
-  <details>
-    <summary>Optional: Use your own free Euler or TikTools signing key</summary>
-    <p class="hint">Not needed for normal use — the helper works out of the box with no key. If free community signing is busy at peak hours, you can paste your own free key here. Keys are saved only on this computer and never sent to Frills.</p>
-    <form id="key-form">
-      <label>Euler Stream API key <span class="hint" id="euler-state">(not set)</span>
-        <input type="password" id="euler-key" autocomplete="off" placeholder="Paste new key, or leave blank to keep current">
-      </label>
-      <label>TikTools API key <span class="hint" id="tt-state">(not set)</span>
-        <input type="password" id="tt-key" autocomplete="off" placeholder="Paste new key, or leave blank to keep current">
-      </label>
-      <div class="actions">
-        <button class="btn" type="submit" id="save-btn">Save key</button>
-        <button class="btn btn--ghost" type="button" id="clear-btn">Clear saved keys</button>
-      </div>
-      <p class="msg" id="form-msg" role="status"></p>
-    </form>
-  </details>
 </main>
 <script>
 const $ = (id) => document.getElementById(id);
@@ -413,10 +350,6 @@ function markStopped(reason) {
   stopBtn.textContent = "Stopped";
   stopBtn.disabled = true;
   $("copy-diag-btn").disabled = true;
-  $("save-btn").disabled = true;
-  $("clear-btn").disabled = true;
-  $("euler-key").disabled = true;
-  $("tt-key").disabled = true;
   document.title = "Frills PC Helper (stopped)";
 }
 async function refresh() {
@@ -434,13 +367,7 @@ async function refresh() {
       ? "Connected: " + list.map((r) => "@" + r.user + " (" + r.state + ")").join(", ")
       : "No TikTok LIVE room connected yet — open an editor or your OBS link to start.";
     const k = s.keys || {};
-    $("euler-state").textContent = k.eulerConfigured ? "(saved on this PC)" : "(not set)";
-    $("tt-state").textContent = k.tiktoolsConfigured ? "(saved on this PC)" : "(not set)";
-    $("signing-mode").textContent = k.eulerConfigured && k.tiktoolsConfigured
-      ? "Your Euler + TikTools keys"
-      : k.eulerConfigured ? "Your Euler key"
-      : k.tiktoolsConfigured ? "Your TikTools key"
-      : "Free community (no key)";
+    $("signing-mode").textContent = k.eulerConfigured || k.tiktoolsConfigured ? "Own key" : "Free community (no key)";
   } catch {
     refreshFails += 1;
     if (refreshFails >= 2) {
@@ -526,50 +453,6 @@ $("stop-btn").addEventListener("click", async () => {
     }
   }
 });
-async function saveKeys(payload) {
-  if (stopped) return;
-  const msg = $("form-msg");
-  $("save-btn").disabled = true;
-  $("clear-btn").disabled = true;
-  try {
-    const res = await fetch("/local/config", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(payload) });
-    const data = await res.json().catch(() => ({}));
-    if (!res.ok || !data.ok) {
-      msg.dataset.state = "err";
-      msg.textContent = data.error || "Could not save key.";
-    } else {
-      msg.dataset.state = "ok";
-      msg.textContent = payload.clear ? "Saved keys cleared." : "Saved on this PC and applied immediately.";
-      $("euler-key").value = "";
-      $("tt-key").value = "";
-      await refresh();
-    }
-  } catch {
-    msg.dataset.state = "err";
-    msg.textContent = "Could not reach the local helper.";
-  } finally {
-    if (!stopped) {
-      $("save-btn").disabled = false;
-      $("clear-btn").disabled = false;
-    }
-  }
-}
-$("key-form").addEventListener("submit", (e) => {
-  e.preventDefault();
-  if (stopped) return;
-  const payload = {};
-  const ek = $("euler-key").value.trim();
-  const tk = $("tt-key").value.trim();
-  if (ek) payload.eulerApiKey = ek;
-  if (tk) payload.tikToolsApiKey = tk;
-  if (!payload.eulerApiKey && !payload.tikToolsApiKey) {
-    $("form-msg").dataset.state = "err";
-    $("form-msg").textContent = "Paste a key above, or press Clear saved keys.";
-    return;
-  }
-  saveKeys(payload);
-});
-$("clear-btn").addEventListener("click", () => saveKeys({ clear: true }));
 refresh();
 checkUpdate();
 pollTimer = setInterval(refresh, 3000);

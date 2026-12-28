@@ -12,7 +12,7 @@ export function plusWords({ on = false, promoBanner = "" } = {}) {
     return {
       notAffiliated: NOT_AFFILIATED_OFF,
       privacyLede: "Frills has no accounts. It does keep a few things you choose to send it, such as images and sounds you upload for alerts. Here is exactly what.",
-      privacyStoredIntro: "Frills has no accounts, but it does use a small database on Cloudflare for the few things below. Nothing else is kept, and none of it is sold or used for advertising.",
+      privacyStoredIntro: "Frills has no accounts, but it does use a small database on Cloudflare for the few things below. Nothing else is kept there, and none of it is sold or used for advertising.",
       privacyAccountItems: "",
       privacyCookies: "Frills itself sets no cookies.",
       privacyPlusSection: "",
@@ -36,7 +36,7 @@ export function plusWords({ on = false, promoBanner = "" } = {}) {
   return {
     notAffiliated: NOT_AFFILIATED_ON,
     privacyLede: "Frills needs no account for anything free. An account exists only for Frills Plus, and only if you make one. Frills also keeps a few things you choose to send it, such as images and sounds you upload for alerts. Here is exactly what.",
-    privacyStoredIntro: "Frills needs no account for anything free, but it does use a small database on Cloudflare for the few things below. The first four items apply only if you make a Frills account. Nothing else is kept, and none of it is sold or used for advertising.",
+    privacyStoredIntro: "Frills needs no account for anything free, but it does use a small database on Cloudflare for the few things below. The first four items apply only if you make a Frills account. Nothing else is kept there, and none of it is sold or used for advertising.",
     privacyAccountItems: `
         <li><strong>Your account, if you make one (Frills Plus).</strong> Your email address, the day you made the account and the day you last signed in. Nothing else about you: there is no password, no name and no address. Frills uses the email only to send you a sign-in link (delivered through Resend). You can delete the account yourself at any time (below).</li>
         <li><strong>Sign-in links and signed-in browsers.</strong> A sign-in link is kept as a scrambled copy (a hash) of its code, so it cannot be read back, and it works once, for 15 minutes. Next to it Frills keeps a scrambled copy of the internet address that asked, only to slow down abuse. Both are deleted after a day. A browser you have signed in is kept as a scrambled copy of its cookie value, for up to 30 days or until you sign out.</li>

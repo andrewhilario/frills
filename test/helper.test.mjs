@@ -119,7 +119,7 @@ test("it answers a ping, serves the built site with its security headers, and sa
   await start(scripted().factory);
   const ping = await raw("/tiktok/ping");
   assert.equal(ping.status, 200);
-  assert.deepEqual(JSON.parse(ping.body), { ok: true, name: "frills-helper", version: "0.7.8", features: ["chat", "alerts", "info", "roles", "status", "viewers"] });
+  assert.deepEqual(JSON.parse(ping.body), { ok: true, name: "frills-helper", version: "0.7.9", features: ["chat", "alerts", "info", "roles", "status", "viewers"] });
   const editor = await raw("/editor/");
   assert.equal(editor.status, 200);
   assert.match(editor.body, /Connect your chat/);
@@ -707,77 +707,78 @@ test("a silence that a fresh connection did not change is waited out for twice a
   await helper.close();
 });
 
-test("local bridge mode answers Frills website origins with CORS + Private Network Access on /tiktok/* only, locks /local/* to same-origin, and persists optional BYO keys locally", async () => {
-  const { mkdtempSync, rmSync } = await import("node:fs");
+test("local bridge mode answers Frills website origins with CORS + Private Network Access on /tiktok/* only, locks /local/* to same-origin, and takes no signing key", async () => {
+  const keysSeen = [];
+  const { factory } = scripted();
+  const wrappedFactory = async (user, opts) => { keysSeen.push(opts?.apiKey || ""); return factory(user, opts); };
+  helper = createHelper({ distDir: "", factory: wrappedFactory, bridgeOrigins: ["https://frills.valwidgets.live"], idleStopMs: 80 });
+  port = await helper.listen(0);
+
+  // 1. Bridge origin gets CORS + Private Network Access on /tiktok/ping and OPTIONS preflight
+  const ping = await raw("/tiktok/ping", { Origin: "https://frills.valwidgets.live" });
+  assert.equal(ping.status, 200);
+  assert.equal(ping.headers["access-control-allow-origin"], "https://frills.valwidgets.live");
+  assert.equal(ping.headers["access-control-allow-private-network"], "true");
+  assert.equal(JSON.parse(ping.body).name, "frills-helper");
+
+  const pre = await new Promise((resolve, reject) => {
+    const req = http.request({ host: "127.0.0.1", port, path: "/tiktok/ping", method: "OPTIONS", headers: { Origin: "https://frills.valwidgets.live" } }, (res) => {
+      res.resume();
+      res.on("end", () => resolve({ status: res.statusCode, headers: res.headers }));
+    });
+    req.on("error", reject);
+    req.end();
+  });
+  assert.equal(pre.status, 204);
+  assert.equal(pre.headers["access-control-allow-private-network"], "true");
+
+  // 2. Untrusted origins are refused everywhere, and even Frills' website cannot touch /local/*
+  assert.equal((await raw("/tiktok/ping", { Origin: "https://evil.example" })).status, 403);
+  assert.equal((await raw("/local/status", { Origin: "https://frills.valwidgets.live" })).status, 403);
+
+  // 3. Same-origin local dashboard renders cleanly at / and /helper/
+  const dash = await raw("/");
+  assert.equal(dash.status, 200);
+  assert.match(dash.body, /Frills PC Helper/);
+  assert.match(dash.body, /40–80 MB RAM/);
+  assert.equal((await raw("/helper/")).status, 200);
+
+  // 4. There is no place to give it a signing key (the signing service's terms do not allow that): not on the page, and not behind it
+  assert.doesNotMatch(dash.body, /<input|<form|API key<|\/local\/config/i);
+  const refused = await new Promise((resolve, reject) => {
+    const req = http.request({ host: "127.0.0.1", port, path: "/local/config", method: "POST", headers: { "Content-Type": "application/json" } }, (res) => { res.resume(); res.on("end", () => resolve(res.statusCode)); });
+    req.on("error", reject);
+    req.end(JSON.stringify({ eulerApiKey: "euler_local_test_key" }));
+  });
+  assert.ok(refused >= 400, `refused with ${refused}`);
+  const stream = listen("pond.pal");
+  await stream.until(() => stream.states().includes("connected"));
+  assert.equal(keysSeen[0], "", "it connects without a key");
+  await stream.close();
+  await helper.close();
+});
+
+test("the helper app deletes a signing key an older version saved, and ignores one set on the PC", async () => {
+  const { mkdtempSync, rmSync, writeFileSync } = await import("node:fs");
   const { tmpdir } = await import("node:os");
-  const { join } = await import("node:path");
-  const dir = mkdtempSync(join(tmpdir(), "frills-local-bridge-"));
-  const configPath = join(dir, "config.json");
+  const { spawn } = await import("node:child_process");
+  const dir = mkdtempSync(join(tmpdir(), "frills-old-key-"));
+  const saved = join(dir, "config.json");
+  writeFileSync(saved, JSON.stringify({ eulerApiKey: "euler_old_saved_key", tikToolsApiKey: "old_tt_key" }));
+  const at = 20000 + Math.floor(Math.random() * 20000);
+  const app = spawn(process.execPath, [join(import.meta.dirname, "..", "helper", "server.mjs"), "--bridge", "--foreground", "--no-open", `--port=${at}`], {
+    env: { ...process.env, FRILLS_HELPER_CONFIG: saved, EULER_API_KEY: "euler_key_from_the_pc", TIKTOOLS_API_KEY: "tt_key_from_the_pc" }, stdio: "ignore",
+  });
   try {
-    const keysSeen = [];
-    const { factory } = scripted();
-    const wrappedFactory = async (user, opts) => { keysSeen.push(opts?.apiKey || ""); return factory(user, opts); };
-    helper = createHelper({ distDir: "", factory: wrappedFactory, bridgeOrigins: ["https://frills.valwidgets.live"], configPath, idleStopMs: 80 });
-    port = await helper.listen(0);
-
-    // 1. Bridge origin gets CORS + Private Network Access on /tiktok/ping and OPTIONS preflight
-    const ping = await raw("/tiktok/ping", { Origin: "https://frills.valwidgets.live" });
-    assert.equal(ping.status, 200);
-    assert.equal(ping.headers["access-control-allow-origin"], "https://frills.valwidgets.live");
-    assert.equal(ping.headers["access-control-allow-private-network"], "true");
-    assert.equal(JSON.parse(ping.body).name, "frills-helper");
-
-    const pre = await new Promise((resolve, reject) => {
-      const req = http.request({ host: "127.0.0.1", port, path: "/tiktok/ping", method: "OPTIONS", headers: { Origin: "https://frills.valwidgets.live" } }, (res) => {
-        res.resume();
-        res.on("end", () => resolve({ status: res.statusCode, headers: res.headers }));
-      });
-      req.on("error", reject);
-      req.end();
-    });
-    assert.equal(pre.status, 204);
-    assert.equal(pre.headers["access-control-allow-private-network"], "true");
-
-    // 2. Untrusted origins are refused everywhere, and even Frills' website cannot touch /local/*
-    assert.equal((await raw("/tiktok/ping", { Origin: "https://evil.example" })).status, 403);
-    assert.equal((await raw("/local/status", { Origin: "https://frills.valwidgets.live" })).status, 403);
-    assert.equal((await raw("/local/config", { Origin: "https://frills.valwidgets.live" })).status, 403);
-
-    // 3. Same-origin local dashboard renders cleanly at / and /helper/
-    const dash = await raw("/");
-    assert.equal(dash.status, 200);
-    assert.match(dash.body, /Frills PC Helper/);
-    assert.match(dash.body, /40–80 MB RAM/);
-    assert.equal((await raw("/helper/")).status, 200);
-
-    // 4. Same-origin /local/config saves optional key on disk, hot-applies it, never leaks raw key in /local/status, and clears cleanly
-    const postConfig = (payload) => new Promise((resolve, reject) => {
-      const req = http.request({ host: "127.0.0.1", port, path: "/local/config", method: "POST", headers: { "Content-Type": "application/json" } }, (res) => {
-        let body = "";
-        res.on("data", (c) => { body += c; });
-        res.on("end", () => resolve({ status: res.statusCode, body: JSON.parse(body) }));
-      });
-      req.on("error", reject);
-      req.end(JSON.stringify(payload));
-    });
-    const saved = await postConfig({ eulerApiKey: "euler_local_test_key" });
-    assert.equal(saved.status, 200);
-    assert.deepEqual(saved.body, { ok: true, keys: { eulerConfigured: true, tiktoolsConfigured: false } });
-
-    const st = JSON.parse((await raw("/local/status")).body);
-    assert.equal(st.keys.eulerConfigured, true);
-    assert.ok(!JSON.stringify(st).includes("euler_local_test_key"), "never returns raw API key");
-
-    const stream = listen("pond.pal");
-    await stream.until(() => stream.states().includes("connected"));
-    assert.equal(keysSeen[0], "euler_local_test_key", "saved key hot-applied without restart");
-    await stream.close();
-
-    const cleared = await postConfig({ clear: true });
-    assert.equal(cleared.status, 200);
-    assert.deepEqual(cleared.body, { ok: true, keys: { eulerConfigured: false, tiktoolsConfigured: false } });
-    await helper.close();
+    let status = null;
+    for (let i = 0; i < 60 && !status; i += 1) {
+      await sleep(150);
+      status = await fetch(`http://127.0.0.1:${at}/local/status`).then((r) => r.json()).catch(() => null);
+    }
+    assert.deepEqual(status?.keys, { eulerConfigured: false, tiktoolsConfigured: false });
+    assert.equal(existsSync(saved), false, "the old saved key is gone from the PC");
   } finally {
+    app.kill();
     rmSync(dir, { recursive: true, force: true });
   }
 });
@@ -806,7 +807,7 @@ test("v0.7.7 polish: compareSemver, zero-PII formatDiagnostics, quiet /local/upd
     lastError: "",
   });
   assert.match(diag, /Frills PC Helper diagnostics/);
-  assert.match(diag, /Version: v0\.7\.8 \(bridge\)/);
+  assert.match(diag, /Version: v0\.7\.9 \(bridge\)/);
   assert.match(diag, /Uptime: 2m 5s/);
   assert.match(diag, /Active rooms: 2 \(live: 1, offline: 1, error: 0\)/);
   assert.match(diag, /Signing keys: Euler set · TikTools none/);

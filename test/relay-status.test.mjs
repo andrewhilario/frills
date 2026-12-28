@@ -5,8 +5,12 @@ import test, { after } from "node:test";
 import assert from "node:assert/strict";
 import http from "node:http";
 import { EventEmitter } from "node:events";
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import os from "node:os";
+import { join } from "node:path";
 import { cleanOverlayTag, configureConnectorRoutes, createHelper, parseEulerConfig, parsePriorityUsers, probeTikTokLiveDirect, resolveRelaySlots, syncConnectorSignKey } from "../helper/server.mjs";
 import { ALERT_AT, EULER_DEFAULT_CAP, EULER_DEFAULT_ROOM_CAP, EULER_ROOM_WINDOW_MS, Signing, capacity, deviceFacts, level, recommendedSlots, snapshot, statusPage } from "../helper/status.mjs";
+import { trackRegulars } from "../helper/regulars.mjs";
 import { SlotAlerts, discordNotifier, termuxNotifier } from "../helper/alerts.mjs";
 
 // ── the pure parts ──────────────────────────────────────────────────────────────────────────────────────────────────
@@ -210,7 +214,7 @@ test("the relay's address gives a readable page to a browser and the numbers as 
   assert.match(page.headers["content-security-policy"], /default-src 'none'/);
   assert.equal((await ask("/", { Accept: "text/html" })).status, 200, "the bare address works too");
   const json = JSON.parse((await ask("/health", { Accept: "application/json" })).body);
-  assert.deepEqual([json.name, json.version, json.free, json.level, json.slots], ["frills-relay", "0.7.8", 50, "ok", { used: 0, max: 50, waiting: 0 }]);
+  assert.deepEqual([json.name, json.version, json.free, json.level, json.slots], ["frills-relay", "0.7.9", 50, "ok", { used: 0, max: 50, waiting: 0 }]);
   assert.ok(json.features.includes("status"));
   assert.ok(json.capacity.estimate >= 1 && json.capacity.estimate <= 500);
   assert.equal(JSON.parse((await ask("/health")).body).free, 50, "no Accept header at all: JSON, as before");
@@ -337,7 +341,7 @@ test("the status page draws the table: a link to each LIVE, overlays in use, a s
   const page = statusPage(snapshot({ stats: { used: 1, max: 50, waiting: 1 }, startedAt: 0, now: 1000, version: "0.5.1", features: [], signing: new Signing(), estimate: { estimate: 20, measured: false }, overlays: { chat: 1, jar: 1 }, roster }));
   assert.match(page, /id="who"/);
   assert.match(page, /id="ovbar"/);
-  assert.match(page, /tiktok\.com\/@"\+encodeURIComponent\(a\.user\)\+"\/live/, "each name links to their LIVE");
+  assert.match(page, /tiktok\.com\/@"\+encodeURIComponent\(user\)\+"\/live/, "each name links to their LIVE");
   assert.ok(page.includes('"user":"mochi_bun"'), "the first drawing already has the data");
   assert.ok(page.includes('"overlays":{"chat":1,"jar":1}'));
   assert.ok(page.includes("late.comer"));
@@ -814,4 +818,94 @@ test("a rooms answer that cannot be trusted is ignored and says why, and nothing
   await unlimited.syncRemoteLimits({ fetchImpl: async () => { asked += 1; return new Response(JSON.stringify(main), { status: 200 }); } });
   assert.equal(asked, 1, "unlimited rooms: Euler is not asked about them");
   assert.equal("rooms" in unlimited.quotaSummary().remote, false);
+});
+
+// ── the regulars: the streamers who use Frills the most, and the rooms held for them ─────────────────────────────────────────
+
+test("five LIVEs in a row with five overlays makes a regular; a short LIVE, a restream and a LIVE that is still starting are counted as they should", () => {
+  const dir = mkdtempSync(join(os.tmpdir(), "frills-regulars-"));
+  const path = join(dir, "regulars.json");
+  try {
+    let at = Date.parse("2026-12-01T12:00:00Z");
+    const day = 86400000;
+    let book = trackRegulars(path, { now: () => at });
+    const row = (user) => book.list().find((r) => r.user === user);
+    for (let i = 0; i < 5; i++) {
+      book.see("mochi", 2); // its overlays open one by one
+      if (i === 4) assert.equal(row("mochi").inRow, 4, "a LIVE that is still filling up does not break the run");
+      book.see("mochi", 6);
+      at += 3600000;
+      book.see("mochi", 5); // a restream an hour later is the same LIVE
+      book.see("few", 2);
+      at += day;
+    }
+    assert.deepEqual({ ...row("mochi"), lastAt: 0 }, { user: "mochi", lives: 5, inRow: 5, overlays: 6, lastAt: 0, vip: true });
+    assert.equal(row("few").vip, false, "often, but with too few overlays");
+    book.save();
+    book = trackRegulars(path, { now: () => at });
+    assert.equal(row("mochi").vip, true, "a restart keeps the list");
+    book.see("mochi", 1);
+    at += day;
+    assert.equal(row("mochi").vip, false, "a LIVE with one overlay ends the run");
+    at += 31 * day;
+    assert.deepEqual(book.list(), [], "gone after 30 days");
+    for (let u = 0; u < 12; u++) for (let i = 0; i < 5; i++) { book.see("user" + u, 5); at += i === 4 ? -4 * day : day; }
+    assert.equal(book.list().filter((r) => r.vip).length, 10, "never more than ten");
+    writeFileSync(path, "{broken");
+    assert.deepEqual(trackRegulars(path).list(), []);
+  } finally { rmSync(dir, { recursive: true, force: true }); }
+});
+
+test("with 10 regulars, ordinary LIVEs stop 10 rooms earlier; a regular may use those, but not the ones held for Frills Plus", () => {
+  const signing = new Signing(Date.now, { key: "k", roomCap: 100, roomReserve: 5 });
+  signing.regularHold = 10;
+  const used = (n) => { while (signing.distinctRoomsUsed() < n) signing.use({ roomId: "r" + signing.distinctRoomsUsed() }); };
+  used(84);
+  assert.equal(signing.blockReason({ roomId: "new" }), "");
+  used(85);
+  assert.equal(signing.blockReason({ roomId: "new" }), "room_reserve");
+  assert.equal(signing.blockReason({ roomId: "new", regular: true }), "");
+  assert.equal(signing.quotaSummary().rooms.reserve, 15);
+  used(95);
+  assert.equal(signing.blockReason({ roomId: "new", regular: true }), "room_reserve");
+  assert.equal(signing.blockReason({ roomId: "new", priority: true }), "");
+});
+
+test("the relay counts overlays on real LIVEs, lets a regular in when it is full, and shows the names to its owner only", async () => {
+  const dir = mkdtempSync(join(os.tmpdir(), "frills-regulars-"));
+  const path = join(dir, "regulars.json");
+  const ago = (days) => ({ at: Date.now() - days * 86400000, overlays: 5 });
+  writeFileSync(path, JSON.stringify({ regular: [5, 4, 3, 2, 1].map(ago) }));
+  const live = async (user) => {
+    const c = new EventEmitter();
+    c.roomId = "7" + user.length;
+    c.checkLiveDirect = async () => ({ live: true, roomId: c.roomId, followers: 1, viewers: 1 });
+    c.connect = async () => {};
+    c.disconnect = () => { c.emit("disconnected"); };
+    return c;
+  };
+  const helper = createHelper({ relay: { origins: ["https://site.example"], slots: 1, regularsPath: path, regularsEveryMs: 20 }, apiKey: "k", factory: live, directGapMs: 0 });
+  const at = await helper.listen(0);
+  const get = (headers) => new Promise((resolve) => http.get({ port: at, path: "/health", headers: { Host: "relay.example.test", Accept: "application/json", ...headers } }, (res) => { let b = ""; res.on("data", (d) => { b += d; }).on("end", () => resolve(b)); }));
+  const open = (user, overlay) => http.get({ port: at, path: `/tiktok/stream?user=${user}&overlay=${overlay}`, headers: { Host: "relay.example.test", Origin: "https://site.example" } }).on("error", () => {});
+  try {
+    const pages = [...["jar", "goal", "goal", "goal-editor", "alerts"].map((o) => open("newcomer", o))];
+    await new Promise((r) => setTimeout(r, 250));
+    pages.push(open("regular", "chat"));
+    await new Promise((r) => setTimeout(r, 250));
+    const seen = JSON.parse(await get({}));
+    const newcomer = seen.regulars.find((r) => r.user === "newcomer");
+    assert.equal(newcomer.overlays, 3, "different overlays, editors not counted");
+    assert.equal(seen.regulars[0].user, "regular");
+    assert.equal(seen.regulars[0].vip, true);
+    assert.deepEqual(seen.roster.accounts.map((a) => a.user).sort(), ["newcomer", "regular"], "the relay has one spot and it was taken: a regular gets in anyway");
+    assert.equal(seen.signing.quota.rooms.reserve, 1);
+    const outside = await get({ "CF-Connecting-IP": "203.0.113.9" });
+    assert.ok(!/newcomer|"regulars"/.test(outside), "no names for anyone else");
+    assert.deepEqual(Object.keys(JSON.parse(readFileSync(path, "utf8")).newcomer[0]).sort(), ["at", "overlays"], "nothing else is written down");
+    for (const p of pages) p.destroy();
+  } finally {
+    await helper.close();
+    rmSync(dir, { recursive: true, force: true });
+  }
 });

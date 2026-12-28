@@ -23,12 +23,10 @@ Type `frills_demo` as the TikTok username to test overlays with realistic demo c
 - **No login or cookies:** reads public TikTok LIVE rooms only; never asks for your TikTok password or session.
 - **No chat history saved:** messages pass through memory directly to your overlay and are never written to disk.
 - **No background persistence:** requires zero administrator rights and exits completely when you close the window.
-- **Optional BYO API keys:** you may optionally save your own Euler Stream or TikTools key locally in `%APPDATA%\frills-helper\config.json` (never sent to Frills).
 
 ## Environment Variables
 
 - `PORT` — override the default `8765` port (`node server.mjs --bridge --port=8766`).
-- `EULER_API_KEY` — optional Euler Stream key for higher signing rate limits.
 - `--no-open` (or `FRILLS_NO_OPEN=1`) — start without opening the browser dashboard automatically.
 
 ## License

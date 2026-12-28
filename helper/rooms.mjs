@@ -70,6 +70,9 @@ export function describeError(err) {
   return (msg ? `${name !== "Error" ? `${name}: ` : ""}${msg}` : name).slice(0, 160);
 }
 
+/** Connections that do not use Euler, so its limits do not count for them. */
+export const BACKUPS = new Set(["tiktools", "guest"]);
+
 /** What went wrong when connecting, in the ways that need different handling. */
 export function classify(err) {
   // The class name is what the library sets; our own errors set `name` on a plain Error. Either may be the one that says what it is.
@@ -483,7 +486,7 @@ export class Room {
             // tabs spill into TikTools' tight session budget on 403 storms.
             if (status === 403 && conn.provider === "tiktools" && !this.isEditorOnly()) {
               /* fall through to conn.connect() */
-            } else if (status === 403 && !this.isEditorOnly() && typeof this.hub.opts.overflowFactory === "function") {
+            } else if (status === 403 && !this.isEditorOnly() && typeof this.hub.opts.overflowFactory === "function" && this.hub.opts.overflowFindsRoom !== false) {
               try {
                 this.letGo(conn);
                 conn = await this.hub.opts.overflowFactory(this.user);
@@ -531,8 +534,8 @@ export class Room {
     //    into TikTools (editors must not burn either provider's tight daily room/session budget).
     const isPriority = this.hub.isPriority(this.user);
     let overflowedForRoomLimit = false;
-    if (!conn.pretend && conn.provider !== "tiktools") {
-      const signInfo = { priority: isPriority, user: this.user, roomId: freshRoomId, editorOnly: this.isEditorOnly() };
+    if (!conn.pretend && !BACKUPS.has(conn.provider)) {
+      const signInfo = { priority: isPriority, regular: this.hub.regulars.has(this.user), user: this.user, roomId: freshRoomId, editorOnly: this.isEditorOnly() };
       const reason =
         typeof this.hub.opts.canSignReason === "function"
           ? this.hub.opts.canSignReason(signInfo)
@@ -581,7 +584,7 @@ export class Room {
     }
 
     // 3. Per-minute Euler burst pacer: stays safely under Euler's 60 req/min cap during mass reconnects.
-    if (!conn.pretend && conn.provider !== "tiktools") {
+    if (!conn.pretend && !BACKUPS.has(conn.provider)) {
       await this.hub.signTurn();
       if (this.stopped) {
         give();
@@ -604,7 +607,7 @@ export class Room {
     } catch (err) {
       const how = classify(err);
       // If Euler just hit a 429 and a TikTools overflow factory is configured, fail over seamlessly right now (never for editor-only preview tabs).
-      if (how.kind === "limited" && conn.provider !== "tiktools" && !this.isEditorOnly() && typeof this.hub.opts.overflowFactory === "function") {
+      if (how.kind === "limited" && !BACKUPS.has(conn.provider) && !this.isEditorOnly() && typeof this.hub.opts.overflowFactory === "function") {
         const eulerHit = this.hub.opts.onLimited?.({ error: err, roomId: freshRoomId, reason: how.reason });
         this.letGo(conn);
         try {
@@ -634,13 +637,13 @@ export class Room {
                 kind: "room_limited",
                 waitMs: 60000,
                 detail: "Today’s free TikTok LIVE room limit is full. Active LIVEs stay connected; new LIVE rooms resume automatically as daily slots roll over.",
-                reason: fbHow.reason || "Daily distinct-room limit reached on both Euler and TikTools",
+                reason: fbHow.reason || "Daily distinct-room limit reached and the backup is busy",
               };
             }
             this.hub.busy();
           } else if (fbHow.kind === "failed" || fbHow.kind === "fatal") {
             this.hub.opts.onTikToolsFailed?.(fbHow.reason || fbHow.detail);
-            this.hub.log(`@${this.user}: TikTools overflow connect failed — ${fbHow.reason || fbHow.detail}`);
+            this.hub.log(`@${this.user}: backup connect failed — ${fbHow.reason || fbHow.detail}`);
             if (eulerHit?.action === "room_paused" && fbHow.kind === "failed") {
               return {
                 kind: "room_limited",
@@ -661,17 +664,17 @@ export class Room {
         }
         if (how.kind === "failed" || how.kind === "fatal") {
           this.hub.log(`@${this.user}: connect failed — ${how.reason || how.detail}`);
-          if (conn.provider === "tiktools") this.hub.opts.onTikToolsFailed?.(how.reason || how.detail);
+          if (BACKUPS.has(conn.provider)) this.hub.opts.onTikToolsFailed?.(how.reason || how.detail);
         }
         if (how.kind === "limited") {
-          if (conn.provider === "tiktools") {
+          if (BACKUPS.has(conn.provider)) {
             this.hub.opts.onTikToolsLimited?.({ error: err, roomId: freshRoomId, reason: how.reason });
             if (overflowedForRoomLimit) {
               return {
                 kind: "room_limited",
                 waitMs: 60000,
                 detail: "Today’s free TikTok LIVE room limit is full. Active LIVEs stay connected; new LIVE rooms resume automatically as daily slots roll over.",
-                reason: how.reason || "Daily distinct-room limit reached on both Euler and TikTools",
+                reason: how.reason || "Daily distinct-room limit reached and the backup is busy",
               };
             }
             this.hub.busy();
@@ -687,12 +690,12 @@ export class Room {
             };
           }
           this.hub.busy();
-        } else if (how.kind === "failed" && conn.provider === "tiktools" && overflowedForRoomLimit) {
+        } else if (how.kind === "failed" && BACKUPS.has(conn.provider) && overflowedForRoomLimit) {
           return {
             kind: "room_limited",
             waitMs: 60000,
             detail: "Today’s free TikTok LIVE room limit is full. Active LIVEs stay connected; new LIVE rooms resume automatically as daily slots roll over.",
-            reason: how.reason || "Daily distinct-room limit reached and TikTools overflow unavailable",
+            reason: how.reason || "Daily distinct-room limit reached and the backup failed",
           };
         }
         return how;
@@ -718,7 +721,7 @@ export class Room {
     this.hadLive = true;
     const usedProvider = conn.provider || "euler";
     if (!conn.pretend) this.hub.signed({ reconnect: isReconnect, roomId: activeRoomId, provider: usedProvider }); // (the practice account makes chat up: it never asked the signing service)
-    this.hub.log(`@${this.user}: connected in ${(tookMs / 1000).toFixed(1)} s${usedProvider === "tiktools" ? " (TikTools)" : ""}`);
+    this.hub.log(`@${this.user}: connected in ${(tookMs / 1000).toFixed(1)} s${usedProvider === "tiktools" ? " (TikTools)" : usedProvider === "guest" ? " (as a guest)" : ""}`);
     this.readInfo(conn, directProbe);
     this.setStatus("connected", conn.pretend ? "Practice chat made up by Frills. Nothing comes from TikTok." : "");
     if ([...this.clients].some(isGalleryEditor)) this.readGifts(conn);
@@ -953,6 +956,20 @@ export class Hub {
     // Preloaded 10-min roomId restart cache (populated on boot from disk snapshot so restarts reconnect instantly)
     this.preloadedRooms = new Map();
     this.evictions = 0;
+    this.regulars = new Set(); // the VIPs of regulars.mjs
+  }
+
+  /** Never waits in line and is never moved out: the owner's list, Frills Plus, and the regulars. */
+  isVip(user) {
+    return this.regulars.has(user) || this.isPriority(user);
+  }
+
+  /** The accounts that are LIVE right now, each with how many different overlays it has open (editors don't count). */
+  liveOverlays() {
+    return [...this.rooms.values()]
+      .filter((room) => room.live && !room.conn?.pretend)
+      .map((room) => [room.user, new Set([...room.clients].filter((c) => !isEditorTag(c)).map(clientOverlay)).size])
+      .filter(([, open]) => open > 0);
   }
 
   /** On the owner's list, or a Frills Plus overlay is open for the account right now. */
@@ -1203,7 +1220,7 @@ export class Hub {
       endedS: secondsSince(room.liveEndedAt), // how long ago the LIVE ended (null: not since we started watching)
       lastS: secondsSince(room.lastSeenAt), // how long ago a chat line, gift, follow or share last came through (null: none yet)
       leavesInS: room.clients.size ? null : Math.max(0, Math.round((room.emptySince + room.idleWindowMs() - now) / 1000)), // no page open: when it is let go
-      ...(this.isPriority(room.user) ? { priority: true } : {}),
+      ...(this.isVip(room.user) ? { priority: true } : {}),
     }));
     // In use first (LIVE with a page open), then a page waiting for a LIVE, then rooms with no page that are only waiting to be let go.
     const rank = (a) => (a.pages === 0 ? 2 : a.live ? 0 : 1);
@@ -1219,7 +1236,7 @@ export class Hub {
    * Never evicts LIVE/connected rooms or priority (owner/VIP) accounts.
    */
   evictOne(incomingUser, now = Date.now()) {
-    const eligible = [...this.rooms.values()].filter((r) => r.user !== incomingUser && !this.isPriority(r.user));
+    const eligible = [...this.rooms.values()].filter((r) => r.user !== incomingUser && !this.isVip(r.user));
     if (!eligible.length) return false;
 
     const empty = eligible.filter((r) => r.clients.size === 0).sort((a, b) => a.emptySince - b.emptySince);
@@ -1273,7 +1290,7 @@ export class Hub {
   subscribe(user, client) {
     let room = this.rooms.get(user);
     if (!room) {
-      const priority = this.isPriority(user) || isPlusPage(client);
+      const priority = this.isVip(user) || isPlusPage(client);
       if (this.rooms.size >= this.opts.maxRooms && (this.opts.smartEvict || priority)) {
         this.evictOne(user);
       }

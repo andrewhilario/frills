@@ -2,6 +2,7 @@
 // accounts this device could hold) and the page a person sees when they open the relay's address in a browser. Pure functions, so they are
 // tested without a server. Nothing here names an account: only counts.
 
+import { REGULAR } from "./regulars.mjs";
 import os from "node:os";
 
 export const ALERT_AT = 10; // "this many spots left or fewer" raises the alarm
@@ -107,6 +108,7 @@ export class Signing {
         ? 0
         : Math.max(1, Math.round(Number(roomCap) || EULER_DEFAULT_ROOM_CAP));
     this.roomReserve = this.roomCap > 0 ? Math.max(0, Math.min(this.roomCap - 1, Math.round(Number(roomReserve) || 0))) : 0;
+    this.regularHold = 0; // rooms held for the regulars, on top of the ones held for Frills Plus
     this.editorRoomCutoff = this.roomCap > 0 ? Math.max(0, Math.min(this.roomCap, Math.round(Number(editorRoomCutoff) || 0))) : 0;
     this.onBudgetPause = typeof onBudgetPause === "function" ? onBudgetPause : null;
     this.used = 0;
@@ -135,18 +137,6 @@ export class Signing {
   hasKeys() { return Boolean(this.key); }
   /** Always returns the configured API key when present; admission control is enforced by `canSign()`/`blockReason()`. */
   currentKey() { return this.key; }
-  /** Updates the single key at runtime (used by the local PC helper dashboard when a streamer saves/clears their own key). */
-  setKey(nextKey = "") {
-    this.key = String(nextKey ?? "").trim();
-    this.exhausted = false;
-    this.pauseUntil = 0;
-    this.pauseReason = "";
-    this.roomExhausted = false;
-    this.roomPauseUntil = 0;
-    this.remote = null;
-    return this.hasKeys();
-  }
-
   noteOfflineSaved() { this.metrics.offlineSaved += 1; }
   noteCacheHit() { this.metrics.roomIdCacheHits += 1; }
   noteBudgetBlocked() { this.metrics.budgetBlocked += 1; }
@@ -205,7 +195,12 @@ export class Signing {
     return localLeft;
   }
 
-  /** Remaining distinct LIVE rooms available to non-priority traffic after honoring `roomReserve`. */
+  /** Daily rooms an ordinary LIVE may not take: the ones held for Frills Plus and for the regulars. */
+  heldRooms() {
+    return this.roomCap > 0 ? Math.min(this.roomCap - 1, this.roomReserve + this.regularHold) : 0;
+  }
+
+  /** Remaining distinct LIVE rooms available to non-priority traffic after the held ones. */
   availableRooms() {
     if (!this.key) return Infinity;
     const cap = this.effectiveRoomCap();
@@ -213,7 +208,7 @@ export class Signing {
     const now = this.now();
     this.pruneRooms(now);
     if (this.roomExhausted && this.roomPauseUntil > now) return 0;
-    return Math.max(0, this.remainingRooms() - this.roomReserve);
+    return Math.max(0, this.remainingRooms() - this.heldRooms());
   }
 
   /** Soonest timestamp (ms) when a distinct LIVE room slot is expected to open, or 0 if unknown/available. */
@@ -227,7 +222,7 @@ export class Signing {
       if (Number.isFinite(remoteReset) && remoteReset > now) candidates.push(remoteReset);
     }
     const cap = this.effectiveRoomCap();
-    if (cap > 0 && this.remainingRooms() <= this.roomReserve && this.seenRooms.size > 0) {
+    if (cap > 0 && this.remainingRooms() <= this.heldRooms() && this.seenRooms.size > 0) {
       let oldest = Infinity;
       for (const at of this.seenRooms.values()) if (at < oldest) oldest = at;
       if (Number.isFinite(oldest) && oldest + EULER_ROOM_WINDOW_MS > now) candidates.push(oldest + EULER_ROOM_WINDOW_MS);
@@ -293,7 +288,7 @@ export class Signing {
    * - `"room_limit"` / `"room_reserve"` / `"editor_room_guard"`: new distinct LIVE room blocked
    *   (already-seen `roomId`s ALWAYS bypass distinct-room limits so active streams keep reconnecting).
    */
-  blockReason({ priority = false, roomId = "", editorOnly = false } = {}) {
+  blockReason({ priority = false, regular = false, roomId = "", editorOnly = false } = {}) {
     if (!this.key) return "";
     const now = this.now();
     // Auto-clear time-bounded request pause once its reset window has elapsed
@@ -327,8 +322,8 @@ export class Signing {
     if (roomCap > 0) {
       const remRooms = this.remainingRooms();
       if (remRooms <= 0) return "room_limit";
-      if (!priority && remRooms <= this.roomReserve) return "room_reserve";
-      if (!priority && editorOnly && this.editorRoomCutoff > 0 && remRooms <= Math.max(this.roomReserve, this.editorRoomCutoff)) {
+      if (!priority && remRooms <= (regular ? this.roomReserve : this.heldRooms())) return "room_reserve"; // (a regular may not take the rooms Frills Plus paid for)
+      if (!priority && editorOnly && this.editorRoomCutoff > 0 && remRooms <= Math.max(this.heldRooms(), this.editorRoomCutoff)) {
         return "editor_room_guard";
       }
     }
@@ -590,7 +585,7 @@ export class Signing {
         source: this.roomsFromEuler() ? "euler" : "relay",
         used: roomsUsed,
         cap: roomCap,
-        reserve: this.roomReserve,
+        reserve: this.heldRooms(),
         editorCutoff: this.editorRoomCutoff,
         remaining: roomsRemaining,
         available: roomsAvailable,
@@ -640,7 +635,7 @@ export class Signing {
 }
 
 /** Everything the page and the alerts need. `device` (processor, memory) is added only for someone on the device itself. */
-export function snapshot({ stats, startedAt, now, version, features, signing, tiktools = null, estimate, streams = null, overlays = null, alertAt = ALERT_AT, device = null, roster = null, ownerLogin = false, keyed = null, actions = null }) {
+export function snapshot({ stats, startedAt, now, version, features, signing, tiktools = null, guest = null, estimate, streams = null, overlays = null, alertAt = ALERT_AT, device = null, roster = null, regulars = null, ownerLogin = false, keyed = null, actions = null }) {
   const free = Math.max(0, stats.max - stats.used);
   const quota = typeof signing.quotaSummary === "function" ? signing.quotaSummary() : null;
   const pool = typeof signing.poolSummary === "function" ? signing.poolSummary() : null;
@@ -657,6 +652,7 @@ export function snapshot({ stats, startedAt, now, version, features, signing, ti
       ...(quota ? { quota } : {}),
       ...(pool ? { pool } : {}),
       ...(tiktools ? { tiktools } : {}),
+      ...(guest ? { guest } : {}),
     },
     capacity: estimate,
     // the pages listening right now, the most one internet address may hold, how many pages were turned away because of it (and how long ago the last was),
@@ -664,6 +660,7 @@ export function snapshot({ stats, startedAt, now, version, features, signing, ti
     ...(streams ? { streams } : {}),
     ...(overlays ? { overlays } : {}), // how many open pages are using each overlay right now (counts only, no account names)
     ...(device ? { device } : {}),
+    ...(regulars ? { regulars } : {}), // (names too: the same rule)
     ...(roster ? { roster } : {}), // the names: only for the owner (on the device, or with the owner's password), like `device`
     ...(ownerLogin ? { ownerLogin: true } : {}), // says only that an owner password exists, so the page can offer the box for it
     ...(actions ? { actions } : {}), // what the owner may do from the page (only when the owner's password was sent and is right)
@@ -824,6 +821,7 @@ input[type=number]{width:5.2rem;text-align:center;font-family:var(--font-mono);f
 /* Who is connected table + filters */
 .dev{display:none}.dev[data-on="true"]{display:block}
 .who-tools{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin:10px 0 12px}
+.reg-wrap{margin-top:12px}
 .chips{display:flex;gap:6px;flex-wrap:wrap}
 .chip{position:relative;min-height:34px;padding:6px 12px;font-size:0.78rem;font-weight:800;border-width:1.5px;background:var(--color-paper-2);color:var(--color-ink);box-shadow:none;white-space:nowrap}
 .chip::before{content:"";position:absolute;inset:-6px 0}
@@ -871,16 +869,16 @@ td a{font-weight:800;color:var(--color-ink);text-decoration:none;border-bottom:1
 }
 @media(max-width:780px){
   .wrap{overflow-x:visible;border:none;border-radius:0;background:transparent}
-  #whotable,#whotable tbody{display:block;width:100%}
-  #whotable thead{display:none}
-  #whotable tbody{display:grid;grid-template-columns:minmax(0,1fr);gap:10px}
-  #whotable tbody tr{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px 10px;padding:12px 14px;border:1.5px solid var(--color-rule-2);border-radius:14px;background:var(--color-paper)}
-  #whotable tbody td{display:block;padding:0;border:none;min-width:0}
-  #whotable td.who-acct,#whotable td.who-stat,#whotable td.ov-cell,#whotable td.who-act{grid-column:1 / -1}
-  #whotable td.ov-cell{min-width:0;max-width:none}
-  #whotable td.who-act{padding-top:6px;border-top:1px solid var(--color-rule);font-size:0.8rem;color:var(--color-ink-2)}
-  #whotable td[data-label]::before{content:attr(data-label);display:block;font:800 0.64rem/1.1 var(--font-mono);text-transform:uppercase;letter-spacing:0.06em;color:var(--color-ink-2);margin-bottom:3px}
-  #whotable .st-sub{max-width:none}
+  .who-table,.who-table tbody{display:block;width:100%}
+  .who-table thead{display:none}
+  .who-table tbody{display:grid;grid-template-columns:minmax(0,1fr);gap:10px}
+  .who-table tbody tr{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px 10px;padding:12px 14px;border:1.5px solid var(--color-rule-2);border-radius:14px;background:var(--color-paper)}
+  .who-table tbody td{display:block;padding:0;border:none;min-width:0}
+  .who-table td.who-acct,.who-table td.who-stat,.who-table td.ov-cell,.who-table td.who-act{grid-column:1 / -1}
+  .who-table td.ov-cell{min-width:0;max-width:none}
+  .who-table td.who-act{padding-top:6px;border-top:1px solid var(--color-rule);font-size:0.8rem;color:var(--color-ink-2)}
+  .who-table td[data-label]::before{content:attr(data-label);display:block;font:800 0.64rem/1.1 var(--font-mono);text-transform:uppercase;letter-spacing:0.06em;color:var(--color-ink-2);margin-bottom:3px}
+  .who-table .st-sub{max-width:none}
 }
 @media(max-width:520px){
   .hero-side{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
@@ -968,11 +966,22 @@ td a{font-weight:800;color:var(--color-ink);text-decoration:none;border-bottom:1
     </div>
     <input class="who-search" type="search" id="whosearch" placeholder="Filter @handle or overlay…" aria-label="Filter accounts by handle or overlay" spellcheck="false">
   </div>
-  <div class="wrap"><table id="whotable"><thead><tr><th>Account</th><th>Status</th><th>Overlays</th><th>Pages</th><th>Followers</th><th>Here for</th><th>Last minute</th></tr></thead><tbody id="whobody"></tbody></table></div>
+  <div class="wrap"><table class="who-table" id="whotable"><thead><tr><th>Account</th><th>Status</th><th>Overlays</th><th>Pages</th><th>Followers</th><th>Here for</th><th>Last minute</th></tr></thead><tbody id="whobody"></tbody></table></div>
   <div class="who-foot">
     <p class="note" id="waitnote"></p>
     <button class="btn-soft" id="ownout" type="button" hidden>Hide the names again</button>
   </div>
+</section>
+
+<section class="card card--ink dev" id="reg">
+  <div class="card-head">
+    <div>
+      <span class="card__label">Most regular first</span>
+      <h2>Your regular streamers</h2>
+      <p class="note" id="regnote"></p>
+    </div>
+  </div>
+  <div class="wrap reg-wrap"><table class="who-table" id="regtable"><thead><tr><th>Account</th><th>In a row</th><th>LIVEs, 30 days</th><th>Overlays, last LIVE</th><th>Last LIVE</th></tr></thead><tbody id="regbody"></tbody></table></div>
 </section>
 
 <div class="dock">
@@ -1002,6 +1011,7 @@ td a{font-weight:800;color:var(--color-ink);text-decoration:none;border-bottom:1
 </div>
 </main>
 <script>
+const REG=${JSON.stringify({ max: REGULAR.max, lives: REGULAR.lives, overlays: REGULAR.overlays })};
 const $=(id)=>document.getElementById(id);let last="ok",first=true,rosterFilter="all",rosterQuery="",lastRoster=null;
 const asText=(s)=>{const h=Math.floor(s/3600),m=Math.floor(s%3600/60);return h?h+" h "+m+" min":m+" min"};
 let OWNER="";try{OWNER=sessionStorage.getItem("frills:relay:owner")||""}catch{}
@@ -1039,11 +1049,8 @@ function drawWho(r){
     return bucketOf(a)===rosterFilter;
   });
   for(const a of rows){
-    const tr=document.createElement("tr"),td=document.createElement("td"),wrap=document.createElement("div"),link=document.createElement("a");
-    td.className="who-acct";wrap.className="acct-row";
-    link.textContent="@"+a.user;link.href="https://www.tiktok.com/@"+encodeURIComponent(a.user)+"/live";link.target="_blank";link.rel="noopener noreferrer";wrap.append(link);
-    if(a.priority){const v=document.createElement("span");v.className="vip";v.textContent="VIP";wrap.append(v);}
-    td.append(wrap);tr.append(td);
+    const tr=document.createElement("tr");
+    acctCell(tr,a.user,a.priority);
     const took = typeof a.connectMs === "number" ? "Connected in " + (a.connectMs / 1000).toFixed(1) + "\u00a0s" : "";
     const retry = typeof a.retryInS === "number" ? "Next check in " + forText(a.retryInS) : "";
     const st=a.pages===0?["No page open"+(a.live?" (still LIVE)":"")+", leaves in "+forText(a.leavesInS||0),"gone",""]
@@ -1074,6 +1081,27 @@ function drawWho(r){
   $("whonote").textContent=r.accounts.length?r.accounts.length+" on the list: "+live+" LIVE now, "+wait+" waiting for a LIVE"+(errored?", "+errored+" with error/limit":"")+", "+gone+" with no page open. Press a name to open their LIVE on TikTok.":"Nobody is connected right now.";
   $("waitnote").textContent=r.waiting.length?"In line: "+r.waiting.map((u)=>"@"+u).join(", "):"";
 }
+const acctCell=(tr,user,vip)=>{
+  const td=document.createElement("td"),wrap=document.createElement("div"),link=document.createElement("a");
+  td.className="who-acct";wrap.className="acct-row";
+  link.textContent="@"+user;link.href="https://www.tiktok.com/@"+encodeURIComponent(user)+"/live";link.target="_blank";link.rel="noopener noreferrer";wrap.append(link);
+  if(vip){const v=document.createElement("span");v.className="vip";v.textContent="VIP";wrap.append(v);}
+  td.append(wrap);tr.append(td);
+};
+function drawRegulars(list){
+  $("reg").dataset.on=String(Boolean(list));if(!list)return;
+  const body=$("regbody");body.replaceChildren();
+  for(const r of list){
+    const tr=document.createElement("tr"),ago=Math.max(0,(Date.now()-r.lastAt)/1000),days=Math.round(ago/86400);
+    acctCell(tr,r.user,r.vip);
+    cell(tr,String(r.inRow),"num-col","In a row");cell(tr,String(r.lives),"num-col","LIVEs");cell(tr,String(r.overlays),"num-col","Overlays");
+    cell(tr,ago<86400?forText(ago)+" ago":days+(days===1?" day ago":" days ago"),"who-act","Last LIVE");
+    body.append(tr);
+  }
+  $("regtable").hidden=!list.length;
+  const vips=list.filter((r)=>r.vip).length;
+  $("regnote").textContent=(list.length?vips+" of "+REG.max+" VIP places taken. ":"Nobody yet: the count starts with the next LIVE. ")+REG.lives+" LIVEs in a row with "+REG.overlays+" or more different overlays makes a VIP: first in line, with a daily room held for them.";
+}
 $("whofilters").addEventListener("click",(e)=>{const b=e.target.closest("button[data-filter]");if(!b)return;rosterFilter=b.dataset.filter;if(lastRoster)drawWho(lastRoster)});
 $("whosearch").addEventListener("input",(e)=>{rosterQuery=e.target.value;if(lastRoster)drawWho(lastRoster)});
 function draw(s){
@@ -1083,7 +1111,7 @@ function draw(s){
   $("fill").style.width=Math.min(100,100*s.slots.used/Math.max(1,s.slots.max))+"%";
   $("state").textContent=s.slots.waiting>0?s.slots.waiting+" "+(s.slots.waiting===1?"person is":"people are")+" waiting for a spot":free===0?"Full: nobody else fits":low?"Getting full: "+free+" left":"Plenty of room";
   const q = s.signing.quota;
-  const tt = s.signing.tiktools;
+  const tt = s.signing.tiktools, guest = s.signing.guest;
   const sigKeyTag = tt&&tt.configured?(tt.primary?" · TikTools ("+tt.mode+")":" · Euler + TikTools"):(s.signing.key===undefined?"":s.signing.key?" · own key":" · shared");
   $("signing").textContent=(s.signing.busy?"Busy right now":s.signing.busyRecently?"OK (busy "+s.signing.busyRecently+"x)":"OK")+sigKeyTag;
   const sigParts=[];
@@ -1093,12 +1121,13 @@ function draw(s){
       sigParts.push(q.available.toLocaleString()+"/"+q.cap.toLocaleString()+" req left");
       if(q.rooms&&q.rooms.cap>0)sigParts.push(q.rooms.used+"/"+q.rooms.cap+" rooms (24h)");
     }else{
-      sigParts.push(tt&&tt.overflow?"Euler "+((qLabels[q.state]||q.state.toUpperCase()))+" → TikTools":"Quota paused ("+(qLabels[q.state]||q.state.toUpperCase())+")");
+      sigParts.push(guest?"Euler "+(qLabels[q.state]||q.state.toUpperCase())+", so new LIVEs join as a guest":tt&&tt.overflow?"Euler "+((qLabels[q.state]||q.state.toUpperCase()))+" → TikTools":"Quota paused ("+(qLabels[q.state]||q.state.toUpperCase())+")");
     }
   }else if(tt&&tt.configured){
     sigParts.push("TikTools "+tt.mode+" · "+tt.connects+" connects");
   }
   if(tt&&tt.overflow&&tt.connects>0)sigParts.push(tt.connects+" via TikTools");
+  if(guest&&(guest.connects||guest.failed))sigParts.push(guest.connects+" guest joins"+(guest.failed?" ("+guest.failed+" failed)":""));
   if(s.signing.connectsDay!==undefined)sigParts.push(s.signing.connectsDay+" connects in 24 h");
   $("signingnote").textContent=sigParts.length?sigParts.join(" · "):"Euler single-account handshake";
   if(q){
@@ -1163,6 +1192,7 @@ function draw(s){
     lastUp=s.uptimeS;
   }
   if(s.roster){drawWho(s.roster)}else{$("who").dataset.on="false"}
+  drawRegulars(s.regulars);
   if(s.device){$("dev").dataset.on="true";const d=s.device;$("devtext").textContent=d.cores+(d.cores===1?" core · ":" cores · ")+d.memoryFreeMB+" / "+d.memoryTotalMB+" MB free · relay "+d.relayMemoryMB+" MB & "+d.relayCpuPercent+"% CPU · Node "+d.node}
   if(low&&last==="ok"&&!first){beep();try{if(Notification.permission==="granted")new Notification("Frills relay",{body:b.textContent})}catch{}}
   last=low?"low":"ok";first=false;document.title="Frills relay: "+free+" spots free";

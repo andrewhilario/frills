@@ -18,11 +18,12 @@ import { join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { createStatic } from "../scripts/lib/static.mjs";
 import { cleanTikTokUser } from "../src/js/tiktok.js";
-import { Hub } from "./rooms.mjs";
+import { BACKUPS, Hub } from "./rooms.mjs";
+import { trackRegulars } from "./regulars.mjs";
 import { ALERT_KINDS } from "./map.mjs";
 import { DEMO_USER, DemoConnection } from "./demo.mjs";
 import { TIKTOOLS_DEFAULT_URL, TikToolsConnection, parseTikToolsConfig } from "./tiktools.mjs";
-import { DEFAULT_BRIDGE_ORIGINS, DEFAULT_SITE_URL, UPDATE_CHECK_ERR_TTL_MS, UPDATE_CHECK_TTL_MS, checkHelperUpdate, cleanApiKey, defaultLocalConfigPath, localDashboardPage, readLocalConfig, writeLocalConfig } from "./local-bridge.mjs";
+import { DEFAULT_BRIDGE_ORIGINS, DEFAULT_SITE_URL, UPDATE_CHECK_ERR_TTL_MS, UPDATE_CHECK_TTL_MS, checkHelperUpdate, forgetSavedKeys, localDashboardPage } from "./local-bridge.mjs";
 import { ALERT_AT, EULER_DEFAULT_CAP, EULER_DEFAULT_ROOM_CAP, Signing, capacity, deviceFacts, recommendedSlots, snapshot, statusPage } from "./status.mjs";
 import { SlotAlerts, discordNotifier, termuxNotifier } from "./alerts.mjs";
 import { OWNER, ownerGate } from "./owner.mjs";
@@ -30,7 +31,7 @@ import { handleProStatus } from "../worker/region.mjs";
 import { handleDevPass, handleTts } from "../worker/tts.mjs";
 import { validTicketSecret, verifyRelayTicket } from "../worker/relay-ticket.mjs";
 
-export const VERSION = "0.7.8";
+export const VERSION = "0.7.9";
 /** What this program can do, so a page can tell an old one ("chat" only) from one that sends alerts. */
 const FEATURES = ["chat", "alerts", "info", "roles", "status", "viewers"];
 const PLUS_HELD_ROOMS = 5; // of the signing service's 100 new LIVE rooms a day, kept back for Frills Plus overlays
@@ -197,6 +198,48 @@ export function resolveRelaySlots({ raw, eulerCap = 0, allowEulerRoomIdFallback 
   return { auto: false, slots: fallback };
 }
 
+let visitor = null; // { cookie, at }: one visitor cookie for the whole relay, asked for again after an hour (never sooner: a refusal is an answer)
+async function visitorCookie() {
+  if (visitor && Date.now() - visitor.at < 3600000) return visitor.cookie;
+  const res = await fetch("https://www.tiktok.com/live", { headers: DIRECT_API_HEADERS, redirect: "manual", signal: AbortSignal.timeout(10000) });
+  await res.body?.cancel();
+  const cookie = res.headers.getSetCookie().find((c) => c.startsWith("ttwid="));
+  if (!cookie) throw new Error(`TikTok gave no visitor cookie (HTTP ${res.status})`);
+  visitor = { cookie, at: Date.now() };
+  return cookie;
+}
+
+/**
+ * The backup for when Euler's rooms are used up: the same connector, joining as TikTok's own LIVE page does for a visitor who is not signed in.
+ * No signing service, no key, no account. Only the "where do I connect" step differs, so everything after it is the code every room runs.
+ */
+export async function guestFactory(user, options = {}) {
+  const conn = await realFactory(user, options);
+  const { RouteConfig } = await import("tiktok-live-connector");
+  if (!RouteConfig.askEuler) {
+    RouteConfig.askEuler = RouteConfig.fetchSignedWebSocketFromProvider;
+    RouteConfig.fetchSignedWebSocketFromProvider = async (ask) => ask.webClient.guest
+      ? { fetchResult: { pushServer: "wss://webcast-ws.tiktok.com/webcast/im/ws_proxy/ws_reuse_supplement/", routeParams: { ws_direct: "1" }, cursor: "0", internalExt: "", messages: [] }, fetchResultCookieHeader: await visitorCookie() }
+      : RouteConfig.askEuler(ask);
+  }
+  conn.webClient.guest = true;
+  conn.provider = "guest";
+  const join = conn.connect.bind(conn);
+  conn.connect = async (roomId) => {
+    // A LIVE that is closed to guests lets the connection open and shuts it at once: a refusal, not a drop to try again in 3 seconds.
+    const heard = new Promise((resolve, reject) => {
+      conn.once("websocketData", resolve);
+      conn.once("disconnected", () => reject(new Error("TikTok does not let a guest into this LIVE")));
+      setTimeout(reject, 30000, new Error("TikTok let the guest in but sent nothing")).unref();
+    });
+    heard.catch(() => {}); // (when joining itself fails, that error is the one to report)
+    const state = await join(roomId);
+    await heard;
+    return state;
+  };
+  return conn;
+}
+
 /** Makes a connection to TikTok via TikTools (@tiktool/live, MIT license). Offline checks still bypass TikTools (0 API calls). */
 export async function tikToolsFactory(user, { apiKey, mode = "direct", signServerUrl = TIKTOOLS_DEFAULT_URL } = {}) {
   const conn = new TikToolsConnection(user, { apiKey, mode, signServerUrl });
@@ -212,15 +255,17 @@ export async function tikToolsFactory(user, { apiKey, mode = "direct", signServe
  * answers pages on those other addresses (the website), has `slots` spots and a line for them, limits how many streams (and how many
  * different accounts) one visitor address can hold open, and serves no site of its own unless a folder is given.
  */
-export function createHelper({ distDir, factory = realFactory, tikToolsFactory: ttFactory = tikToolsFactory, apiKey = "", apiKeys = null, eulerCap = EULER_DEFAULT_CAP, eulerReserve = 0, eulerRoomCap = EULER_DEFAULT_ROOM_CAP, eulerRoomReserve = 0, eulerEditorRoomCutoff = 0, allowEulerRoomIdFallback = false, tikToolsKey = "", tikToolsMode = "direct", tikToolsUrl = TIKTOOLS_DEFAULT_URL, provider = "auto", bridgeOrigins = DEFAULT_BRIDGE_ORIGINS, siteUrl = DEFAULT_SITE_URL, versionUrl = "", updateCheckFetch = null, configPath = "", onShutdown = null, log = () => {}, demoPace, relay = null, ...tuning } = {}) {
+export function createHelper({ distDir, factory = realFactory, tikToolsFactory: ttFactory = tikToolsFactory, guestFactory: makeGuest = null, apiKey = "", apiKeys = null, eulerCap = EULER_DEFAULT_CAP, eulerReserve = 0, eulerRoomCap = EULER_DEFAULT_ROOM_CAP, eulerRoomReserve = 0, eulerEditorRoomCutoff = 0, allowEulerRoomIdFallback = false, tikToolsKey = "", tikToolsMode = "direct", tikToolsUrl = TIKTOOLS_DEFAULT_URL, provider = "auto", bridgeOrigins = DEFAULT_BRIDGE_ORIGINS, siteUrl = DEFAULT_SITE_URL, versionUrl = "", updateCheckFetch = null, onShutdown = null, log = () => {}, demoPace, relay = null, ...tuning } = {}) {
   const singleKey = String(apiKey ?? "").trim().split(",")[0].trim()
     || (Array.isArray(apiKeys) ? apiKeys.map((k) => String(k ?? "").trim()).find(Boolean) ?? "" : "");
-  let ttKey = String(tikToolsKey ?? "").trim();
+  const ttKey = String(tikToolsKey ?? "").trim();
   const ttMode = tikToolsMode === "relayed" ? "relayed" : "direct";
   const ttUrl = String(tikToolsUrl ?? TIKTOOLS_DEFAULT_URL).trim().replace(/\/+$/, "") || TIKTOOLS_DEFAULT_URL;
   const isTikToolsPrimary = () => Boolean(ttKey) && (provider === "tiktools" || (provider === "auto" && !signing.hasKeys()));
-  const isTikToolsOverflow = () => Boolean(ttKey) && !isTikToolsPrimary() && provider !== "euler";
-  const tikToolsStats = ttKey ? { configured: true, mode: ttMode, primary: Boolean(ttKey) && (provider === "tiktools" || (provider === "auto" && !singleKey)), overflow: Boolean(ttKey) && !(provider === "tiktools" || (provider === "auto" && !singleKey)) && provider !== "euler", connects: 0, rateLimited: 0 } : null;
+  const isTikToolsOverflow = () => Boolean(ttKey) && !isTikToolsPrimary() && provider !== "euler" && !makeGuest;
+  const tikToolsStats = ttKey ? { configured: true, mode: ttMode, primary: Boolean(ttKey) && (provider === "tiktools" || (provider === "auto" && !singleKey)), overflow: Boolean(ttKey) && !(provider === "tiktools" || (provider === "auto" && !singleKey)) && provider !== "euler" && !makeGuest, connects: 0, rateLimited: 0 } : null;
+  const guestStats = makeGuest && !tikToolsStats?.primary ? { connects: 0, rateLimited: 0 } : null;
+  const backupStats = guestStats ?? tikToolsStats;
 
   const makeTikTools = (user) => ttFactory(user, { apiKey: ttKey, mode: ttMode, signServerUrl: ttUrl });
   // The one built-in account, frills_demo, never reaches TikTok: it makes up chat so the whole chain can be tested without a LIVE.
@@ -240,7 +285,7 @@ export function createHelper({ distDir, factory = realFactory, tikToolsFactory: 
     editorRoomCutoff: eulerEditorRoomCutoff,
     onBudgetPause: ({ reason, pauseUntil }) => {
       const until = pauseUntil ? new Date(pauseUntil).toISOString().slice(11, 16) + " UTC" : "quota reset";
-      log(`Euler signing budget guard paused new connects (${reason}) until ${until}${isTikToolsOverflow() ? " — overflowing new rooms to TikTools" : ""}`);
+      log(`Euler signing budget guard paused new connects (${reason}) until ${until}${guestStats ? " — new rooms join TikTok as a guest" : isTikToolsOverflow() ? " — overflowing new rooms to TikTools" : ""}`);
     },
   });
   const shared = relay
@@ -272,7 +317,8 @@ export function createHelper({ distDir, factory = realFactory, tikToolsFactory: 
   const startedAt = Date.now();
   hub = new Hub({
     factory: make,
-    overflowFactory: isTikToolsOverflow() ? makeTikTools : null,
+    overflowFactory: guestStats ? (user) => makeGuest(user, { apiKey: signing.currentKey(), allowEulerRoomIdFallback }) : isTikToolsOverflow() ? makeTikTools : null, // (the key: the connector keeps one for the whole program, so a guest must not clear it)
+    overflowFindsRoom: !guestStats, // a guest needs TikTok's room check, so it is no way around a pause on those
     apiKey: () => signing.currentKey(),
     canSign: (info) => signing.canSign(info),
     canSignReason: (info) => signing.blockReason(info),
@@ -280,17 +326,17 @@ export function createHelper({ distDir, factory = realFactory, tikToolsFactory: 
     onLimited: (info) => signing.limitHit(info),
     onTikToolsLimited: () => {
       signing.note();
-      if (tikToolsStats) tikToolsStats.rateLimited += 1;
+      if (backupStats) backupStats.rateLimited += 1;
     },
     // Without this, "the backup was never needed" and "the backup fails every time" both read as 0 connects.
     onTikToolsFailed: (reason) => {
-      if (!tikToolsStats) return;
-      tikToolsStats.failed = (tikToolsStats.failed ?? 0) + 1;
-      tikToolsStats.lastError = String(reason ?? "").replaceAll(ttKey, "<key>").slice(0, 160);
+      if (!backupStats) return;
+      backupStats.failed = (backupStats.failed ?? 0) + 1;
+      backupStats.lastError = (ttKey ? String(reason ?? "").replaceAll(ttKey, "<key>") : String(reason ?? "")).slice(0, 160);
     },
     onSigned: (info) => {
-      if (info?.provider === "tiktools") {
-        if (tikToolsStats) tikToolsStats.connects += 1;
+      if (BACKUPS.has(info?.provider)) {
+        if (backupStats) backupStats.connects += 1;
         signing.use({ ...info, tiktoolsOnly: true });
       } else {
         signing.use(info);
@@ -326,6 +372,16 @@ export function createHelper({ distDir, factory = realFactory, tikToolsFactory: 
   };
   const cacheFlushTimer = roomCachePath ? setInterval(flushRoomCache, 60000) : null;
   cacheFlushTimer?.unref?.();
+  const regulars = relay?.regularsPath ? trackRegulars(relay.regularsPath) : null;
+  const countRegulars = () => {
+    for (const [user, open] of hub.liveOverlays()) regulars.see(user, open);
+    hub.regulars = new Set(regulars.list().filter((r) => r.vip).map((r) => r.user));
+    signing.regularHold = hub.regulars.size;
+    regulars.save();
+  };
+  if (regulars) countRegulars();
+  const regularsTimer = regulars ? setInterval(countRegulars, relay.regularsEveryMs ?? 60000) : null;
+  regularsTimer?.unref?.();
   // what this program costs the device, measured now and then, for the capacity guess on the status page
   const baseRss = process.memoryUsage().rss;
   let cpuFraction = 0;
@@ -354,7 +410,7 @@ export function createHelper({ distDir, factory = realFactory, tikToolsFactory: 
     });
     const streams = relay ? { open: openCount(), limit: maxPerIp, turnedAway: away.total, replaced: away.replaced, lastTurnedAwayS: away.lastAt ? Math.round((Date.now() - away.lastAt) / 1000) : null } : null;
     const overlays = relay ? hub.overlayCounts() : null;
-    return snapshot({ stats, startedAt, now: Date.now(), version: VERSION, features: FEATURES, signing, tiktools: tikToolsStats ? { ...tikToolsStats } : null, estimate, streams, overlays, keyed: signing.hasKeys() || Boolean(ttKey), alertAt: relay?.alertAt ?? ALERT_AT, device: local ? deviceFacts(cpuFraction) : null, roster: local ? hub.roster() : null, ownerLogin: gate.enabled && !owned, actions: owned ? { restart: Boolean(relay?.restart) } : null });
+    return snapshot({ stats, startedAt, now: Date.now(), version: VERSION, features: FEATURES, signing, tiktools: tikToolsStats ? { ...tikToolsStats } : null, guest: guestStats ? { ...guestStats } : null, estimate, streams, overlays, keyed: signing.hasKeys() || Boolean(ttKey), alertAt: relay?.alertAt ?? ALERT_AT, device: local ? deviceFacts(cpuFraction) : null, roster: local ? hub.roster() : null, regulars: local && regulars ? regulars.list().slice(0, 50) : null, ownerLogin: gate.enabled && !owned, actions: owned ? { restart: Boolean(relay?.restart) } : null });
   };
   const nothing = (req, res) => {
     res.writeHead(404, { "Content-Type": "text/plain; charset=utf-8" });
@@ -578,43 +634,6 @@ export function createHelper({ distDir, factory = realFactory, tikToolsFactory: 
     } else if (!relay && req.method === "GET" && url.pathname === "/local/update-check") {
       const result = await getUpdateStatus();
       json(res, 200, result);
-    } else if (!relay && url.pathname === "/local/config") {
-      if (req.method !== "POST") return text(res, 405, "Use POST.", { Allow: "POST" });
-      const chunks = [];
-      let total = 0;
-      for await (const chunk of req) {
-        total += chunk.length;
-        if (total > 8192) return json(res, 413, { ok: false, error: "Request too large." });
-        chunks.push(chunk);
-      }
-      let body = {};
-      try { body = JSON.parse(Buffer.concat(chunks).toString("utf8") || "{}"); } catch { return json(res, 400, { ok: false, error: "Invalid JSON." }); }
-      if (body?.clear === true) {
-        signing.setKey("");
-        ttKey = "";
-        hub.opts.overflowFactory = null;
-        hub.clearBusy();
-        if (configPath) writeLocalConfig(configPath, { eulerApiKey: "", tikToolsApiKey: "" });
-        return json(res, 200, { ok: true, keys: { eulerConfigured: false, tiktoolsConfigured: false } });
-      }
-      let nextEuler = signing.currentKey();
-      let nextTt = ttKey;
-      if ("eulerApiKey" in body) {
-        const cleaned = cleanApiKey(body.eulerApiKey);
-        if (cleaned === null) return json(res, 400, { ok: false, error: "Invalid Euler API key format." });
-        nextEuler = cleaned;
-      }
-      if ("tikToolsApiKey" in body) {
-        const cleaned = cleanApiKey(body.tikToolsApiKey);
-        if (cleaned === null) return json(res, 400, { ok: false, error: "Invalid TikTools API key format." });
-        nextTt = cleaned;
-      }
-      signing.setKey(nextEuler);
-      ttKey = nextTt;
-      hub.opts.overflowFactory = isTikToolsOverflow() ? makeTikTools : null;
-      hub.clearBusy();
-      if (configPath) writeLocalConfig(configPath, { eulerApiKey: nextEuler, tikToolsApiKey: nextTt });
-      return json(res, 200, { ok: true, keys: { eulerConfigured: signing.hasKeys(), tiktoolsConfigured: Boolean(ttKey) } });
     } else if (!relay && url.pathname === "/local/shutdown") {
       if (req.method !== "POST") return text(res, 405, "Use POST.", { Allow: "POST" });
       if (String(req.headers["x-frills-local"] ?? "") !== "1") {
@@ -768,6 +787,7 @@ export function createHelper({ distDir, factory = realFactory, tikToolsFactory: 
     },
     close() {
       clearInterval(cacheFlushTimer);
+      clearInterval(regularsTimer);
       flushRoomCache();
       hub.closeAll();
       try { proEnv.DB?.raw?.close?.(); } catch { /* ignore */ }
@@ -819,10 +839,10 @@ async function mainRelay() {
   const roomCachePath = process.env.RELAY_ROOM_CACHE === "0" ? "" : (process.env.RELAY_ROOM_CACHE || join(os.tmpdir(), "frills-relay-rooms.json"));
   // Something starts the relay again when it stops: the keeper that `npm run relay` runs (it sets RELAY_SUPERVISED), or systemd (it sets INVOCATION_ID).
   const supervised = Boolean(process.env.RELAY_SUPERVISED || process.env.INVOCATION_ID);
-  const relay = { origins, slots: slotConfig.slots, alertAt, ownerKey, ticketSecret, priorityUsers, roomCachePath, maxPerIp: numberOr(process.env.RELAY_PER_IP, 60), maxAccountsPerIp: numberOr(process.env.RELAY_ACCOUNTS_PER_IP, 12), trustProxy: process.env.RELAY_TRUST_PROXY !== "0" };
+  const relay = { origins, slots: slotConfig.slots, alertAt, ownerKey, ticketSecret, priorityUsers, roomCachePath, regularsPath: join(os.homedir(), ".frills-relay-regulars.json"), maxPerIp: numberOr(process.env.RELAY_PER_IP, 60), maxAccountsPerIp: numberOr(process.env.RELAY_ACCOUNTS_PER_IP, 12), trustProxy: process.env.RELAY_TRUST_PROXY !== "0" };
   const port = numberOr(process.argv.find((a) => a.startsWith("--port="))?.slice(7) ?? process.env.PORT, 8765);
   const bind = process.env.RELAY_BIND ?? "127.0.0.1"; // behind a tunnel nothing else may reach it
-  const helper = createHelper({ relay, apiKey: euler.key, eulerCap: euler.cap, eulerReserve: euler.reserve, eulerRoomCap: euler.roomCap, eulerRoomReserve: euler.roomReserve, eulerEditorRoomCutoff: euler.editorRoomCutoff, allowEulerRoomIdFallback: euler.allowEulerRoomIdFallback, tikToolsKey: tiktools.apiKey, tikToolsMode: tiktools.mode, tikToolsUrl: tiktools.signServerUrl, provider: tiktools.provider, log: say });
+  const helper = createHelper({ relay, apiKey: euler.key, eulerCap: euler.cap, eulerReserve: euler.reserve, eulerRoomCap: euler.roomCap, eulerRoomReserve: euler.roomReserve, eulerEditorRoomCutoff: euler.editorRoomCutoff, allowEulerRoomIdFallback: euler.allowEulerRoomIdFallback, tikToolsKey: tiktools.apiKey, tikToolsMode: tiktools.mode, tikToolsUrl: tiktools.signServerUrl, provider: tiktools.provider, guestFactory: tiktools.provider === "euler" ? null : guestFactory, log: say });
   const syncAutoSlots = () => {
     if (!slotConfig.auto) return;
     const rec = recommendedSlots({
@@ -859,12 +879,11 @@ async function mainRelay() {
     ? `single compliant key configured (${helper.signing.effectiveCap()}/day cap · ${roomCapDesc} · ${helper.signing.safeSignPerMinute()}/min burst cap${euler.reserve ? ` · ${euler.reserve} req reserved` : ""} · Euler roomId fallback ${euler.allowEulerRoomIdFallback ? "ON" : "OFF (leak shield)"}${euler.ignoredExtraKeys ? ` · NOTE: ${euler.ignoredExtraKeys} extra key(s) in env ignored` : ""})`
     : "NOT set: the limits are shared with everyone, and TikTok will often be busy at night";
   const ttPrimary = Boolean(tiktools.apiKey) && (tiktools.provider === "tiktools" || (tiktools.provider === "auto" && !euler.key));
-  const ttOverflow = Boolean(tiktools.apiKey) && !ttPrimary && tiktools.provider !== "euler";
   const ttDesc = tiktools.apiKey
-    ? `active (${tiktools.mode} mode · ${ttPrimary ? "primary provider — bypasses Euler 100-room cap" : ttOverflow ? "automatic overflow when Euler reaches cap/reserve" : "configured but TIKTOK_PROVIDER=euler"})`
-    : "not set (set TIKTOOLS_API_KEY for TikTools primary or automatic Euler overflow)";
+    ? `active (${tiktools.mode} mode · ${ttPrimary ? "primary provider — bypasses Euler 100-room cap" : "configured but not used"})`
+    : "not set";
   const discordHook = discordNotifier({ webhookUrl: process.env.RELAY_ALERT_WEBHOOK, log: say });
-  console.log(`\nFrills relay ${VERSION} is running on ${bind}:${port}.\n  Spots: ${slotsNote}. Allowed website addresses: ${origins.join(", ")}.\n  Status page: http://${bind}:${port}/health (open it in a browser)\n  Warns you when ${alertAt} spots or fewer are left${process.env.RELAY_ALERTS === "0" ? " (alerts are off)" : ""}${discordHook ? " + Discord webhook" : ""}.\n  Priority accounts (RELAY_PRIORITY_USERS): ${priorityUsers.length ? priorityUsers.map((u) => "@" + u).join(", ") : "none (set RELAY_PRIORITY_USERS=yourhandle so you never wait in line)"}.\n  Smart slot eviction & restart roomId cache: on (${roomCachePath ? "disk cache enabled" : "disk cache off"}).\n  Owner password (to see who is connected from your PC): ${ownerState(ownerKey)}.\n  Frills Plus tickets (RELAY_TICKET_SECRET): ${ticketSecret ? `on (Plus overlays skip the line, ${euler.roomReserve} daily rooms held for them)` : "off (every overlay is treated the same)"}.\n  TikTools (TIKTOOLS_API_KEY): ${ttDesc}.\n  Signing service (EULER_API_KEY): ${eulerDesc}.\n  Pages one internet address may keep open: ${relay.maxPerIp} (RELAY_PER_IP), for at most ${relay.maxAccountsPerIp} different accounts (RELAY_ACCOUNTS_PER_IP).\n`);
+  console.log(`\nFrills relay ${VERSION} is running on ${bind}:${port}.\n  Spots: ${slotsNote}. Allowed website addresses: ${origins.join(", ")}.\n  Status page: http://${bind}:${port}/health (open it in a browser)\n  Warns you when ${alertAt} spots or fewer are left${process.env.RELAY_ALERTS === "0" ? " (alerts are off)" : ""}${discordHook ? " + Discord webhook" : ""}.\n  Priority accounts (RELAY_PRIORITY_USERS): ${priorityUsers.length ? priorityUsers.map((u) => "@" + u).join(", ") : "none (set RELAY_PRIORITY_USERS=yourhandle so you never wait in line)"}.\n  Smart slot eviction & restart roomId cache: on (${roomCachePath ? "disk cache enabled" : "disk cache off"}).\n  Owner password (to see who is connected from your PC): ${ownerState(ownerKey)}.\n  Frills Plus tickets (RELAY_TICKET_SECRET): ${ticketSecret ? `on (Plus overlays skip the line, ${euler.roomReserve} daily rooms held for them)` : "off (every overlay is treated the same)"}.\n  TikTools (TIKTOOLS_API_KEY): ${ttDesc}.\n  Signing service (EULER_API_KEY): ${eulerDesc}.\n  When its rooms are used up: ${tiktools.provider === "euler" ? "new LIVEs wait (TIKTOK_PROVIDER=euler)" : ttPrimary ? "not used" : "new LIVEs join TikTok as a guest (TIKTOK_PROVIDER=euler turns that off)"}.\n  Pages one internet address may keep open: ${relay.maxPerIp} (RELAY_PER_IP), for at most ${relay.maxAccountsPerIp} different accounts (RELAY_ACCOUNTS_PER_IP).\n`);
   console.log(`  Restart from the status page: ${ownerKey && ownerKey.length >= OWNER.minKey ? (supervised ? "on" : "off (start the relay with npm run relay, or under systemd, so that something starts it again)") : "off (it needs the owner password)"}`);
   if (process.env.RELAY_ALERTS !== "0") {
     const phoneNotify = termuxNotifier({ log: say });
@@ -1069,12 +1088,11 @@ async function main({ bridge: forceBridge = false, sea = false } = {}) {
     console.error("The site hasn't been built yet. Run: npm run tiktok   (or run with --bridge for local bridge mode)");
     process.exit(1);
   }
-  const configPath = defaultLocalConfigPath(process.env);
-  const saved = readLocalConfig(configPath);
-  const euler = parseEulerConfig(process.env);
-  const tiktools = parseTikToolsConfig(process.env);
-  const effectiveEulerKey = euler.key || saved.eulerApiKey;
-  const effectiveTtKey = tiktools.apiKey || saved.tikToolsApiKey;
+  forgetSavedKeys();
+  // The helper app never signs with a streamer's own key (the signing service's terms do not allow that), so it does not read one from this PC either.
+  const keyEnv = bridge ? {} : process.env;
+  const euler = parseEulerConfig(keyEnv);
+  const tiktools = parseTikToolsConfig(keyEnv);
   const bridgeOrigins = (process.env.FRILLS_BRIDGE_ORIGINS ?? DEFAULT_BRIDGE_ORIGINS.join(",")).split(",").map((o) => o.trim()).filter(Boolean);
   let helper = null;
   let stopping = false;
@@ -1085,7 +1103,7 @@ async function main({ bridge: forceBridge = false, sea = false } = {}) {
     if (helper) await helper.close();
     process.exit(0);
   };
-  helper = createHelper({ distDir, apiKey: effectiveEulerKey, eulerCap: euler.cap, eulerReserve: euler.reserve, eulerRoomCap: euler.roomCap, eulerRoomReserve: euler.roomReserve, allowEulerRoomIdFallback: euler.allowEulerRoomIdFallback, tikToolsKey: effectiveTtKey, tikToolsMode: tiktools.mode, tikToolsUrl: tiktools.signServerUrl, provider: tiktools.provider, bridgeOrigins, configPath, onShutdown: stop, log: isBackgroundWorker ? () => {} : say });
+  helper = createHelper({ distDir, apiKey: euler.key, eulerCap: euler.cap, eulerReserve: euler.reserve, eulerRoomCap: euler.roomCap, eulerRoomReserve: euler.roomReserve, allowEulerRoomIdFallback: euler.allowEulerRoomIdFallback, tikToolsKey: tiktools.apiKey, tikToolsMode: tiktools.mode, tikToolsUrl: tiktools.signServerUrl, provider: tiktools.provider, bridgeOrigins, onShutdown: stop, log: isBackgroundWorker ? () => {} : say });
   let port;
   try {
     port = await helper.listen(wanted);
@@ -1114,7 +1132,7 @@ async function main({ bridge: forceBridge = false, sea = false } = {}) {
     console.log(bridge ? `
 Frills PC Helper ${VERSION} is running on ${base}.
 
-  Local dashboard & optional key setup:  ${base}/helper/
+  Local dashboard:                       ${base}/helper/
   Open Frills normally in your browser:  ${DEFAULT_SITE_URL}/editor/
 
 Every TikTok editor and OBS / TikTok LIVE Studio overlay link on ${DEFAULT_SITE_URL}

@@ -18,7 +18,7 @@ import {
   parseTikToolsConfig,
 } from "../helper/tiktools.mjs";
 import { mapChat, mapEmoteChat, mapFollow, mapGift, mapGiftAlert, mapLike, mapShare } from "../helper/map.mjs";
-import { createHelper } from "../helper/server.mjs";
+import { createHelper, guestFactory } from "../helper/server.mjs";
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const SITE = "https://site.test";
@@ -583,4 +583,63 @@ test("with a key TikTools accepts, an account that is not live still reads as of
   }
   const conn = new TikToolsConnection("x", { apiKey: "k", signServerUrl: `http://127.0.0.1:${tikTools.address().port}`, ClientClass: Offline });
   await assert.rejects(conn.connect(), { name: "UserOfflineError" });
+});
+
+test("when Euler's rooms are used up, a new LIVE joins TikTok as a guest; a TikTok pause on room checks is still waited out", async () => {
+  const calls = { euler: [], guest: [] };
+  let blocked = false;
+  const pretend = (provider, list) => async (user, options) => {
+    const c = new EventEmitter();
+    c.provider = provider;
+    c.roomId = `${provider}-${user}`;
+    c.checkLiveDirect = async () => {
+      if (blocked) throw Object.assign(new Error("HTTP 403"), { status: 403 });
+      return { live: true, roomId: c.roomId, followers: 1, viewers: 1 };
+    };
+    c.connect = async () => { list.push({ user, key: options?.apiKey }); };
+    c.disconnect = () => { c.emit("disconnected"); };
+    return c;
+  };
+  const helper = createHelper({ relay: { origins: [SITE], slots: 10 }, apiKey: "euler_key", eulerRoomCap: 1, factory: pretend("euler", calls.euler), guestFactory: pretend("guest", calls.guest), directGapMs: 0, tiktokWaitMs: 250, idleStopMs: 80 });
+  everyHelper.push(helper);
+  const port = await helper.listen(0);
+  const a = listen(port, "first");
+  await a.until(() => a.states().includes("connected"));
+  const b = listen(port, "second");
+  await b.until(() => b.states().includes("connected"));
+  assert.deepEqual(calls.euler.map((c) => c.user), ["first"], "Euler is not asked past its limit");
+  assert.deepEqual(calls.guest, [{ user: "second", key: "euler_key" }], "the guest is handed the relay's key, so it does not clear the connector's shared one");
+  assert.equal(helper.signing.distinctRoomsUsed(), 1, "a guest does not count as an Euler room");
+  const health = await (await fetch(`http://127.0.0.1:${port}/health`, { headers: { Accept: "application/json", Host: "relay.example.test" } })).json();
+  assert.deepEqual(health.signing.guest, { connects: 1, rateLimited: 0 });
+  blocked = true;
+  const c = listen(port, "third");
+  await c.until(() => c.states().includes("waiting") || c.states().length > 1);
+  assert.equal(calls.guest.length, 1, "TikTok paused room checks: no guest goes around it");
+  await Promise.all([a.close(), b.close(), c.close()]);
+});
+
+test("a guest connection asks TikTok's LIVE page for a visitor cookie and never asks Euler", async () => {
+  const conn = await guestFactory("someone");
+  const realFetch = globalThis.fetch;
+  const asked = [];
+  globalThis.fetch = async (url) => { asked.push(String(url)); return new Response("page", { headers: { "Set-Cookie": "ttwid=visitor-1; Path=/; HttpOnly" } }); };
+  let joined = null;
+  conn.fetchRoomInfo = async () => null;
+  conn.setupWebsocket = async (url, params, room) => {
+    joined = { url, params, room, cookie: await conn.webClient.cookieJar.getAnonymousCookieString() };
+    setImmediate(() => conn.emit("websocketData"));
+  };
+  const closed = await guestFactory("closed_to_guests");
+  closed.fetchRoomInfo = async () => null;
+  closed.setupWebsocket = async () => { setImmediate(() => closed.emit("disconnected", { code: 1000 })); };
+  try {
+    await conn.connect("7001");
+    await assert.rejects(closed.connect("7002"), /does not let a guest/, "opened and shut at once is a refusal, not a connection");
+  } finally { globalThis.fetch = realFetch; }
+  assert.deepEqual(asked, ["https://www.tiktok.com/live"], "one visitor cookie serves both");
+  assert.equal(joined.room, "7001");
+  assert.equal(joined.params.ws_direct, "1");
+  assert.match(joined.url, /^wss:\/\/webcast-ws\.tiktok\.com\//);
+  assert.match(joined.cookie, /ttwid=visitor-1/);
 });
