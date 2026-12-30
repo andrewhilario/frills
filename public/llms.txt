@@ -16,7 +16,7 @@
 
 ## Overlays
 - [All the overlays](https://frills.valwidgets.live/overlays/)
-- [Alerts](https://frills.valwidgets.live/alerts/): follows, gifts and shares as cards on your stream
+- [Alerts](https://frills.valwidgets.live/alerts/): follows, gifts, shares and treasure boxes as cards on your stream
 - [Last gifts](https://frills.valwidgets.live/gifts/): the newest TikTok gifts as a list
 - [Goal](https://frills.valwidgets.live/goal/): a bar for followers, gift diamonds or likes
 - [Top likers](https://frills.valwidgets.live/likers/): a live ranking of who tapped the most likes

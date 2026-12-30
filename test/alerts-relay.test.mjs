@@ -8,7 +8,7 @@ import { EventEmitter } from "node:events";
 import { existsSync } from "node:fs";
 import { join } from "node:path";
 import { createHelper } from "../helper/server.mjs";
-import { ALERT_KINDS, mapFollow, mapGiftAlert, mapShare } from "../helper/map.mjs";
+import { ALERT_KINDS, mapBox, mapFollow, mapGiftAlert, mapShare } from "../helper/map.mjs";
 
 const dist = join(import.meta.dirname, "..", "dist");
 if (!existsSync(join(dist, "index.html"))) throw new Error("dist/ is empty. Run `npm run build` first (`npm test` does that for you).");
@@ -25,6 +25,18 @@ test("a follow and a share become a small clean alert with the person's name and
   assert.equal(mapFollow({ common: { msgId: "x" } }), null, "no person, no alert");
   assert.equal(mapFollow(follow("f2", { user: user({ nickname: "A\u0000B\n" + "x".repeat(200) }) })).name.length, 40, "names are cleaned and cut");
   assert.equal(mapFollow(follow("f3", { user: user({ avatarThumb: { urlList: ["https://evil.example/a.jpg"] } }) })).avatar, "", "a picture from anywhere but TikTok's servers is dropped");
+});
+
+// (the shape of a real box message, 28 December 2026: the message that says it is gone has no sender)
+const box = (over = {}, display = 1) => ({ common: { msgId: "m" + display }, display, envelopeInfo: { envelopeId: "b1", businessType: 1, sendUserId: "42", sendUserName: "Pond Pal", sendUserAvatar: { urlList: ["https://p16.tiktokcdn.com/a.jpeg"] }, diamondCount: 100, peopleCount: 10, ...over } });
+
+test("a treasure box a viewer sent becomes one alert when it appears; TikTok's own boxes and the closing message do not", () => {
+  assert.deepEqual(mapBox(box()), { kind: "box", id: "b1", user: "42", name: "Pond Pal", avatar: "https://p16.tiktokcdn.com/a.jpeg", diamonds: 100 });
+  assert.equal(mapBox(box({}, 2)), null, "the box is gone");
+  for (const businessType of [0, 2, 7, 19, 20, 21]) assert.equal(mapBox(box({ businessType })), null, `kind ${businessType} was not sent by a viewer`);
+  assert.equal(mapBox(box({ sendUserName: "" })), null, "nobody to thank");
+  assert.equal(mapBox(box({ sendUserAvatar: { urlList: ["https://evil.example/a.jpg"] } })).avatar, "", "a picture from anywhere but TikTok's servers is dropped");
+  for (const nonsense of [null, undefined, {}, { display: 1 }, { display: 1, envelopeInfo: "x" }]) assert.equal(mapBox(nonsense), null);
 });
 
 test("a gift becomes an alert with its size in diamonds, and a streak is counted once, at its end", () => {
@@ -131,15 +143,15 @@ test("the ping says the program can send alerts, so a page can tell an old one",
   await helper?.close();
   await start();
   const body = await new Promise((resolve) => http.get({ host: "127.0.0.1", port, path: "/tiktok/ping", headers: { Host: `127.0.0.1:${port}` } }, (res) => { let t = ""; res.on("data", (c) => { t += c; }); res.on("end", () => resolve(JSON.parse(t))); }));
-  assert.deepEqual(body.features, ["chat", "alerts", "info", "roles", "status", "viewers", "battle"]);
-  assert.deepEqual(ALERT_KINDS, ["follow", "gift", "share", "like", "battle"]);
+  assert.deepEqual(body.features, ["chat", "alerts", "info", "roles", "status", "viewers", "battle", "box"]);
+  assert.deepEqual(ALERT_KINDS, ["follow", "gift", "share", "like", "battle", "box"]);
 });
 
 test("the practice account makes every kind of alert, with gifts of different sizes and pictures", async () => {
   await helper?.close();
   await start({ demoPace: [5, 10] });
-  const a = listen("frills_demo", "follow,gift,share");
-  await a.until(() => ["follow", "gift", "share"].every((k) => a.alerts().some((x) => x.kind === k)), 6000);
+  const a = listen("frills_demo", "follow,gift,share,box");
+  await a.until(() => ["follow", "gift", "share", "box"].every((k) => a.alerts().some((x) => x.kind === k)), 6000);
   const gifts = a.alerts().filter((x) => x.kind === "gift");
   assert.ok(gifts.every((g) => g.diamonds > 0 && g.count >= 1 && g.total === g.diamonds * g.count && g.picture.startsWith("data:image/svg+xml;base64,")), "every gift has a size and a drawn picture");
   assert.ok(a.alerts().every((x) => x.name && x.avatar), "every alert has a person with a picture");

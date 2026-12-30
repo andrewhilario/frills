@@ -128,7 +128,7 @@ export function mapDelete(d) {
 // ── Alerts: the events a page asks for with ?events=follow,gift,share ────────────────────────────────────────────────────────────
 // One SSE event named "alert", whose data says what it is (`kind`). Pages only get the kinds they asked for.
 
-export const ALERT_KINDS = ["follow", "gift", "share", "like", "battle"];
+export const ALERT_KINDS = ["follow", "gift", "share", "like", "battle", "box"];
 
 const person = (d) => {
   const u = d?.user;
@@ -154,6 +154,17 @@ export function mapFollow(d) {
 export function mapShare(d) {
   const p = person(d);
   return p && { kind: "share", ...p };
+}
+
+/**
+ * A viewer's treasure box -> { kind: "box", id, user, name, avatar, diamonds }, or null. TikTok names each box twice: when it appears (display 1, with who sent it) and when it
+ * goes (display 2, without). Only a box a person paid for (business 1) counts: the others are TikTok's own. `diamonds` is TikTok's number for what is inside.
+ */
+export function mapBox(d) {
+  const box = d?.envelopeInfo;
+  const name = clean(box?.sendUserName, 40);
+  if (Number(d?.display) !== 1 || Number(box?.businessType) !== 1 || !name) return null;
+  return { kind: "box", id: clean(box.envelopeId, 60), user: clean(box.sendUserId, 40), name, avatar: avatarUrl({ avatarThumb: box.sendUserAvatar }), diamonds: whole(box.diamondCount, 1000000) };
 }
 
 /** The first picture address of a gift that a page may load (TikTok's own picture servers), or "". */
@@ -228,9 +239,10 @@ export function mapBattle(d, { user, host = "", before = null, now = Date.now() 
   return { id, state, endsAt: state === "on" ? endsAt : now, sides };
 }
 
-/** The name one of the rarely seen events is counted under (see Hub.seeRare), so we learn which alerts are worth making. TikTok's own boxes (business 20 and 21) are kept apart; 19 is a Super Fan box, which has its own event. */
+/** The name one of the rarely seen events is counted under (see Hub.seeRare), so we learn which alerts are worth making. A box counts once, when it appears: a viewer's, TikTok's own (business 20 and 21), or its number for the kinds we have not met; 19 is a Super Fan box, which has its own event. */
 export function rareKind(event, d) {
   if (event !== "envelope") return { subNotify: "sub", superFan: "superFan", superFanJoin: "superFanJoin", superFanBox: "superFanBox" }[event];
   const business = Number(d?.envelopeInfo?.businessType);
-  return business === 19 ? "" : business === 20 || business === 21 ? "tiktokBox" : "viewerBox";
+  if (Number(d?.display) !== 1 || business === 19) return "";
+  return mapBox(d) ? "viewerBox" : business === 20 || business === 21 ? "tiktokBox" : `box${whole(business, 99)}`;
 }

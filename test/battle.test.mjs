@@ -47,7 +47,9 @@ test("a battle that was already on, was called off, or is not one against one", 
 });
 
 test("the rare events are told apart", () => {
-  assert.deepEqual([rareKind("subNotify"), rareKind("superFanJoin"), rareKind("envelope", { envelopeInfo: { businessType: 21 } }), rareKind("envelope", { envelopeInfo: { businessType: 1 } }), rareKind("envelope", { envelopeInfo: { businessType: 19 } })], ["sub", "superFanJoin", "tiktokBox", "viewerBox", ""]);
+  assert.deepEqual([rareKind("subNotify"), rareKind("superFanJoin"), rareKind("envelope", { display: 1, envelopeInfo: { businessType: 21 } }), rareKind("envelope", { display: 1, envelopeInfo: { businessType: 1, sendUserName: "Mochi" } }), rareKind("envelope", { display: 1, envelopeInfo: { businessType: 19 } })], ["sub", "superFanJoin", "tiktokBox", "viewerBox", ""]);
+  assert.equal(rareKind("envelope", { display: 2, envelopeInfo: { businessType: 1 } }), "", "a box that goes is not a second box");
+  assert.equal(rareKind("envelope", { display: 1, envelopeInfo: { businessType: 7, sendUserName: "TikTok" } }), "box7", "a kind we have not met is counted under its number");
 });
 
 // ── the relay ────────────────────────────────────────────────────────────────────
@@ -93,7 +95,8 @@ test("the relay sends a battle only to the pages that asked, at most one score a
 
   made[0].emit("subNotify", { common: { msgId: "s1" } });
   made[0].emit("subNotify", { common: { msgId: "s1" } });
-  made[0].emit("envelope", { common: { msgId: "e1" }, envelopeInfo: { businessType: 20 } });
+  made[0].emit("envelope", { common: { msgId: "e1" }, display: 1, envelopeInfo: { envelopeId: "b1", businessType: 20 } });
+  made[0].emit("envelope", { common: { msgId: "e2" }, display: 2, envelopeInfo: { envelopeId: "b1", businessType: 20 } });
   made[0].emit("linkMicBattle", { ...live(start({ battleId: "g1" })), battleSettings: settings({ battleType: 3 }) });
   assert.deepEqual(helper.hub.rare, { battle: 1, sub: 1, tiktokBox: 1, groupBattle: 1 }, "counted once each, and only numbers");
   assert.ok(room);

@@ -104,7 +104,9 @@ export class DemoConnection extends EventEmitter {
     // gift every 5th. The rest is chat, and now and then a moderator deleting a message.
     const n = this.count;
     const roll = n % 23 === 10 ? 0 : n % 11 === 4 ? 0.15 : n % 7 === 3 ? 0.1 : n % 5 === 2 ? 0.25 : n % 3 === 1 ? -1 : 0.4 + Math.random() * 0.6;
-    if (roll < 0) {
+    if (n % 31 === 6) { // a viewer's treasure box, said the way TikTok says it
+      this.emit("envelope", { common: { msgId: id }, display: 1, envelopeInfo: { envelopeId: id, businessType: 1, sendUserId: user.id, sendUserName: nickname, sendUserAvatar: user.avatarThumb, diamondCount: pick([20, 100, 500, 1000]), peopleCount: 10 } });
+    } else if (roll < 0) {
       // a few people tapping: each event carries a batch of likes, like TikTok's
       this.total ??= 0;
       for (let i = 0; i < 1 + Math.floor(Math.random() * 3); i++) {

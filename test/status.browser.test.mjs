@@ -32,9 +32,9 @@ after(async () => {
   await sleep(300);
 });
 
-const relay = ({ free = 43, max = 56, waiting = 0, rooms = { used: 86, cap: 100, remaining: 14, available: 14, exhausted: false, resetAt: null }, busy = false } = {}) => ({
+const relay = ({ free = 43, max = 56, waiting = 0, rooms = { used: 86, cap: 100, remaining: 14, available: 14, exhausted: false, resetAt: null }, busy = false, guest = false } = {}) => ({
   host: "relay.valwidgets.live", label: "free", ok: true, level: "ok", status: 200, latencyMs: 116, version: "0.7.6", free, slots: { used: max - free, max, waiting }, uptimeS: 37000,
-  signing: { busy, busyRecently: busy ? 1 : 0 }, ...(rooms ? { rooms } : {}),
+  signing: { busy, busyRecently: busy ? 1 : 0, guest }, ...(rooms ? { rooms } : {}),
 });
 
 let injected;
@@ -83,10 +83,24 @@ test("status: free spots plenty but every daily room used says plainly that the 
   const labels = await page.evaluate(`[...document.querySelectorAll("#svc-relay .status-metric > span")].map((s) => s.textContent)`);
   assert.ok(labels.some((l) => /^Daily LIVE rooms/.test(l)) && labels.some((l) => /^Free spots — LIVEs connected right now/.test(l)), "each number says what it counts");
   assert.match(await text("explain-title"), /Free spots and daily LIVE rooms are two different limits/);
-  assert.match(await page.evaluate(`document.querySelector("#svc-relay .status-card__fine").textContent`), /needs both a free spot and a daily room/);
+  assert.match(await page.evaluate(`document.querySelector("#svc-relay .status-card__fine").textContent`), /needs a free spot and a daily room/);
   assert.equal(await nudgeShown(), true, "in a region where Plus is sold, a full relay points to Frills Plus right on its card");
   assert.equal(await helperNudgeShown(), true, "a full relay surfaces the free PC Helper right on its card");
   assert.equal(await page.evaluate(`Boolean(document.querySelector('#relay-helper-nudge a[href="/guides/tiktok/#pc-helper"]'))`), true);
+});
+
+test("status: rooms used up on a relay that joins as a guest says most new LIVEs can still connect, and which cannot", { skip }, async () => {
+  const rooms = { used: 100, cap: 100, remaining: 0, available: 0, exhausted: true, resetAt: null };
+  await openStatus({ free: relay({ free: 43, rooms, guest: true }) });
+  assert.equal(await level("relay-verdict"), "low");
+  assert.match(await text("relay-verdict"), /^Most new TikTok LIVEs can connect.*All 100 daily rooms are in use, so a new LIVE now joins TikTok as a guest.*closed to guests: those wait/);
+  assert.equal(await text("relay-spots"), "43 of 56 free");
+  assert.equal(await text("relay-rooms"), "100 of 100 used · full (new LIVEs join as a guest)");
+  assert.match(await text("status-headline"), /joining as guests/);
+  assert.equal(await page.evaluate("document.documentElement.scrollWidth - document.documentElement.clientWidth"), 0);
+  await openStatus({ free: relay({ free: 0, waiting: 2, rooms, guest: true }) });
+  assert.match(await text("relay-verdict"), /new LIVEs wait in line/, "a guest needs a spot too");
+  assert.equal(await text("relay-pill"), "Full (Queue open)");
 });
 
 test("status: when only the rooms held for Frills Plus are left, it says the free ones are used up, not all of them", { skip }, async () => {

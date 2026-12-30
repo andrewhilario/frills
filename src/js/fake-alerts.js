@@ -29,7 +29,7 @@ const REWARDS = [[["Hydrate!", 100], ["Say hi to me", 200], ["Pick a song", 300]
 const REWARD_WORDS = ["drink some water", "for the pond!", "you've got this", ""];
 
 /**
- * One made-up alert of a kind: "follow", "share", "gift", or a Twitch one ("sub", "subgift", "bits", "raid", "redeem"). `size` is 1 small, 2 medium,
+ * One made-up alert of a kind: "follow", "share", "gift", "box", or a Twitch one ("sub", "subgift", "bits", "raid", "redeem"). `size` is 1 small, 2 medium,
  * 3 big, or leave it out for any (a gift, a batch of subs, bits, a raid). `resub` makes a sub a renewal, with a number of months.
  * Names that are given are used as they are; otherwise one is picked.
  */
@@ -42,6 +42,7 @@ export function fakeAlert(kind, { size, name, resub = false } = {}) {
     const [reward, cost] = pick(REWARDS[(size ?? 1 + Math.floor(Math.random() * 3)) - 1]);
     return { ...base, reward, cost, input: pick(REWARD_WORDS) };
   }
+  if (kind === "box") return { ...base, diamonds: pick([20, 100, 500, 1000]) };
   if (kind !== "gift") return base;
   const [gift, diamonds, color] = pick(GIFTS.filter(([, d]) => !size || (size === 1 ? d < 100 : size === 2 ? (d >= 100 && d < 1000) : d >= 1000)));
   const count = diamonds >= 100 ? 1 : 1 + Math.floor(Math.random() * 5);

@@ -23,7 +23,7 @@
 .giftlist[data-align="right"] .giftlist__title { align-self: flex-end; text-align: right; }
 .giftlist[data-align="right"] .gift { justify-content: flex-end; flex-direction: row-reverse; }
 .giftlist[data-align="right"] .gift__words { text-align: right; }
-.gift__av { position: relative; flex: none; display: grid; place-items: center; width: 2em; height: 2em; border-radius: 50%; overflow: hidden; background: var(--a-accent, #fc0); color: var(--a-bg, #fff); font-size: 0.9em; font-weight: 800; }
+.gift__av { position: relative; flex: none; display: grid; place-items: center; width: 2em; height: 2em; border-radius: 50%; overflow: hidden; background: var(--a-accent, #fc0); color: var(--a-accent-ink, #10141a); font-size: 0.9em; font-weight: 800; }
 .gift__av--pic { color: transparent; }
 .gift__avimg { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
 .gift__pic { flex: none; height: 2.1em; width: auto; max-width: 3em; object-fit: contain; }
@@ -183,11 +183,11 @@
 .likers[data-align="right"] .liker__info { flex-direction: row-reverse; text-align: right; }
 .liker--in { animation: w-fade 500ms both; }
 .liker--out { opacity: 0; }
-.liker__rank { flex: none; display: grid; place-items: center; width: 1.7em; height: 1.7em; border-radius: 50%; background: var(--a-accent, #fc0); color: var(--a-bg, #fff); font-weight: 800; font-size: 0.9em; }
+.liker__rank { flex: none; display: grid; place-items: center; width: 1.7em; height: 1.7em; border-radius: 50%; background: var(--a-accent, #fc0); color: var(--a-accent-ink, #10141a); font-weight: 800; font-size: 0.9em; }
 .likers[data-medals="true"] .liker[data-rank="1"] .liker__rank { background: #ffd23f; color: #3b2a00; }
 .likers[data-medals="true"] .liker[data-rank="2"] .liker__rank { background: #d7dde6; color: #2a3140; }
 .likers[data-medals="true"] .liker[data-rank="3"] .liker__rank { background: #e2a266; color: #3b2208; }
-.liker__av { position: relative; flex: none; display: grid; place-items: center; width: 2em; height: 2em; border-radius: 50%; overflow: hidden; background: var(--a-pop, #f48); color: var(--a-bg, #fff); font-size: 0.9em; font-weight: 800; }
+.liker__av { position: relative; flex: none; display: grid; place-items: center; width: 2em; height: 2em; border-radius: 50%; overflow: hidden; background: var(--a-pop, #f48); color: var(--a-pop-ink, #10141a); font-size: 0.9em; font-weight: 800; }
 .liker__av--pic { color: transparent; }
 .liker__info { flex: 1 1 auto; min-width: 0; display: flex; align-items: center; gap: 0.55em; }
 .liker__name { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -198,6 +198,12 @@
 .liker__count { flex: none; font-variant-numeric: tabular-nums; color: var(--a-pop, #f48); font-weight: 800; }
 .liker__count[hidden] { display: none; }
 .liker__count--bump { animation: seen-bump 400ms ease-out; }
+/* A narrow source (see layout in widgets-view.js): the number goes small under the name, which would have no room beside it. */
+.likers[data-narrow="true"] .liker__info { flex-direction: column; align-items: flex-start; gap: 0.1em; }
+.likers[data-narrow="true"][data-align="center"] .liker__info { align-items: center; }
+.likers[data-narrow="true"][data-align="right"] .liker__info { align-items: flex-end; }
+.likers[data-narrow="true"] .liker__name { flex: none; max-width: 100%; }
+.likers[data-narrow="true"] .liker__stats { font-size: 0.66em; }
 @keyframes seen-bump { 0% { transform: scale(1); } 40% { transform: scale(1.3); } 100% { transform: scale(1); } }
 
 /* ── A like milestone: the person zooms in over the list with a crown, their picture, name and likes, and a burst of confetti. Plain colors and
@@ -211,7 +217,7 @@
 }
 .likers__trophy::after { content: ""; position: absolute; inset: -0.35em; border: 0.12em solid var(--a-accent, #fc0); border-radius: calc(var(--a-radius, 20px) + 0.35em); opacity: 0.55; pointer-events: none; animation: likers-ring 1.2s ease-in-out infinite; }
 .likers__crown { width: 3.4em; height: auto; margin-bottom: -0.7em; position: relative; z-index: 2; transform-origin: 50% 100%; animation: likers-crown 800ms 380ms cubic-bezier(0.3, 1.5, 0.5, 1) both; }
-.likers__pic { position: relative; display: grid; place-items: center; width: 4.4em; height: 4.4em; border-radius: 50%; overflow: hidden; box-sizing: border-box; border: 0.14em solid #ffd23f; background: var(--a-pop, #f48); color: var(--a-bg, #fff); font-size: 1em; font-weight: 800; }
+.likers__pic { position: relative; display: grid; place-items: center; width: 4.4em; height: 4.4em; border-radius: 50%; overflow: hidden; box-sizing: border-box; border: 0.14em solid #ffd23f; background: var(--a-pop, #f48); color: var(--a-pop-ink, #10141a); font-size: 1em; font-weight: 800; }
 .likers__pic--pic { color: transparent; }
 .likers__who { max-width: 100%; overflow-wrap: anywhere; font-size: 1.5em; font-weight: 800; }
 .likers__total { color: var(--a-pop, #f48); font-size: 1.1em; font-weight: 800; }
@@ -255,7 +261,7 @@
 }
 .song--in { animation: w-slide 450ms both cubic-bezier(0.2, 1, 0.3, 1); }
 .song--out { animation: w-out 400ms ease-in forwards; }
-.song__art { position: relative; flex: none; display: grid; place-items: center; width: 2.3em; height: 2.3em; border-radius: calc(var(--a-radius, 20px) * 0.5); overflow: hidden; background: var(--a-accent, #fc0); color: var(--a-bg, #fff); font-weight: 800; }
+.song__art { position: relative; flex: none; display: grid; place-items: center; width: 2.3em; height: 2.3em; border-radius: calc(var(--a-radius, 20px) * 0.5); overflow: hidden; background: var(--a-accent, #fc0); color: var(--a-accent-ink, #10141a); font-weight: 800; }
 .song__img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
 .song__img[hidden] { display: none; }
 .song__text { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; text-align: var(--a-align, left); }
@@ -465,7 +471,7 @@
 .songs__idle { display: none; align-items: center; gap: 0.6em; box-sizing: border-box; max-width: 100%; padding: 0.45em 1em 0.45em 0.45em; color: var(--a-text, #222); background: var(--a-bg, #fff); border: var(--a-border, 2px) solid var(--a-accent, #fc0); border-radius: var(--a-radius, 20px); box-shadow: var(--a-shadow, none); font-weight: 700; line-height: 1.2; }
 .songs[data-empty="true"][data-idle="true"] .songs__idle { display: flex; }
 .songs[data-show="queue"][data-empty="true"][data-idle="true"] .songs__idle { display: none; }
-.songs__idleicon { flex: none; display: grid; place-items: center; width: 2em; height: 2em; border-radius: calc(var(--a-radius, 20px) * 0.5); background: var(--a-accent, #fc0); color: var(--a-bg, #fff); font-weight: 800; }
+.songs__idleicon { flex: none; display: grid; place-items: center; width: 2em; height: 2em; border-radius: calc(var(--a-radius, 20px) * 0.5); background: var(--a-accent, #fc0); color: var(--a-accent-ink, #10141a); font-weight: 800; }
 .songs__idletext { min-width: 0; overflow-wrap: anywhere; }
 
 /* ── The pictures of a season (Halloween, Christmas) ────────────────────────────────────────────────────────────────────────────────────────────────────
@@ -702,6 +708,8 @@
 
 /* Words over a see-through card get a soft shadow (set by the look: see --a-ts). The overlay's own root carries it down to every word. */
 .alert, .giftlist, .goal, .likers, .songs, .counter, .timer, .battle { text-shadow: var(--a-ts, none); }
+/* Not the letters on a solid circle or tag: they have their own background, and a dark shadow only smudges them. */
+.alert__av, .alert__tag, .gift__av, .liker__rank, .liker__av, .likers__pic, .song__art, .songs__idleicon, .labelcard__av { text-shadow: none; }
 .timer[data-layout="minimal"] .timer__clock, .timer[data-layout="minimal"] .timer__label, .timer[data-layout="minimal"] .timer__note { text-shadow: var(--a-ts, none), 0 0.04em 0 var(--a-bg, #fff), 0 -0.04em 0 var(--a-bg, #fff), 0.04em 0 0 var(--a-bg, #fff), -0.04em 0 0 var(--a-bg, #fff); }
 /* Goal, Thin line: the words and a slim bar, no card. */
 .goal[data-style="line"] .goal__head { margin: 0 0 0.3em; padding: 0; font-size: 0.8em; background: none; border: 0; box-shadow: none; border-radius: 0; }
@@ -1176,7 +1184,7 @@
 .labelcard__media[hidden] { display: none; }
 .labelcard__gift { width: 100%; height: 100%; object-fit: contain; }
 .labels:not([data-anim="none"]) .labelcard__gift { animation: label-gift-bob 2.2s ease-in-out infinite; }
-.labelcard__av { position: relative; display: grid; place-items: center; width: 100%; height: 100%; border-radius: 50%; overflow: hidden; background: var(--a-accent, #fc0); color: var(--a-bg, #fff); font-weight: 800; font-size: 0.95em; }
+.labelcard__av { position: relative; display: grid; place-items: center; width: 100%; height: 100%; border-radius: 50%; overflow: hidden; background: var(--a-accent, #fc0); color: var(--a-accent-ink, #10141a); font-weight: 800; font-size: 0.95em; }
 .labelcard__av--pic { color: transparent; }
 .labelcard[data-top="true"] .labelcard__av { box-shadow: 0 0 0 0.12em #ffd23f; }
 .labels:not([data-anim="none"]) .labelcard[data-top="true"] .labelcard__av { animation: label-top-halo 2.2s ease-in-out infinite; }

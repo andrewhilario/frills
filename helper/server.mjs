@@ -33,7 +33,7 @@ import { validTicketSecret, verifyRelayTicket } from "../worker/relay-ticket.mjs
 
 export const VERSION = "0.7.9";
 /** What this program can do, so a page can tell an old one ("chat" only) from one that sends alerts. */
-const FEATURES = ["chat", "alerts", "info", "roles", "status", "viewers", "battle"];
+const FEATURES = ["chat", "alerts", "info", "roles", "status", "viewers", "battle", "box"];
 const PLUS_HELD_ROOMS = 5; // of the signing service's 100 new LIVE rooms a day, kept back for Frills Plus overlays
 const OVERLAY_ID = /^[a-z0-9-]{1,24}$/;
 

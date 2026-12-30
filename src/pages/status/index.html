@@ -3,7 +3,7 @@
   "title": "Live Server & Relay Status | Frills",
   "description": "Check live server status for Frills overlays, the free TikTok LIVE community relay and Twitch chat connections.",
   "path": "/status/",
-  "updated": "2026-12-02",
+  "updated": "2026-12-30",
   "published": "2026-11-22",
   "css": "page",
   "js": "status",
@@ -72,7 +72,7 @@
             <div class="status-metric"><span>Signing Service</span><b id="relay-signing">—</b></div>
             <div class="status-metric"><span>Latency / Uptime</span><b id="relay-uptime">—</b></div>
           </div>
-          <p class="status-card__fine"><strong>Free spots and daily rooms are not the same thing.</strong> A new TikTok LIVE needs both a free spot and a daily room. Free spots alone do not mean it can connect.</p>
+          <p class="status-card__fine"><strong>Free spots and daily rooms are not the same thing.</strong> A new TikTok LIVE needs a free spot and a daily room. When the daily rooms are used up, it joins TikTok as a guest instead, which works for most LIVEs but not all.</p>
           <div class="status-card__helper" id="relay-helper-nudge">
             <p class="status-card__fine"><strong>Want unlimited TikTok LIVE rooms — free?</strong> Run the optional PC Helper on Windows (40–80 MB RAM, 0% GPU, zero OBS link changes).</p>
             <a class="btn btn--sm status-card__helper-btn" href="/guides/tiktok/#pc-helper">Get free PC Helper <span class="btn__arrow" aria-hidden="true">→</span></a>
@@ -110,7 +110,7 @@
             <p>How many <strong>different TikTok LIVE rooms</strong> the relay may start in a day. A room uses one the first time it connects, and a LIVE that already connected that day can reconnect without using another. The limit comes from the free tier of the signing service the relay uses to reach TikTok, it covers the whole free relay, and it resets on the signing service’s own schedule (not always at midnight).</p>
           </article>
         </div>
-        <p class="note note--warm"><strong>Put together:</strong> 40 free spots but no daily rooms left means a new LIVE cannot start. Daily rooms left but no free spots means a new LIVE waits in line. LIVEs that are already connected keep running either way.</p>
+        <p class="note note--warm"><strong>Put together:</strong> 40 free spots but no daily rooms left means a new LIVE joins as a guest: most can connect, and some have to wait. Daily rooms left but no free spots means a new LIVE waits in line. LIVEs that are already connected keep running either way.</p>
       </section>
 
       <section class="status-explain" aria-labelledby="full-title">
@@ -120,7 +120,7 @@
           <li><a href="/guides/tiktok/#relay-limits"><strong>Read why it says full</strong></a> — the longer explanation, including why the editor’s live preview is paused when rooms are short.</li>
           <li><a href="/guides/test/"><strong>Design with practice chat</strong></a> — <code>frills_demo</code> uses no spot and no daily room, so you can set up your look any time.</li>
           <li><strong>Stream on Twitch?</strong> Twitch connects straight from your browser or OBS. It never uses a relay, so it has no spots and no room limit.</li>
-          <li><strong>Wait for the daily count to reset.</strong> The number above shows how many rooms are left; new LIVEs can start again once the signing service resets its count.</li>
+          <li><strong>Wait for the daily count to reset.</strong> If TikTok does not let a guest into your LIVE, it can start once the signing service resets its count. The number above shows how many rooms are left.</li>
         </ul>
       </section>
 

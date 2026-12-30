@@ -1,12 +1,12 @@
       <h2 class="title">How it works</h2>
       <p>TikTok has no official way for overlays to read chat, so Frills reads your LIVE’s public chat for you, the way a viewer would, without logging in to TikTok. A free relay we run does the reading and passes your chat to your overlay. You install nothing, and your overlay link works in your streaming app on any PC.</p>
-      <p>The relay is a small shared beta with two limits: a cap on concurrent spots (when it is full you wait in line) and a <strong>daily limit on distinct TikTok LIVE rooms</strong>, counted by the signing service the relay uses and reset once a day. When the daily room limit is reached, streams already live keep running, and new TikTok LIVE rooms wait until the count resets. Check <a href="/status/">Server status</a> any time to see how many daily rooms are left.</p>
+      <p>The relay is a small shared beta with two limits: a cap on concurrent spots (when it is full you wait in line) and a <strong>daily limit on distinct TikTok LIVE rooms</strong>, counted by the signing service the relay uses and reset once a day. When the daily room limit is reached, streams already live keep running, and new TikTok LIVEs join as a guest (like a viewer who is not signed in). That works for most LIVEs; the rest wait until the count resets. Check <a href="/status/">Server status</a> any time to see how many daily rooms are left.</p>
 
       <h2 class="title" id="relay-limits">Daily LIVE room limit (why it can say full)</h2>
       <p class="note note--warm"><strong>Why can’t a new TikTok LIVE room connect when the relay is busy?</strong> TikTok’s unofficial signing tier limits our free shared relay to <strong>100 distinct TikTok LIVE rooms per 24 hours</strong> across everyone using Frills. Because so many streamers share one free relay, daily room slots can run out during busy hours.</p>
       <ul>
         <li><strong>Live preview in the web editor is paused on the free relay.</strong> To save daily rooms for people who are actually streaming, test your look in the editor with <code>frills_demo</code> or the preview buttons — your copied link connects live once you paste it into OBS or TikTok LIVE Studio.</li>
-        <li><strong>Already-live streams stay connected.</strong> Hitting the daily room limit does not kick streamers who are already connected; it only pauses brand-new TikTok LIVE rooms until slots roll over.</li>
+        <li><strong>Already-live streams stay connected.</strong> Hitting the daily room limit does not kick streamers who are already connected; a new TikTok LIVE then joins as a guest, and only the ones TikTok closes to guests wait until slots roll over.</li>
         <li><strong>Streaming on Twitch has no limit.</strong> Twitch connects directly from your browser or OBS with no relay and no room cap.</li>
       </ul>
 
@@ -82,7 +82,7 @@
 
       <h2 class="title">If something looks wrong</h2>
       <ul>
-        <li><strong>“Daily TikTok LIVE room limit reached” or “Editor live preview is paused.”</strong> The free relay shares 100 distinct TikTok LIVE rooms every 24 hours. Design in the editor with <code>frills_demo</code> and paste your link into OBS or TikTok LIVE Studio when you go LIVE; if all 100 daily rooms are full, check <a href="/status/">Server status</a> and try again as older 24-hour slots roll over.</li>
+        <li><strong>“Daily TikTok LIVE room limit reached” or “Editor live preview is paused.”</strong> The free relay shares 100 distinct TikTok LIVE rooms every 24 hours. Design in the editor with <code>frills_demo</code> and paste your link into OBS or TikTok LIVE Studio when you go LIVE; if all 100 daily rooms are full, most new LIVEs can still join as a guest. If yours cannot, check <a href="/status/">Server status</a> and try again as older 24-hour slots roll over.</li>
         <li><strong>“Waiting for a spot.”</strong> The relay is full. Leave the page open and your place moves up as people finish.</li>
         <li><strong>“The free Frills relay isn’t answering right now.”</strong> You pressed Connect and the relay could not be found. It may be down for a moment. Wait a minute and press Connect again.</li>
         <li><strong>The connection dropped after it had worked</strong> (the relay restarted, or your internet blinked). You do not have to do anything: every Frills page that was connected tries again by itself, waiting a little longer each time, and chat and alerts carry on when it is back. Whatever happened while it was away is missed. If a page never comes back, reload it once.</li>

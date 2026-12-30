@@ -10,10 +10,10 @@ import { DECOS } from "./decor.js";
 export const MEDIA_ID = /^[A-Za-z0-9_-]{16}$/;
 export const mediaUrl = (id) => `/api/media/${id}`;
 
-export const KINDS = ["follow", "gift", "share", "sub", "subgift", "bits", "raid", "redeem"];
-export const KIND_NAMES = { follow: "Follow", gift: "Gift", share: "Share", sub: "Sub", subgift: "Gifted subs", bits: "Bits", raid: "Raid", redeem: "Channel points" };
+export const KINDS = ["follow", "gift", "share", "box", "sub", "subgift", "bits", "raid", "redeem"];
+export const KIND_NAMES = { follow: "Follow", gift: "Gift", share: "Share", box: "Treasure box", sub: "Sub", subgift: "Gifted subs", bits: "Bits", raid: "Raid", redeem: "Channel points" };
 /** Which kinds each place you stream can send. TikTok's come from the relay; Twitch's arrive in Twitch's public chat connection, with no login. */
-export const PLATFORM_KINDS = { tiktok: ["follow", "gift", "share"], twitch: ["follow", "sub", "subgift", "bits", "raid", "redeem"] };
+export const PLATFORM_KINDS = { tiktok: ["follow", "gift", "share", "box"], twitch: ["follow", "sub", "subgift", "bits", "raid", "redeem"] };
 /** The Twitch kinds that arrive in Twitch's public chat connection. Follows and redeemed channel point rewards are not among them: Twitch gives those only to the logged-in streamer (see worker/follows.mjs). */
 export const TWITCH_CHAT_KINDS = ["sub", "subgift", "bits", "raid"];
 
@@ -119,6 +119,7 @@ export const DEFAULTS = {
   followOn: true, followText: "{name} just followed!", followCrowd: "{name} and {others} others followed!", followSound: "chime", followTime: 4, followFx: "hearts", followImage: "", followMySound: "",
   giftOn: true, giftText: "{name} sent {gift} ×{count}", giftBigText: "{name} sent {gift} ×{count}!!", giftSound: "coin", giftTime: 5, giftFx: "confetti", giftMid: 100, giftBig: 1000, giftMin: 0, giftImage: "", giftMySound: "", giftBigImage: "", giftBigMySound: "",
   shareOn: true, shareText: "{name} shared the LIVE!", shareCrowd: "{name} and {others} others shared!", shareSound: "pop", shareTime: 4, shareFx: "sparkles", shareImage: "", shareMySound: "",
+  boxOn: true, boxText: "{name} sent a treasure box!", boxSound: "fanfare", boxTime: 6, boxFx: "confetti", boxImage: "", boxMySound: "",
   // Twitch
   subOn: true, subText: "{name} subscribed!", resubText: "{name} resubscribed for {count} months!", subSound: "levelup", subTime: 5, subFx: "hearts", subImage: "", subMySound: "",
   subgiftOn: true, subgiftText: "{name} gifted {count} subs!", subgiftOneText: "{name} gifted a sub!", subgiftSound: "fanfare", subgiftTime: 6, subgiftFx: "confetti", subgiftImage: "", subgiftMySound: "", subgiftBigImage: "", subgiftBigMySound: "",
@@ -135,7 +136,7 @@ const chipsOf = (key, label, options) => ({ key, type: "chips", label, options }
 const media = (key, label, what, hint) => ({ key, type: "media", media: what, label, hint });
 
 /**
- * One entry per option. `section` says where the editor puts it: look, move, queue, or the kind it belongs to (follow, gift, share).
+ * One entry per option. `section` says where the editor puts it: look, move, queue, or the kind it belongs to (follow, gift, share, box).
  */
 export const CONTROLS = [
   // look
@@ -203,6 +204,14 @@ export const CONTROLS = [
   { section: "share", ...range("shareTime", "Seconds on screen", 2, 15, 1, " s") },
   { section: "share", ...media("shareImage", "Your own image or GIF", "image") },
   { section: "share", ...media("shareMySound", "Your own sound", "sound", "Plays instead of the sound above.") },
+  // treasure box
+  { section: "box", ...toggle("boxOn", "Show treasure boxes", "A box a viewer pays for and leaves in your LIVE for others to open. TikTok’s own boxes are left out.") },
+  { section: "box", ...text("boxText", "Text", "{diamonds} is the number TikTok gives for what is inside.") },
+  { section: "box", ...select("boxSound", "Sound", SOUNDS.map(({ id, name }) => [id, name])) },
+  { section: "box", ...select("boxFx", "Effect", FX.map(({ id, name }) => [id, name])) },
+  { section: "box", ...range("boxTime", "Seconds on screen", 2, 15, 1, " s", { hint: "A box worth as much as your medium or big gift stays longer and gets a bigger effect." }) },
+  { section: "box", ...media("boxImage", "Your own image or GIF", "image") },
+  { section: "box", ...media("boxMySound", "Your own sound", "sound", "Plays instead of the sound above.") },
   // sub
   { section: "sub", ...toggle("subOn", "Show new subs and resubs") },
   { section: "sub", ...text("subText", "Text for a new sub") },

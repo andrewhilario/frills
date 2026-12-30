@@ -155,7 +155,7 @@ export function mountSource(host, { feeds, pace, channel = "", twitch = "", plat
     const when = resetInWords(r.resetAt);
     const bodyText =
       level === "full"
-        ? `The free Frills relay (beta) caps at ${r.cap} distinct LIVE rooms per 24h, so new TikTok LIVEs can’t join right now${when ? ` (next slot opens ${when})` : ""}. Use the optional free PC Helper for unlimited rooms, or stream on Twitch with no limit.`
+        ? `The free Frills relay (beta) caps at ${r.cap} distinct LIVE rooms per 24h, and today’s are used up. Most new TikTok LIVEs can still join as a guest; the rest wait${when ? ` (next slot opens ${when})` : ""}. The optional free PC Helper has unlimited rooms, and Twitch has no limit.`
         : level === "low"
           ? `The free Frills relay (beta) shares ${r.cap} LIVE rooms per 24h. ${r.editorBlocked ? "Live preview in the editor is paused to save slots — test with frills_demo here, paste into OBS when LIVE, or run the optional PC Helper for unlimited rooms." : "Test with frills_demo first, connect in OBS when LIVE, or run the optional PC Helper."}`
           : `The free Frills relay (beta) shares ${r.cap} LIVE rooms per 24h. ${r.editorBlocked ? "Live preview in the editor is paused — test with frills_demo here, and your copied link connects live in OBS." : "When it is full you wait in line or for daily slots to roll over."}`;

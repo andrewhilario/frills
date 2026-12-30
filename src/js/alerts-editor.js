@@ -166,6 +166,7 @@ const TESTS = {
   "gift-1": () => send(fakeAlert("gift", { size: 1 })),
   "gift-3": () => send(fakeAlert("gift", { size: 3 })),
   share: () => send(fakeAlert("share")),
+  box: () => send(fakeAlert("box")),
   crowd: () => fakeCrowd("follow", 6).forEach(send),
   sub: () => send(fakeAlert("sub")),
   resub: () => send(fakeAlert("sub", { resub: true })),
@@ -216,7 +217,7 @@ const source = mountSource($("source"), {
   autoconnect: Boolean(channelFromLink),
   waitlistUrl: document.body.dataset.waitlist || "",
   tools: false,
-  idleHint: "Type your name (or both names in Both mode). On TikTok, frills_demo gives you made-up follows, gifts and shares. The test buttons above work without connecting.",
+  idleHint: "Type your name (or both names in Both mode). On TikTok, frills_demo gives you made-up follows, gifts, shares and treasure boxes. The test buttons above work without connecting.",
   events: () => (platform === "twitch" ? TWITCH_CHAT_KINDS : platform === "both" ? [...PLATFORM_KINDS.tiktok, ...TWITCH_CHAT_KINDS] : PLATFORM_KINDS.tiktok), // Twitch follows arrive via the follow box
   onAlert: (event) => {
     seen[event.kind] += 1;

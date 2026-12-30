@@ -19,7 +19,7 @@ function hostOf(url) {
   try { return new URL(url).host; } catch { return ""; }
 }
 
-// What the free relay's two numbers mean together, in plain words: a new TikTok LIVE needs a free spot AND a daily room. Spots are how many LIVEs
+// What the free relay's two numbers mean together, in plain words: a new TikTok LIVE needs a free spot AND a daily room (when the rooms are used up, a relay that says `signing.guest` joins it as a guest, which TikTok allows for most LIVEs). Spots are how many LIVEs
 // are connected right now; daily rooms are how many different LIVE rooms may start in a day (the signing service keeps that count; its day is its own window). One can be plentiful while the other is gone,
 // so "43 spots free" alone must never read as "you can connect".
 function relayAnswer(r) {
@@ -36,14 +36,16 @@ function relayAnswer(r) {
   const left = rooms ? Math.max(0, Number(rooms.available) || 0) : 0;
   const roomsFull = Boolean(rooms && (rooms.exhausted || left <= 0));
   const roomsLow = Boolean(rooms && !roomsFull && left <= Math.max(10, Math.round(cap * 0.2)));
+  const guest = Boolean(r.signing?.guest);
+  const roomsUsed = `${rooms && Number(rooms.used) < cap ? "All the free daily rooms" : `All ${cap} daily rooms`} are in use`;
   const spots = (n) => `${n} free spot${n === 1 ? "" : "s"}`;
   const roomsWord = (n) => `${n} daily room${n === 1 ? "" : "s"}`;
-  if (roomsFull) {
+  if (roomsFull && !guest) {
     return {
       level: "full",
       reason: "rooms",
       title: "New TikTok LIVEs can’t connect right now",
-      text: `${Number(rooms.used) < cap ? "All the free daily rooms" : `All ${cap} daily rooms`} are in use, so the ${spots(free)} don’t help a new LIVE: it needs a daily room too. A LIVE that already connected today can still reconnect, and LIVEs already connected keep running. New rooms open up when the signing service’s daily count resets.`,
+      text: `${roomsUsed}, so the ${spots(free)} don’t help a new LIVE: it needs a daily room too. A LIVE that already connected today can still reconnect, and LIVEs already connected keep running. New rooms open up when the signing service’s daily count resets.`,
     };
   }
   if (free === 0) {
@@ -57,19 +59,27 @@ function relayAnswer(r) {
   if (r.signing?.busy) {
     return { level: "low", reason: "busy", title: "New TikTok LIVEs may be slow to connect", text: `The signing service is busy and retrying. There are ${spots(free)}${rooms ? ` and ${roomsWord(left)} left` : ""}. Wait a minute and try again.` };
   }
+  if (roomsFull) {
+    return {
+      level: "low",
+      reason: "guest",
+      title: "Most new TikTok LIVEs can connect",
+      text: `${roomsUsed}, so a new LIVE now joins TikTok as a guest, like a viewer who is not signed in. That works for most LIVEs. TikTok keeps some closed to guests: those wait until the daily count resets. LIVEs already connected keep running.`,
+    };
+  }
   if (roomsLow) {
     return {
       level: "low",
       reason: "low",
       title: `Only ${roomsWord(left)} left`,
-      text: `New LIVEs can still connect while rooms last (${spots(free)}, ${roomsWord(left)} left). Rooms are separate from spots: when the rooms run out, new LIVEs wait even if spots are free.`,
+      text: `New LIVEs can still connect while rooms last (${spots(free)}, ${roomsWord(left)} left). Rooms are separate from spots: when the rooms run out, ${guest ? "new LIVEs join as a guest, which works for most of them" : "new LIVEs wait even if spots are free"}.`,
     };
   }
   return {
     level: "ok",
     reason: "ok",
     title: "New TikTok LIVEs can connect",
-    text: rooms ? `${spots(free)} and ${roomsWord(left)} left. A new LIVE needs both.` : `${spots(free)}. The daily room count is not reported right now.`,
+    text: rooms ? `${spots(free)} and ${roomsWord(left)} left.${guest ? "" : " A new LIVE needs both."}` : `${spots(free)}. The daily room count is not reported right now.`,
   };
 }
 
@@ -138,6 +148,7 @@ function applyRelayCard(r, ids, fallbackHost) {
   const rooms = r.rooms && Number(r.rooms.cap) > 0 ? r.rooms : null;
   const roomsFull = Boolean(rooms && (rooms.exhausted || Number(rooms.available) <= 0));
   const roomsLow = Boolean(rooms && !roomsFull && Number(rooms.available) <= Math.max(10, Math.round(rooms.cap * 0.2)));
+  const guest = Boolean(r.signing?.guest);
   const fillPct = rooms
     ? Math.min(100, Math.round((Math.max(0, Number(rooms.used) || 0) / Math.max(1, Number(rooms.cap) || 100)) * 100))
     : Math.min(100, Math.round((used / max) * 100));
@@ -146,8 +157,8 @@ function applyRelayCard(r, ids, fallbackHost) {
   const busy = Boolean(r.signing?.busy);
   const state = roomsFull || roomsLow || free === 0 || busy || r.level === "low" ? "warn" : "ok";
   card.dataset.state = state;
-  pill.textContent = roomsFull
-    ? "Daily limit full"
+  pill.textContent = roomsFull && !(guest && free === 0)
+    ? guest ? "Joining as guest" : "Daily limit full"
     : roomsLow
       ? "Daily rooms low"
       : free === 0
@@ -156,17 +167,17 @@ function applyRelayCard(r, ids, fallbackHost) {
           ? "Busy"
           : "Operational";
   // Free spots that a new LIVE cannot use are said so, right in the box: it is the number people read first.
-  $(ids.spots).textContent = roomsFull && free > 0 ? `${free} of ${max} free, but not usable by a new LIVE (daily rooms full)` : `${free} of ${max} free`;
-  setSpotsLevel(roomsFull && free > 0 ? "low" : "");
+  $(ids.spots).textContent = roomsFull && !guest && free > 0 ? `${free} of ${max} free, but not usable by a new LIVE (daily rooms full)` : `${free} of ${max} free`;
+  setSpotsLevel(roomsFull && !guest && free > 0 ? "low" : "");
   say(relayAnswer(r));
   $(ids.queue).textContent = waiting ? `${waiting} waiting` : "No wait";
   $(ids.signing).textContent = roomsFull ? "24h room limit reached" : busy ? "Busy (retrying)" : r.signing?.busyRecently ? "Recovering" : "Healthy";
   $(ids.uptime).textContent = `${r.latencyMs ?? "—"} ms · up ${uptimeText(r.uptimeS)}`;
   if (rooms) {
     setRooms(
-      roomsFull ? "full" : roomsLow ? "low" : "",
+      roomsFull && !guest ? "full" : roomsFull || roomsLow ? "low" : "",
       roomsFull
-        ? `${rooms.used} of ${rooms.cap} used · full (new LIVEs wait for rollover)`
+        ? `${rooms.used} of ${rooms.cap} used · full (new LIVEs ${guest ? "join as a guest" : "wait for rollover"})`
         : rooms.source === "euler"
           ? `${rooms.available} of ${rooms.cap} left (${rooms.used} used, counted by the signing service)`
           : rooms.source === "relay"
@@ -297,6 +308,9 @@ async function runChecks() {
     if (reason === "rooms") {
       headline.textContent = "Servers online — the free relay’s daily room limit is full";
       sub.textContent = "New TikTok LIVEs can’t start on the free relay until rooms free up, even though it still has free spots. Twitch is not affected, and the free PC Helper has no room limit.";
+    } else if (reason === "guest") {
+      headline.textContent = "Servers online — new TikTok LIVEs are joining as guests";
+      sub.textContent = "Today’s daily rooms are used up, but most new TikTok LIVEs can still connect. Twitch is not affected, and the free PC Helper has no room limit.";
     } else if (reason === "spots") {
       headline.textContent = "Servers online — the free relay has no free spots";
       sub.textContent = "New TikTok LIVEs wait in line for a spot. LIVEs already connected keep running, and Twitch is not affected.";

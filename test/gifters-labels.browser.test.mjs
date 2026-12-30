@@ -66,6 +66,21 @@ test("overlay: Top Gifters ranks live TikTok diamonds and reorders when someone 
   assert.deepEqual(page.problems, [], page.problems.join(" | "));
 });
 
+test("overlay: in a narrow source the diamonds go under the name, so the name can be read", { skip }, async () => {
+  const { base } = await withHelper();
+  // the first row: is it the narrow form, and how much of the name's width is there to see
+  const first = () => page.evaluate(`(() => { const n = document.querySelector(".liker__name"), c = document.querySelector(".liker__count"); return { under: c.getBoundingClientRect().top >= n.getBoundingClientRect().bottom - 1, seen: n.clientWidth / n.scrollWidth }; })()`);
+  try {
+    await page.viewport(450, 700);
+    await page.goto(`${base}/overlay/gifters/?demo=1&celebrate=0`, { settle: 900 });
+    const narrow = await first();
+    assert.ok(narrow.under && narrow.seen > 0.7, JSON.stringify(narrow));
+    await page.viewport(1080, 700);
+    await page.goto(`${base}/overlay/gifters/?demo=1&celebrate=0`, { settle: 900 });
+    assert.deepEqual(await first(), { under: false, seen: 1 }, "with room they stay side by side");
+  } finally { await page.viewport(1280, 900); }
+});
+
 test("editor: Top Gifters supports switching TikTok & Twitch, updates controls, tests, and copies Twitch link", { skip }, async () => {
   const { base } = await withHelper();
   await page.goto(`${base}/gifters/`, { settle: 700 });

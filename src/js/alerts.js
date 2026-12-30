@@ -12,7 +12,7 @@ export function tierFor(event, config) {
   const n = event.count ?? 0;
   switch (event.kind) {
     case "redeem": return (event.cost ?? 0) >= 10000 ? 3 : (event.cost ?? 0) >= 1000 ? 2 : 1; // by what the reward cost in channel points
-    case "gift": return tierOf(event.diamonds ?? 0, config);
+    case "gift": case "box": return tierOf(event.diamonds ?? 0, config);
     case "bits": return n >= config.bitsBig ? 3 : n >= config.bitsMid ? 2 : 1;
     case "sub": return n >= 36 ? 3 : n >= 12 ? 2 : 1;
     case "subgift": return n >= 20 ? 3 : n >= 5 ? 2 : 1;
@@ -51,6 +51,7 @@ export function wording(item, config) {
   let template;
   if (item.kind === "follow") template = item.others ? config.followCrowd : config.followText;
   else if (item.kind === "share") template = item.others ? config.shareCrowd : config.shareText;
+  else if (item.kind === "box") template = config.boxText;
   else if (item.kind === "sub") template = item.resub && item.count > 1 ? config.resubText : config.subText;
   else if (item.kind === "subgift") template = item.count === 1 ? config.subgiftOneText : config.subgiftText;
   else if (item.kind === "bits") template = item.tier === 3 ? config.bitsBigText : config.bitsText;
@@ -69,7 +70,7 @@ let serial = 0;
 export function makeAlert(event, config) {
   const kind = event?.kind;
   if (!KINDS.includes(kind) || !config[`${kind}On`]) return null;
-  const diamonds = kind === "gift" ? event.diamonds ?? 0 : 0;
+  const diamonds = event.diamonds ?? 0;
   if (kind === "gift" && diamonds < config.giftMin) return null;
   if (kind === "bits" && (event.count ?? 0) < config.bitsMin) return null;
   const tier = tierFor(event, config);
@@ -82,7 +83,7 @@ export function makeAlert(event, config) {
     name: event.name,
     avatar: event.avatar ?? "",
     ...(event.hd ? { hd: event.hd } : {}), // (the big picture)
-    picture: kind === "gift" ? event.picture ?? "" : "",
+    picture: kind === "gift" ? event.picture ?? "" : kind === "box" ? "/decor/treasure-box.svg" : "",
     gift: event.gift,
     resub: Boolean(event.resub),
     count: event.count,

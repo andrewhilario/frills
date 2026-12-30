@@ -91,7 +91,7 @@
   border-width: calc(var(--a-border, 2px) + 1px); border-radius: calc(var(--a-radius, 20px) * 0.5);
   box-shadow: inset 0 0 0 0.16em var(--a-bg, #fff), inset 0 0 0 calc(0.16em + 2px) var(--a-accent, #fc0), 0 0.25em 0.6em rgba(0, 0, 0, 0.35);
 }
-.alerts[data-card="trading"] .alert__tag { display: block; padding: 0.3em 0.6em; border-radius: 0.5em; background: var(--a-accent, #fc0); color: var(--a-bg, #fff); font-size: 0.62em; letter-spacing: 0.14em; text-transform: uppercase; text-align: center; }
+.alerts[data-card="trading"] .alert__tag { display: block; padding: 0.3em 0.6em; border-radius: 0.5em; background: var(--a-accent, #fc0); color: var(--a-accent-ink, #10141a); font-size: 0.62em; letter-spacing: 0.14em; text-transform: uppercase; text-align: center; }
 .alerts[data-card="trading"] .alert__av, .alerts[data-card="trading"] .alert__custom--avatar { width: 100%; height: 2.7em; font-size: 2.2em; border-radius: calc(var(--a-radius, 20px) * 0.3); box-sizing: border-box; border: 0.05em solid var(--a-accent, #fc0); object-fit: cover; }
 .alerts[data-card="trading"] .alert__words { font-size: 0.85em; text-align: center; }
 .alerts[data-card="trading"] .alert__gift, .alerts[data-card="trading"] .alert__custom--beside { align-self: center; margin: 0; }
@@ -102,7 +102,7 @@
   content: ""; flex: none; align-self: stretch; height: 3em; margin: 0 -1.4em; border-radius: calc(var(--a-radius, 20px) - var(--a-border, 2px)) calc(var(--a-radius, 20px) - var(--a-border, 2px)) 0 0;
   background: radial-gradient(circle at 14% 115%, rgba(255, 255, 255, 0.32) 0 1.6em, transparent 1.7em), radial-gradient(circle at 88% 10%, rgba(255, 255, 255, 0.22) 0 1.1em, transparent 1.2em), var(--a-accent, #fc0);
 }
-.alerts[data-card="profile"] .alert__tag { display: block; position: absolute; top: 0.6em; left: 0; right: 0; z-index: 1; color: var(--a-bg, #fff); font-size: 0.55em; font-weight: 800; letter-spacing: 0.16em; text-transform: uppercase; text-align: center; }
+.alerts[data-card="profile"] .alert__tag { display: block; position: absolute; top: 0.6em; left: 0; right: 0; z-index: 1; color: var(--a-accent-ink, #10141a); font-size: 0.55em; font-weight: 800; letter-spacing: 0.16em; text-transform: uppercase; text-align: center; }
 .alerts[data-card="profile"] .alert__av, .alerts[data-card="profile"] .alert__custom--avatar { flex: none; width: 2.6em; height: 2.6em; margin-top: -1.3em; font-size: 1.3em; box-sizing: border-box; border: 0.12em solid var(--a-bg, #fff); box-shadow: 0 0 0 0.08em var(--a-accent, #fc0); }
 .alerts[data-card="profile"] .alert__words { text-align: center; }
 .alerts[data-card="profile"] .alert__gift { margin: 0; }
@@ -201,7 +201,7 @@
 
 .alert__av {
   position: relative; flex: none; display: grid; place-items: center; width: 2.3em; height: 2.3em; border-radius: 50%; overflow: hidden;
-  background: var(--a-accent, #fc0); color: var(--a-bg, #fff); font-size: 0.95em; font-weight: 800;
+  background: var(--a-accent, #fc0); color: var(--a-accent-ink, #10141a); font-size: 0.95em; font-weight: 800;
 }
 .alert__av--pic { color: transparent; }
 .alert__img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }

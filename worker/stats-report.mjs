@@ -383,7 +383,7 @@ export async function handlePublicStatus(request, env, { now = Date.now(), fetch
       free: r.free ?? 0,
       slots: r.slots ?? { used: 0, max: 30, waiting: 0 },
       uptimeS: typeof r.uptimeS === "number" ? r.uptimeS : null,
-      signing: r.signing ? { busy: Boolean(r.signing.busy), busyRecently: Number(r.signing.busyRecently) || 0 } : null,
+      signing: r.signing ? { busy: Boolean(r.signing.busy), busyRecently: Number(r.signing.busyRecently) || 0, guest: Boolean(r.signing.guest) } : null, // (guest: new LIVEs still join when the day's rooms are used up)
       ...(rooms ? { rooms } : {}),
     };
   });

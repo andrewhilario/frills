@@ -5,6 +5,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { CARDS, CONTROLS, SECRET_CARDS, DEFAULTS, LOOKS, alertsUrl, alertVars, coerce, currentLook, fromParams, sanitize, toParams } from "../src/js/alerts-settings.js";
 import { AlertQueue, fillTemplate, makeAlert, tierOf, wording } from "../src/js/alerts.js";
+import { acceptAlert } from "../src/js/tiktok.js";
 
 // ── settings ────────────────────────────────────────────────────────────────────────────────────────────────────────
 
@@ -84,8 +85,18 @@ test("the words follow the kind, a crowd, and a big gift", () => {
   assert.equal(joined({ kind: "follow", name: "Mochi", others: 0 }), "Mochi just followed!");
   assert.equal(joined({ kind: "follow", name: "Mochi", others: 5 }), "Mochi and 5 others followed!");
   assert.equal(joined({ kind: "share", name: "Mochi", others: 0 }), "Mochi shared the LIVE!");
+  assert.equal(joined({ kind: "box", name: "Mochi", tier: 3 }), "Mochi sent a treasure box!");
   assert.equal(joined({ kind: "gift", name: "Mochi", gift: "Rose", count: 3, tier: 1 }), "Mochi sent Rose ×3");
   assert.equal(joined({ kind: "gift", name: "Mochi", gift: "Galaxy", count: 1, tier: 3 }), "Mochi sent Galaxy ×1!!");
+});
+
+test("a treasure box is an alert with its own picture, as big as a gift worth the same", () => {
+  const made = (diamonds, config = DEFAULTS) => makeAlert({ kind: "box", name: "Mochi", diamonds }, config);
+  assert.deepEqual([made(20).tier, made(100).tier, made(1000).tier], [1, 2, 3]);
+  assert.equal(made(20).picture, "/decor/treasure-box.svg");
+  assert.equal(wording(made(500), { ...DEFAULTS, boxText: "{name}: {diamonds}" }).map((p) => p.text).join(""), "Mochi: 500");
+  assert.equal(made(20, { ...DEFAULTS, boxOn: false }), null, "switched off");
+  assert.deepEqual(acceptAlert({ kind: "box", id: "b1", user: "42", name: "Mochi", avatar: "https://evil.example/a.jpg", diamonds: "1e99" }), { kind: "box", id: "b1", user: "42", name: "Mochi", avatar: "", hd: "", diamonds: 1000000 });
 });
 
 // ── making an alert ─────────────────────────────────────────────────────────────────────────────────────────────────

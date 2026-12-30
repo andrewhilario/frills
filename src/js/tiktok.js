@@ -69,7 +69,7 @@ export function acceptMessage(raw) {
   };
 }
 
-const ALERT_KINDS = ["follow", "gift", "share", "like", "battle"];
+const ALERT_KINDS = ["follow", "gift", "share", "like", "battle", "box"];
 const num = (value, max) => Math.max(0, Math.min(max, Math.round(Number(value) || 0)));
 const pic = (value) => (isAvatarUrl(value) ? value : ""); // an address a picture may be loaded from, or ""
 
@@ -90,6 +90,7 @@ export function acceptAlert(raw) {
     alert.count = Math.max(1, num(raw.count, 100000));
     alert.total = num(raw.total, 1000000000);
   }
+  if (raw.kind === "box") alert.diamonds = num(raw.diamonds, 1000000);
   if (raw.kind === "gift") {
     Object.assign(alert, {
       gift: String(raw.gift ?? "").replace(/[\u0000-\u001f\u007f]+/g, " ").trim().slice(0, 40) || "a gift",

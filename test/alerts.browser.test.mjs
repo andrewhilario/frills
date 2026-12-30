@@ -453,7 +453,7 @@ test("editor: choosing Twitch shows its own test buttons and sections, and the l
 
   // back to TikTok: its buttons return, and the link follows
   await page.evaluate(`[...document.querySelectorAll("#source .chip")].find((b) => b.textContent.trim() === "TikTok").click()`);
-  assert.deepEqual(await shown(".preview__tests [data-test]"), ["follow", "gift-1", "gift-3", "share", "crowd"]);
+  assert.deepEqual(await shown(".preview__tests [data-test]"), ["follow", "gift-1", "gift-3", "share", "box", "crowd"]);
   await type("#source-channel", "pond_cafe");
   assert.equal(new URL(await page.evaluate(`document.getElementById("link").value`)).searchParams.get("platform"), "tiktok");
 });

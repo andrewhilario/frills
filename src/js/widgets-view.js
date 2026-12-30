@@ -320,7 +320,9 @@ function createLeaderboardView(host, { defaultUnit = "likes", formatRow = (p) =>
 
   /** Puts each row at its place: reads heights first, places fresh rows directly, and glides existing rows smoothly. */
   function layout() {
-    const gap = parseFloat(getComputedStyle(rows).fontSize || "24") * (settings?.layout === "compact" ? 0.3 : 0.5);
+    const letter = parseFloat(getComputedStyle(rows).fontSize || "24");
+    const gap = letter * (settings?.layout === "compact" ? 0.3 : 0.5);
+    root.dataset.narrow = String(rows.clientWidth < letter * (defaultUnit === "likes" ? 11 : 16)); // "1,075 diamonds" needs more room than "1,075"
     // With the pictures of a season on, the bottom of the overlay belongs to the friends sitting there (widgets.css keeps that strip free), so a row that would
     // reach into it is let go instead of running under them. The first row is always kept.
     const decorated = Boolean(root.dataset.deco) && root.dataset.deco !== "none";

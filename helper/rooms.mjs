@@ -2,7 +2,7 @@
 // listening, and keeps trying again by itself (the account may not be live yet, TikTok may drop us, the free connection may be busy).
 // The Hub keeps the rooms, so two pages watching the same account (the editor's preview and OBS) share one connection.
 
-import { mapBattle, mapChat, mapDelete, mapEmoteChat, mapFollow, mapGift, mapGiftAlert, mapLike, mapShare, rareKind } from "./map.mjs";
+import { mapBattle, mapBox, mapChat, mapDelete, mapEmoteChat, mapFollow, mapGift, mapGiftAlert, mapLike, mapShare, rareKind } from "./map.mjs";
 
 /**
  * The gifts TikTok says can be sent to a room, as [name, diamonds] pairs: one per name, cheapest first, at most 500. TikTok's answer is not typed (a list, or
@@ -369,9 +369,10 @@ export class Room {
     conn.on("roomUser", (d) => this.seeViewers(d));
     conn.on("follow", (d) => this.alert(mapFollow(d)));
     conn.on("share", (d) => this.alert(mapShare(d)));
+    conn.on("envelope", (d) => this.alert(mapBox(d)));
     for (const name of ["linkMicBattle", "linkMicArmies"]) conn.on(name, (d) => this.battle(d));
     for (const name of ["subNotify", "superFan", "superFanJoin", "superFanBox", "envelope"]) {
-      conn.on(name, (d) => { if (!conn.pretend && this.fresh(`rare:${name}:${d?.common?.msgId ?? ""}`)) this.hub.seeRare(rareKind(name, d)); });
+      conn.on(name, (d) => { if (!conn.pretend && this.fresh(`rare:${name}:${d?.envelopeInfo?.envelopeId ?? d?.common?.msgId ?? ""}`)) this.hub.seeRare(rareKind(name, d)); });
     }
     conn.on("imDelete", (d) => {
       const { ids, users } = mapDelete(d);
