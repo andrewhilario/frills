@@ -13,6 +13,8 @@
 - [What size should the overlay be?](https://frills.valwidgets.live/guides/sizes/): 1080 by 1920 for a vertical LIVE
 - [Song requests with Spotify](https://frills.valwidgets.live/guides/songs/): !sr in TikTok chat, and the optional Spotify player
 - [Chat not showing?](https://frills.valwidgets.live/guides/not-showing/): the checks, in order
+- [All your overlays in one OBS source](https://frills.valwidgets.live/guides/one-source/): a free way with an OBS scene
+- [A free TikFinity alternative](https://frills.valwidgets.live/guides/tikfinity-alternative/): five tools compared, and when TikFinity is the better choice
 
 ## Overlays
 - [All the overlays](https://frills.valwidgets.live/overlays/)

@@ -26,6 +26,7 @@ export const KIND_NAMES = {
   gallery: "gift gallery",
   wheel: "wheel",
   battle: "battle scoreboard",
+  hearts: "floating hearts",
 };
 
 /** Where an overlay of each kind can be added, in words. Actions control OBS or Streamlabs Desktop, so TikTok LIVE Studio is not named for them (the Actions page says so too). */

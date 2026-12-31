@@ -23,6 +23,7 @@ export const SIMPLE_KEYS = Object.freeze({
   gallery: ["mode", "layout", "rotateSec"],
   counter: ["layout", "showViewers", "showLikes"],
   battle: ["showPictures", "showClock", "winText"],
+  hearts: ["accent", "pop", "size", "align", "showPictures", "amount"],
   timer: ["layout", "startMinutes", "giftRules", "perDiamonds"],
   songs: ["show", "layout", "command"],
   tts: ["pet", "decoColor", "decoTint", "decoTint2", "engine", "voice", "cohost", "cohostVibe", "trigger", "command"],

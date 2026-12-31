@@ -1,0 +1,82 @@
+<!--
+{
+  "title": "All Your Stream Overlays in One OBS Source | Frills",
+  "description": "Too many browser sources in OBS? Keep your chat, alerts, goal and timer in one place: a free way with an OBS scene, and what to do when you want just one link.",
+  "path": "/guides/one-source/",
+  "updated": "2026-12-31",
+  "published": "2026-12-31",
+  "css": "page",
+  "js": "page",
+  "bodyClass": "page-guide",
+  "chrome": "nav",
+  "footer": true,
+  "parent": { "name": "Guides", "path": "/guides/" },
+  "jsonld": ["breadcrumb:One source", "article"]
+}
+-->
+<main id="main">
+  <article class="article shell">
+    <ol class="crumbs" aria-label="Breadcrumb">
+      <li><a href="/">Frills</a></li>
+      <li><a href="/guides/">Guides</a></li>
+      <li aria-current="page">One source</li>
+    </ol>
+    <header class="article__head">
+      <h1 class="display">Put all your stream overlays in one OBS source</h1>
+      <p class="lede">Chat, alerts, a goal and a timer are four sources to place in every scene. In OBS Studio you can fix that for free: put them all in one scene, then add that scene to the others.</p>
+      <p class="article__updated">Updated {{updatedHuman}}</p>
+    </header>
+
+    <div class="article__body">
+      <h2 class="title">The free way: one scene for all overlays</h2>
+      <p>This works with overlays from any tool, not only Frills.</p>
+      <ol>
+        <li>In OBS, press <strong>+</strong> under <strong>Scenes</strong> and name the new scene “Overlays”.</li>
+        <li>Add each overlay link to it as a <strong>Browser</strong> source, and put each one where you want it. The <a href="/guides/obs/">setup guide</a> shows how.</li>
+        <li>Open the scene you stream with. Press <strong>+</strong> under <strong>Sources</strong>, choose <strong>Scene</strong>, and pick “Overlays”.</li>
+        <li>Move it to the top of the source list, so nothing covers it.</li>
+        <li>Do steps 3 and 4 again in your other scenes.</li>
+      </ol>
+      <p>Now you move an overlay once, in the “Overlays” scene, and it moves everywhere.</p>
+
+      <h2 class="title">Keep your goal and timer from starting again</h2>
+      <p>Open each Browser source and leave <strong>Shutdown source when not visible</strong> and <strong>Refresh browser when scene becomes active</strong> unticked. Either one loads the overlay again when you change scenes, so chat goes empty and a goal can start over.</p>
+
+      <h2 class="title">What this does not fix</h2>
+      <ul>
+        <li><strong>You still have one link for each overlay.</strong> To change a look, you copy that overlay’s link again and paste it into OBS.</li>
+        <li><strong>It is an OBS feature.</strong> We have not checked if TikTok LIVE Studio can put one scene inside another.</li>
+      </ul>
+
+      <h2 class="title" data-plus-only hidden>One link instead, with Frills Plus</h2>
+      <p data-plus-only hidden><a href="/plus/">Frills Plus</a> is our paid plan, at $5.99 a month. It puts your Frills overlays into one link, so OBS or TikTok LIVE Studio needs only one source.</p>
+      <div class="compare-wrap" data-plus-only hidden>
+        <table class="compare">
+          <caption class="visually-hidden">The free OBS scene and the Frills Plus link side by side</caption>
+          <thead>
+            <tr><th scope="col">What</th><th scope="col">OBS scene</th><th scope="col">Frills Plus link</th></tr>
+          </thead>
+          <tbody>
+            <tr><th scope="row">Links to paste</th><td>One for each overlay</td><td>One</td></tr>
+            <tr><th scope="row">Changing a look</th><td>Copy and paste the link again</td><td>Save it, and your stream updates</td></tr>
+            <tr><th scope="row">Moving overlays</th><td>In OBS</td><td>On your account page</td></tr>
+            <tr><th scope="row">Totals after a crash</th><td>Only in that browser source</td><td>Backed up to your account</td></tr>
+            <tr><th scope="row">Works with other tools’ overlays</th><td>Yes</td><td>No, only Frills</td></tr>
+            <tr><th scope="row">Price</th><td>Free</td><td>$5.99 a month</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p data-plus-only hidden>If you rarely change your overlays, the free way is enough. The one link helps when you change looks often, or want your goal, jar and timer totals back after a crash. The <a href="/guides/plus/#master-scene">Frills Plus guide</a> shows the steps.</p>
+
+      <h2 class="title">Questions</h2>
+      <h3 class="subtitle">Do many browser sources slow OBS down?</h3>
+      <p>Each one is a small web page, so each one uses some memory. We have not measured how much on every PC. Remove the ones you do not use.</p>
+      <h3 class="subtitle">What size should the sources be?</h3>
+      <p>The same size as your scene: 1920 by 1080 for landscape, or 1080 by 1920 for a vertical LIVE. The <a href="/guides/sizes/">size guide</a> explains why.</p>
+      <h3 class="subtitle">Can I make all my overlays match?</h3>
+      <p>Yes. The <a href="/start/">Quick start</a> asks six questions and gives you a link for each overlay in the same style. It is free, with no account.</p>
+
+      <p class="article__foot"><a class="btn" href="/start/">Get your matching links <span class="btn__arrow" aria-hidden="true">→</span></a></p>
+    </div>
+  </article>
+</main>

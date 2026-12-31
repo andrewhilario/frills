@@ -2341,3 +2341,25 @@
 .battle .widget__deco .deco__spark--1 { top: -0.6em; right: auto; left: 1.2em; } /* (the other two would sit on a picture or a score) */
 .battle .widget__deco .deco__spark--2, .battle .widget__deco .deco__spark--3 { display: none; }
 @media (prefers-reduced-motion: reduce) { .battle, .battle__clock--last, .battle__result { animation: none; } .battle__side, .battle__fill--you, .battle__fill--them { transition: none; } }
+
+/* ── Floating hearts (/hearts/ & /overlay/hearts/) ─────────────────────────────────────────────── */
+.hearts { position: absolute; inset: 0; overflow: hidden; pointer-events: none; font-family: var(--a-font, sans-serif); font-size: calc(var(--a-size, 40px) * 1.4); --band: calc(min(7.6em, 100%) - 3.6em); } /* (the size is made for words; a heart needs more to be seen) */
+.heart { position: absolute; bottom: 0; left: calc(0.8em + var(--x) * var(--band)); display: block; width: 2em; opacity: 0; will-change: transform, opacity; animation: heart-rise var(--time) var(--wait) cubic-bezier(0.3, 0.45, 0.7, 0.85) both, heart-fade var(--time) var(--wait) linear both; }
+.hearts[data-align="right"] .heart { left: auto; right: calc(0.8em + var(--x) * var(--band)); }
+.hearts[data-align="center"] .heart { left: calc(50% - 1em + (var(--x) - 0.5) * var(--band)); }
+.heart__sway { display: block; animation: heart-sway var(--sway) ease-in-out infinite alternate; }
+.heart__piece { position: relative; display: block; width: 1.7em; margin: 0 auto; transform: scale(var(--big)); animation: heart-pop 420ms var(--wait) cubic-bezier(0.2, 1.4, 0.4, 1) both; }
+.heart__piece svg { display: block; width: 100%; height: auto; overflow: visible; fill: currentColor; stroke: rgba(255, 255, 255, 0.92); stroke-width: 1.5; stroke-linejoin: round; }
+.heart--who { z-index: 1; } /* a face is never behind the hearts */
+.heart--who .heart__piece { width: 1.9em; }
+.heart--who svg { position: absolute; right: -0.28em; bottom: -0.2em; width: 0.85em; stroke-width: 2.4; }
+.hearts .throne__av { width: 1.9em; height: 1.9em; box-sizing: border-box; font-size: 1em; color: var(--a-accent-ink, #10141a); background: var(--a-accent, #fc0); border: 0.09em solid #fff; box-shadow: none; text-shadow: none; }
+@keyframes heart-rise { from { transform: translateY(0); } to { transform: translateY(calc((var(--rise) - 2em) * -1)); } }
+@keyframes heart-fade { 0% { opacity: 0; } 6%, 68% { opacity: 1; } 100% { opacity: 0; } }
+@keyframes heart-sway { from { transform: translateX(-0.45em) rotate(-9deg); } to { transform: translateX(0.45em) rotate(9deg); } }
+@keyframes heart-pop { from { transform: scale(0.2); } to { transform: scale(var(--big)); } }
+/* Without movement: each one shows at its own height and fades. */
+@media (prefers-reduced-motion: reduce) {
+  .heart { transform: translateY(calc((var(--rise) - 2em) * var(--y) * -1)); animation: heart-fade var(--time) var(--wait) linear both; }
+  .heart__sway, .heart__piece { animation: none; }
+}

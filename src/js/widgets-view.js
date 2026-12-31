@@ -634,7 +634,7 @@ const ICON_PATHS = {
 };
 
 /** A small drawn picture (an eye, a heart): our own shapes, not anything a viewer wrote. */
-function counterIcon(name) {
+export function counterIcon(name) {
   const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
   svg.setAttribute("viewBox", "0 0 24 24");
   svg.setAttribute("aria-hidden", "true");
